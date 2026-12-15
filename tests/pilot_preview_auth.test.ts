@@ -1008,6 +1008,37 @@ test('Feature: Admin CSV Roster Import, Member Removal & Roster-Gated Member OTP
   if (nadiaMem) ecosystemStore.removeClubMember(nadiaMem.memberId);
   const nadiaExec = ecosystemStore.getActiveExecutiveOfficers().find((o) => o.email === 'nadia.leader77@login.cuny.edu');
   if (nadiaExec) ecosystemStore.deleteExecutiveOfficer(nadiaExec.id);
+
+  // 6. Executive Board CSV Export & Import matches exact 5 Executive Roster Table columns
+  const exportedExecCsv = ecosystemStore.exportExecutiveOfficersCsv('all');
+  assert.equal(
+    exportedExecCsv.split('\n')[0],
+    'Executive Officer,Official CUNY Email,Charter / Organization,Access Role,Status',
+    'Executive CSV export must match exact 5 Executive Roster Table columns'
+  );
+
+  const execImportCsv = [
+    'Executive Officer,Official CUNY Email,Charter / Organization,Access Role,Status',
+    'Tariq Officer,tariq.officer88@login.cuny.edu,Muslim Student Association (MSA),Level 2 Leader,Active',
+    'outsider@gmail.com',
+  ].join('\n');
+  const execImportRes = ecosystemStore.importExecutiveOfficersCsv('club-ai', execImportCsv);
+  assert.equal(execImportRes.added, 1);
+  assert.equal(execImportRes.invalid.length, 1);
+
+  clearPendingEmailOtp();
+  const tariqOtp = await requestCunyEmailOtp('tariq.officer88@login.cuny.edu');
+  assert.equal(tariqOtp.success, true);
+  const tariqVerify = await verifyCunyEmailOtp('tariq.officer88@login.cuny.edu', getPendingEmailOtp()!.code);
+  assert.equal(tariqVerify.success, true);
+  assert.equal(tariqVerify.user?.roleLayer, 'LEADER');
+  assert.equal(tariqVerify.user?.associatedClubId, 'club-msa');
+
+  // Clean up test executive
+  const tariqExec = ecosystemStore.getActiveExecutiveOfficers().find((o) => o.email === 'tariq.officer88@login.cuny.edu');
+  if (tariqExec) ecosystemStore.deleteExecutiveOfficer(tariqExec.id);
+  const tariqMem = ecosystemStore.getActiveMemberRecordsByEmail('tariq.officer88@login.cuny.edu')[0];
+  if (tariqMem) ecosystemStore.removeClubMember(tariqMem.memberId);
 });
 
 test('Requirement 27: Virtual events hide In-Person RSVP while Hybrid and In-Person events respect format', async () => {

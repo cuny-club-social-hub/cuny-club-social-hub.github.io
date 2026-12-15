@@ -95,6 +95,12 @@ export function AdminPortalView({
   const [newMemberMajor, setNewMemberMajor] = useState('');
   const [newMemberRole, setNewMemberRole] = useState<ClubMemberRecord['role']>('Active Member');
 
+  // Executive Roster CSV Import State
+  const [showImportExecPanel, setShowImportExecPanel] = useState(false);
+  const [execImportTargetClubId, setExecImportTargetClubId] = useState<string>('club-ai');
+  const [execCsvPasteInput, setExecCsvPasteInput] = useState('');
+  const [execImportSummaryNotice, setExecImportSummaryNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
   // Local state synced synchronously from store (avoids initial 0 flash)
   const [budgetRequests, setBudgetRequests] = useState<BudgetRequest[]>(() => ecosystemStore.getBudgetRequests());
   const [spaceRequests, setSpaceRequests] = useState<SpaceBookingRequest[]>(() => ecosystemStore.getSpaceRequests());
@@ -540,6 +546,102 @@ export function AdminPortalView({
   const handleRemoveMember = (member: ClubMemberRecord) => {
     ecosystemStore.removeClubMember(member.memberId);
     showToast(`Removed ${member.name} (${member.email}) from ${member.clubName} roster.`);
+  };
+
+  const handleDownloadExecCsv = () => {
+    const csvContent = ecosystemStore.exportExecutiveOfficersCsv(selectedExecClub);
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `cuny-sps-executive-roster-${selectedExecClub}-${campusDate()}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    showToast('Exported Official Club Executive Roster CSV.');
+  };
+
+  const handleDownloadExecCsvTemplate = () => {
+    const targetId =
+      selectedExecClub !== 'all' && selectedExecClub !== 'admin'
+        ? selectedExecClub
+        : execImportTargetClubId;
+    const defaultClubName =
+      CLUBS_DATA.find((c) => c.clubId === targetId)?.name || 'Artificial Intelligence Club';
+    const sample = [
+      'Executive Officer,Official CUNY Email,Charter / Organization,Access Role,Status',
+      `Sarah Chen,sarah.chen@login.cuny.edu,"${defaultClubName}",Level 2 Leader,Active`,
+      'Jordan Alvarez,jordan.alvarez12@login.cuny.edu,"Student Association / Platform",Level 3 Admin,Active',
+    ].join('\n');
+    const blob = new Blob([sample], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'cuny-sps-executive-roster-import-template.csv';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleExecCsvFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const content = String(ev.target?.result || '').replace(/^\uFEFF/, '');
+      setExecCsvPasteInput(content);
+      const msg = `Loaded "${file.name}". Click the green "Import Executive CSV" button below to add them.`;
+      setExecImportSummaryNotice({ type: 'success', text: msg });
+      showToast(msg);
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  const handleImportExecCsvSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setExecImportSummaryNotice(null);
+    const targetId =
+      selectedExecClub !== 'all' && selectedExecClub !== 'admin'
+        ? selectedExecClub
+        : execImportTargetClubId;
+    if (!execCsvPasteInput.trim()) {
+      const msg = 'Please choose a .csv file or paste executive rows before clicking Import Executive CSV.';
+      setExecImportSummaryNotice({ type: 'error', text: msg });
+      showToast(msg);
+      return;
+    }
+
+    const result = ecosystemStore.importExecutiveOfficersCsv(targetId, execCsvPasteInput);
+    if (result.error) {
+      setExecImportSummaryNotice({ type: 'error', text: result.error });
+      showToast(result.error);
+      return;
+    }
+
+    if (result.added === 0 && result.skipped === 0 && result.invalid.length === 0) {
+      const msg = 'No valid email rows detected. Check that your CSV includes an Official CUNY Email column.';
+      setExecImportSummaryNotice({ type: 'error', text: msg });
+      showToast(msg);
+      return;
+    }
+
+    const parts = [`Imported ${result.added} executive officer(s)`];
+    if (result.skipped > 0) parts.push(`${result.skipped} duplicate(s) already active — skipped`);
+    if (result.invalid.length > 0) {
+      parts.push(`${result.invalid.length} non-CUNY or invalid entry rejected (${result.invalid.slice(0, 3).join(', ')})`);
+    }
+    const summary = parts.join(' · ');
+    setExecImportSummaryNotice({
+      type: result.added > 0 ? 'success' : 'error',
+      text: summary,
+    });
+    showToast(summary);
+    if (result.added > 0) {
+      setExecCsvPasteInput('');
+    }
   };
 
   const handleAdminDeleteEvent = (eventId: string, title: string) => {
@@ -1213,23 +1315,165 @@ export function AdminPortalView({
                 </p>
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setNewOfficerName('');
-                  setNewOfficerEmail('');
-                  setNewOfficerTitle('Club President');
-                  setNewOfficerClubId('club-ai');
-                  setNewOfficerLayer('LEADER');
-                  setAddOfficerError(null);
-                  setShowAddOfficerModal(true);
-                }}
-                className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-2 transition-colors shadow-sm cursor-pointer shrink-0"
-              >
-                <UserPlus className="w-4 h-4" />
-                <span>+ Add Executive Member</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowImportExecPanel(!showImportExecPanel);
+                    setExecImportSummaryNotice(null);
+                  }}
+                  className="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer"
+                >
+                  <Upload className="w-4 h-4" />
+                  <span>{showImportExecPanel ? 'Close CSV Import' : 'Import CSV'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleDownloadExecCsv}
+                  className="px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Export CSV</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewOfficerName('');
+                    setNewOfficerEmail('');
+                    setNewOfficerTitle('Club President');
+                    setNewOfficerClubId('club-ai');
+                    setNewOfficerLayer('LEADER');
+                    setAddOfficerError(null);
+                    setShowAddOfficerModal(true);
+                  }}
+                  className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-2 transition-colors shadow-sm cursor-pointer shrink-0"
+                >
+                  <UserPlus className="w-4 h-4" />
+                  <span>+ Add Executive Member</span>
+                </button>
+              </div>
             </div>
+
+            {showImportExecPanel && (
+              <div className="bg-slate-50/90 rounded-2xl border border-emerald-200 p-4 sm:p-5 space-y-4 animate-in fade-in duration-150">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200">
+                  <div>
+                    <h4 className="text-sm font-extrabold text-slate-900">
+                      Bulk Import Executive Officers via CSV
+                    </h4>
+                    <p className="text-xs text-slate-500">
+                      Only official CUNY emails (@login.cuny.edu, @stu-mail.sps.cuny.edu, @spsmail.cuny.edu, @cuny.edu) are accepted.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <label htmlFor="exec-import-default-club" className="font-bold text-slate-700 shrink-0">
+                      Default Charter (if blank):
+                    </label>
+                    <select
+                      id="exec-import-default-club"
+                      value={
+                        selectedExecClub !== 'all' && selectedExecClub !== 'admin'
+                          ? selectedExecClub
+                          : execImportTargetClubId
+                      }
+                      onChange={(e) => {
+                        setExecImportTargetClubId(e.target.value);
+                        if (selectedExecClub !== 'all' && selectedExecClub !== 'admin') {
+                          setSelectedExecClub(e.target.value);
+                        }
+                      }}
+                      className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-bold text-xs max-w-xs min-w-0"
+                    >
+                      {CLUBS_DATA.map((c) => (
+                        <option key={c.clubId} value={c.clubId}>
+                          {c.name} ({c.shortCode})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <form onSubmit={handleImportExecCsvSubmit} className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-800">Upload CSV or Paste Executive Roster Rows</span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={handleDownloadExecCsvTemplate}
+                        className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold text-[11px] cursor-pointer"
+                      >
+                        CSV Template
+                      </button>
+                      <label className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-semibold text-[11px] cursor-pointer">
+                        <span>Choose .CSV File</span>
+                        <input
+                          type="file"
+                          accept=".csv,.txt"
+                          onChange={handleExecCsvFileUpload}
+                          className="sr-only"
+                        />
+                      </label>
+                    </div>
+                  </div>
+
+                  <textarea
+                    rows={3}
+                    value={execCsvPasteInput}
+                    onChange={(e) => setExecCsvPasteInput(e.target.value)}
+                    placeholder={
+                      'Paste CSV rows or emails, e.g.\nExecutive Officer, Official CUNY Email, Charter / Organization, Access Role, Status\nSarah Chen, sarah.chen@login.cuny.edu, Artificial Intelligence Club, Level 2 Leader, Active'
+                    }
+                    className="w-full p-2.5 rounded-lg border border-slate-300 bg-white text-xs font-mono"
+                  />
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] text-slate-500">
+                      Template columns: Executive Officer, Official CUNY Email, Charter / Organization, Access Role, Status (Actions added automatically).
+                    </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {execCsvPasteInput.trim() && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setExecCsvPasteInput('');
+                            setExecImportSummaryNotice(null);
+                          }}
+                          className="px-3 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold text-xs cursor-pointer"
+                        >
+                          Clear
+                        </button>
+                      )}
+                      <button
+                        type="submit"
+                        className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs cursor-pointer flex items-center gap-1.5"
+                      >
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>Import Executive CSV</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {execImportSummaryNotice && (
+                    <div
+                      className={`p-2.5 rounded-lg text-[11px] font-semibold flex items-center gap-2 ${
+                        execImportSummaryNotice.type === 'success'
+                          ? 'bg-emerald-100/80 border border-emerald-300 text-emerald-900'
+                          : 'bg-red-50 border border-red-200 text-red-700'
+                      }`}
+                    >
+                      {execImportSummaryNotice.type === 'success' ? (
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                      ) : (
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                      )}
+                      <span>{execImportSummaryNotice.text}</span>
+                    </div>
+                  )}
+                </form>
+              </div>
+            )}
 
             {/* Filter and Search Bar */}
             <div className="flex flex-col sm:flex-row gap-3">

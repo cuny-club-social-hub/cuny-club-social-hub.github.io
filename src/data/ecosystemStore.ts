@@ -1311,6 +1311,262 @@ class EcosystemStore {
     return findPersonasByEmail(email);
   }
 
+  // Export Executive Roster Data (matches exact Executive Roster Table columns; Actions added automatically in UI)
+  public exportExecutiveOfficersCsv(clubFilter?: string): string {
+    const records = this.executiveOfficers.filter((exec) => {
+      if (!clubFilter || clubFilter === 'all') return true;
+      if (clubFilter === 'admin') return exec.roleLayer === 'ADMIN';
+      return exec.associatedClubId === clubFilter;
+    });
+    const headers = ['Executive Officer', 'Official CUNY Email', 'Charter / Organization', 'Access Role', 'Status'];
+    const rows = records.map((o) => [
+      `"${o.name.replace(/"/g, '""')}"`,
+      o.email,
+      `"${(o.associatedClubName || (o.roleLayer === 'ADMIN' ? 'Student Association / Platform' : 'Independent')).replace(/"/g, '""')}"`,
+      `"${o.roleLayer === 'ADMIN' ? 'Level 3 Admin' : 'Level 2 Leader'}"`,
+      o.status === 'Active' ? 'Active' : 'Graduated',
+    ]);
+    return [headers.join(','), ...rows.map((row) => row.join(','))].join('\n');
+  }
+
+  public importExecutiveOfficersCsv(
+    defaultClubId: string,
+    rawInput: string
+  ): { added: number; skipped: number; invalid: string[]; error?: string } {
+    const fallbackClub = CLUBS_DATA.find((c) => c.clubId === defaultClubId) || CLUBS_DATA[0];
+    if (!rawInput.trim()) {
+      return { added: 0, skipped: 0, invalid: [] };
+    }
+
+    if (!rawInput.includes('@')) {
+      return {
+        added: 0,
+        skipped: 0,
+        invalid: [],
+        error:
+          'No email addresses were found in this file. Please upload an executive roster CSV containing an Official CUNY Email column (@login.cuny.edu or @sps.cuny.edu).',
+      };
+    }
+
+    let added = 0;
+    let skipped = 0;
+    const invalid: string[] = [];
+
+    const cleanedRaw = rawInput.replace(/^\uFEFF/, '');
+    const lines = cleanedRaw
+      .split(/\r\n|\r|\n/)
+      .flatMap((line) => (line.includes(';') && !line.includes(',') ? line.split(';') : [line]))
+      .map((l) => l.trim())
+      .filter(Boolean);
+
+    if (lines.length === 0) {
+      return { added: 0, skipped: 0, invalid: [] };
+    }
+
+    let startIndex = 0;
+    let firstNameIdx = -1;
+    let lastNameIdx = -1;
+    let nameIdx = -1;
+    let emailColIdx = -1;
+    let charterColIdx = -1;
+    let roleColIdx = -1;
+    let statusColIdx = -1;
+
+    const firstCols = this.splitCsvRow(lines[0]);
+    if (firstCols.length > 1 && !lines[0].includes('@')) {
+      startIndex = 1;
+      firstCols.forEach((h, idx) => {
+        const low = h.toLowerCase();
+        if (emailColIdx === -1 && (low.includes('email') || low.includes('mail'))) emailColIdx = idx;
+        else if (charterColIdx === -1 && (low.includes('charter') || low.includes('organization') || low.includes('club'))) charterColIdx = idx;
+        else if (roleColIdx === -1 && (low.includes('access') || low.includes('role') || low.includes('level') || low.includes('title') || low.includes('position'))) roleColIdx = idx;
+        else if (statusColIdx === -1 && low.includes('status')) statusColIdx = idx;
+        else if (firstNameIdx === -1 && low.includes('first')) firstNameIdx = idx;
+        else if (lastNameIdx === -1 && low.includes('last')) lastNameIdx = idx;
+        else if (nameIdx === -1 && (low.includes('executive') || low.includes('officer') || low.includes('name'))) nameIdx = idx;
+      });
+    }
+
+    for (let i = startIndex; i < lines.length; i++) {
+      const line = lines[i];
+      const cols = this.splitCsvRow(line);
+      if (cols.length === 0) continue;
+
+      if (/^(executive\s*officer|full\s*name|first\s*name|official\s*cuny\s*email|email)/i.test(line) && !line.includes('@')) {
+        continue;
+      }
+
+      // Support comma-separated email-only lists
+      const allAreEmails = cols.length > 1 && cols.every((c) => !c || c.includes('@'));
+      if (allAreEmails) {
+        for (const em of cols.filter(Boolean)) {
+          const cleanEm = em.trim().toLowerCase();
+          if (!isCunyEmailAddress(cleanEm)) {
+            invalid.push(em);
+            continue;
+          }
+          const exists = this.executiveOfficers.some(
+            (o) => o.status === 'Active' && o.email.toLowerCase() === cleanEm && o.associatedClubId === fallbackClub.clubId
+          );
+          if (exists) {
+            skipped++;
+            continue;
+          }
+          const derived =
+            cleanEm
+              .split('@')[0]
+              .replace(/\d+$/, '')
+              .split(/[._-]/)
+              .filter(Boolean)
+              .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
+              .join(' ') || 'Club Executive';
+          this.addExecutiveOfficer({
+            name: derived,
+            email: cleanEm,
+            roleLayer: 'LEADER',
+            title: `${fallbackClub.shortCode} Club Leader`,
+            departmentOrMajor: 'CUNY SPS Student',
+            associatedClubId: fallbackClub.clubId,
+            associatedClubName: fallbackClub.name,
+          });
+          this.addClubMember({ clubId: fallbackClub.clubId, name: derived, email: cleanEm, role: 'Club Leader' });
+          added++;
+        }
+        continue;
+      }
+
+      const detectedEmailIdx =
+        emailColIdx >= 0 && cols[emailColIdx]?.includes('@')
+          ? emailColIdx
+          : cols.findIndex((c) => c.includes('@'));
+
+      if (detectedEmailIdx === -1) {
+        if (cols.some(Boolean)) invalid.push(cols[0]);
+        continue;
+      }
+
+      const rawEmail = cols[detectedEmailIdx];
+      const cleanEmail = rawEmail.trim().toLowerCase();
+      if (!isCunyEmailAddress(cleanEmail)) {
+        invalid.push(rawEmail);
+        continue;
+      }
+
+      let name = '';
+      if (firstNameIdx >= 0 || lastNameIdx >= 0) {
+        name = [cols[firstNameIdx] || '', cols[lastNameIdx] || ''].filter(Boolean).join(' ').trim();
+      } else if (nameIdx >= 0 && nameIdx !== detectedEmailIdx) {
+        name = (cols[nameIdx] || '').trim();
+      } else {
+        name = (detectedEmailIdx > 0 ? cols[0] : cols[1] && !cols[1].includes('@') ? cols[1] : '').trim();
+      }
+      if (!name) {
+        name =
+          cleanEmail
+            .split('@')[0]
+            .replace(/\d+$/, '')
+            .split(/[._-]/)
+            .filter(Boolean)
+            .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
+            .join(' ') || 'Club Executive';
+      }
+
+      const rawCharter = charterColIdx >= 0 ? (cols[charterColIdx] || '').trim() : '';
+      const rawRole = roleColIdx >= 0 ? (cols[roleColIdx] || '').trim() : '';
+      const rawStatus = statusColIdx >= 0 ? (cols[statusColIdx] || '').trim().toLowerCase() : '';
+
+      const isPlatformAdmin =
+        /\b(level\s*3|admin|administrator)\b/i.test(rawRole) ||
+        (!rawRole && /student\s*association|platform/i.test(rawCharter));
+
+      const roleLayer: 'LEADER' | 'ADMIN' = isPlatformAdmin ? 'ADMIN' : 'LEADER';
+      const resolvedStatus: 'Active' | 'Graduated' =
+        /graduat|revok|inactive/i.test(rawStatus) ? 'Graduated' : 'Active';
+
+      let rowClub = fallbackClub;
+      if (rawCharter && roleLayer === 'LEADER') {
+        const lowCharter = rawCharter.toLowerCase();
+        const matched = CLUBS_DATA.find(
+          (c) =>
+            c.clubId.toLowerCase() === lowCharter ||
+            c.name.toLowerCase() === lowCharter ||
+            c.shortCode.toLowerCase() === lowCharter ||
+            c.name.toLowerCase().includes(lowCharter) ||
+            lowCharter.includes(c.name.toLowerCase())
+        );
+        if (matched) rowClub = matched;
+      }
+
+      const resolvedTitle =
+        roleLayer === 'ADMIN'
+          ? !rawRole || /level\s*3|^admin$/i.test(rawRole)
+            ? 'Student Association Platform Admin'
+            : rawRole
+          : !rawRole || /level\s*2|^leader$/i.test(rawRole)
+          ? `${rowClub.shortCode} Club Leader`
+          : rawRole;
+
+      const existingIdx = this.executiveOfficers.findIndex(
+        (o) =>
+          o.email.trim().toLowerCase() === cleanEmail &&
+          (roleLayer === 'ADMIN' ? o.roleLayer === 'ADMIN' : o.associatedClubId === rowClub.clubId)
+      );
+
+      if (existingIdx >= 0) {
+        const existing = this.executiveOfficers[existingIdx];
+        if (existing.status === resolvedStatus) {
+          if (rawRole && !/level\s*[23]/i.test(rawRole)) {
+            this.executiveOfficers[existingIdx] = { ...existing, title: resolvedTitle, name: name || existing.name };
+            this.saveToStorage();
+          }
+          skipped++;
+          continue;
+        }
+        this.executiveOfficers[existingIdx] = {
+          ...existing,
+          name: name || existing.name,
+          title: resolvedTitle,
+          status: resolvedStatus,
+          graduatedAt: resolvedStatus === 'Graduated' ? new Date().toISOString() : undefined,
+        };
+        this.saveToStorage();
+        added++;
+        continue;
+      }
+
+      const newOfficer: ExecutiveOfficerRecord = {
+        id: `exec-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        name,
+        email: cleanEmail,
+        roleLayer,
+        title: resolvedTitle,
+        departmentOrMajor: roleLayer === 'ADMIN' ? 'Student Association Executive Board' : 'CUNY SPS Student',
+        ...(roleLayer === 'LEADER'
+          ? { associatedClubId: rowClub.clubId, associatedClubName: rowClub.name }
+          : {}),
+        status: resolvedStatus,
+        addedAt: new Date().toISOString(),
+        ...(resolvedStatus === 'Graduated' ? { graduatedAt: new Date().toISOString() } : {}),
+      };
+
+      this.executiveOfficers = [newOfficer, ...this.executiveOfficers];
+      this.saveToStorage();
+
+      if (roleLayer === 'LEADER' && resolvedStatus === 'Active') {
+        this.addClubMember({
+          clubId: rowClub.clubId,
+          name,
+          email: cleanEmail,
+          role: resolvedTitle,
+        });
+      }
+
+      added++;
+    }
+
+    return { added, skipped, invalid };
+  }
+
   // Members & Rosters
   public getMembers(clubId?: string): ClubMemberRecord[] {
     if (clubId) {
