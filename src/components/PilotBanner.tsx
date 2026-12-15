@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { AlertTriangle, X } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { AlertTriangle, Play, X } from 'lucide-react';
 
 interface PilotBannerProps {
   onLearnMore?: () => void;
@@ -7,62 +7,160 @@ interface PilotBannerProps {
 
 export function PilotBanner({ onLearnMore }: PilotBannerProps) {
   const [dismissed, setDismissed] = useState(false);
+  const [showDemoVideo, setShowDemoVideo] = useState(false);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const triggerBtnRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!showDemoVideo) return;
+    closeBtnRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setShowDemoVideo(false);
+        triggerBtnRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showDemoVideo]);
+
+  const closeModal = () => {
+    setShowDemoVideo(false);
+    requestAnimationFrame(() => triggerBtnRef.current?.focus());
+  };
+
+  const renderVideoModal = () => {
+    if (!showDemoVideo) return null;
+    return (
+      <div
+        className="fixed inset-0 z-[100] bg-[#011D49]/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
+        onClick={closeModal}
+      >
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="demo-video-modal-title"
+          className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-4xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="on-dark bg-[#0033A1] text-white px-4 sm:px-5 py-3 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 min-w-0">
+              <Play className="w-4 h-4 text-[#FFB71B] fill-[#FFB71B] shrink-0" />
+              <h2 id="demo-video-modal-title" className="text-xs sm:text-sm font-extrabold truncate">
+                CUNY SPS Club Social Hub — Platform Demo Walkthrough
+              </h2>
+            </div>
+            <button
+              ref={closeBtnRef}
+              type="button"
+              onClick={closeModal}
+              className="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/15 transition-colors cursor-pointer shrink-0"
+              aria-label="Close demo video"
+              title="Close demo video"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="bg-slate-950 p-2 sm:p-3 flex items-center justify-center">
+            <video
+              src="./demo-video.mp4"
+              controls
+              autoPlay
+              playsInline
+              preload="metadata"
+              className="w-full max-h-[78vh] rounded-xl bg-black"
+            >
+              Your browser does not support HTML5 video playback.
+            </video>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   if (dismissed) {
     return (
-      <div className="bg-[#FFB71B] text-[#011D49] border-b border-[#011D49]/15 px-3 py-1 text-[11px] flex items-center justify-between z-50 relative font-sans">
-        <div className="flex items-center gap-1.5 truncate">
-          <span className="on-dark w-1.5 h-1.5 rounded-full bg-[#011D49]"></span>
-          <span className="font-semibold text-[#011D49]">Pilot Prototype (CUNY SPS Student Life)</span>
-          <span className="text-[#011D49] hidden sm:inline">— Sign in with @login.cuny.edu email verification.</span>
+      <>
+        <div className="bg-[#FFB71B] text-[#011D49] border-b border-[#011D49]/15 px-3 py-1 text-[11px] flex items-center justify-between z-50 relative font-sans">
+          <div className="flex items-center gap-1.5 truncate">
+            <span className="on-dark w-1.5 h-1.5 rounded-full bg-[#011D49]"></span>
+            <span className="font-semibold text-[#011D49]">Pilot Prototype (CUNY SPS Student Life)</span>
+            <span className="text-[#011D49] hidden sm:inline">— Sign in with @login.cuny.edu email verification.</span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              ref={triggerBtnRef}
+              type="button"
+              onClick={() => setShowDemoVideo(true)}
+              className="on-dark inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-[#0033A1] hover:bg-[#011D49] text-white text-[10px] font-bold transition-colors cursor-pointer shadow-2xs"
+            >
+              <Play className="w-2.5 h-2.5 text-[#FFB71B] fill-[#FFB71B]" />
+              <span>Watch Demo</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setDismissed(false)}
+              className="text-[#011D49] hover:text-[#0033A1] px-1.5 py-0.5 rounded cursor-pointer text-[10px] font-semibold"
+              title="Expand banner"
+            >
+              Expand Notice
+            </button>
+          </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => setDismissed(false)}
-            className="text-[#011D49] hover:text-[#0033A1] px-1.5 py-0.5 rounded cursor-pointer text-[10px] font-semibold"
-            title="Expand banner"
-          >
-            Expand Notice
-          </button>
-        </div>
-      </div>
+        {renderVideoModal()}
+      </>
     );
   }
 
   return (
-    <aside
-      role="region"
-      aria-label="Pilot Prototype Notice"
-      className="bg-[#FFB71B] text-[#011D49] border-b border-[#011D49]/15 px-3.5 py-2 text-xs relative z-50 shadow-md font-sans"
-    >
-      <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 flex-1 min-w-0">
-          <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-md bg-[#011D49]/10 border border-[#011D49]/30 flex items-center justify-center text-[#011D49] shrink-0">
-            <AlertTriangle className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+    <>
+      <aside
+        role="region"
+        aria-label="Pilot Prototype Notice"
+        className="bg-[#FFB71B] text-[#011D49] border-b border-[#011D49]/15 px-3.5 py-2 text-xs relative z-50 shadow-md font-sans"
+      >
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 flex-1 min-w-0">
+            <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-md bg-[#011D49]/10 border border-[#011D49]/30 flex items-center justify-center text-[#011D49] shrink-0">
+              <AlertTriangle className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+            </div>
+
+            <div className="text-[11px] sm:text-xs leading-tight sm:leading-relaxed text-[#011D49] truncate sm:whitespace-normal">
+              <strong className="text-[#011D49] font-bold">Pilot Preview</strong>
+              <span className="text-[#011D49] mx-1">—</span>
+              <span>
+                Student prototype for testing &amp; demonstration. Sign in with your official <strong>@login.cuny.edu</strong> email for secure verification.
+              </span>
+            </div>
           </div>
 
-          <div className="text-[11px] sm:text-xs leading-tight sm:leading-relaxed text-[#011D49] truncate sm:whitespace-normal">
-            <strong className="text-[#011D49] font-bold">Pilot Preview</strong>
-            <span className="text-[#011D49] mx-1">—</span>
-            <span>
-              Student prototype for testing &amp; demonstration. Sign in with your official <strong>@login.cuny.edu</strong> email for secure verification.
-            </span>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              ref={triggerBtnRef}
+              type="button"
+              onClick={() => setShowDemoVideo(true)}
+              className="on-dark inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#0033A1] hover:bg-[#011D49] text-white text-[11px] sm:text-xs font-bold transition-colors cursor-pointer shadow-xs"
+              title="Watch platform demo video"
+            >
+              <Play className="w-3 h-3 text-[#FFB71B] fill-[#FFB71B] shrink-0" />
+              <span>Watch Demo</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setDismissed(true)}
+              className="p-1 rounded-md text-[#011D49] hover:text-[#0033A1] hover:bg-[#011D49]/10 transition-colors cursor-pointer"
+              aria-label="Minimize pilot banner"
+              title="Minimize banner"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
         </div>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => setDismissed(true)}
-            className="p-1 rounded-md text-[#011D49] hover:text-[#0033A1] hover:bg-[#011D49]/10 transition-colors cursor-pointer"
-            aria-label="Minimize pilot banner"
-            title="Minimize banner"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </div>
-    </aside>
+      </aside>
+      {renderVideoModal()}
+    </>
   );
 }
