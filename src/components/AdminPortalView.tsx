@@ -397,16 +397,18 @@ export function AdminPortalView({
     );
   };
 
-  const handleToggleSuspendClub = () => {
-    const next = !adminClubSuspended;
-    setAdminClubSuspended(next);
-    ecosystemStore.updateClubGovernance(selectedManageClubId, { suspended: next });
+  const handleToggleClubActive = (clubId: string, clubName: string) => {
+    const next = !ecosystemStore.isClubSuspended(clubId);
+    ecosystemStore.updateClubGovernance(clubId, { suspended: next });
+    if (clubId === selectedManageClubId) setAdminClubSuspended(next);
     showToast(
       next
-        ? `Suspended ${selectedManageClubObj.name}. Hidden from public directory until reactivated.`
-        : `Reactivated ${selectedManageClubObj.name}. Visible on public directory.`
+        ? `${clubName} is now Inactive. Hidden from the public directory and event lists until reactivated.`
+        : `${clubName} is now Active. Visible on the public directory and events.`
     );
   };
+
+  const handleToggleSuspendClub = () => handleToggleClubActive(selectedManageClubId, selectedManageClubObj.name);
 
   const handleCreateAnnouncement = (e: React.FormEvent) => {
     e.preventDefault();
@@ -2152,7 +2154,7 @@ export function AdminPortalView({
                 <div>
                   <h4 className="font-extrabold text-slate-900 text-sm">Club Charter Governance, Advisor &amp; Budget Cap</h4>
                   <p className="text-[11px] text-slate-500">
-                    Manage advisor assignment, semester SAF funding cap, or temporarily suspend visibility for {selectedManageClubObj.name}.
+                    Manage advisor assignment, semester SAF funding cap, or set {selectedManageClubObj.name} Active/Inactive (Inactive clubs are hidden from the public directory and events).
                   </p>
                 </div>
                 <button
@@ -2165,7 +2167,7 @@ export function AdminPortalView({
                   }`}
                 >
                   <Ban className="w-3.5 h-3.5" />
-                  <span>{adminClubSuspended ? 'Reactivate Club Charter' : 'Suspend Club from Public Directory'}</span>
+                  <span>{adminClubSuspended ? 'Set Club Active' : 'Set Club Inactive'}</span>
                 </button>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
@@ -2288,13 +2290,22 @@ export function AdminPortalView({
                         <td className="p-3.5 font-semibold text-indigo-700">{rsvpTotal}</td>
                         <td className="p-3.5 font-bold text-emerald-700">${gov.budgetCap}</td>
                         <td className="p-3.5">
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                              gov.suspended ? 'bg-red-100 text-red-800' : 'bg-emerald-100 text-emerald-800'
-                            }`}
-                          >
-                            {gov.suspended ? 'Suspended' : 'Active'}
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                gov.suspended ? 'bg-red-100 text-red-800' : 'bg-emerald-100 text-emerald-800'
+                              }`}
+                            >
+                              {gov.suspended ? 'Inactive' : 'Active'}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleToggleClubActive(club.clubId, club.name)}
+                              className="px-2 py-0.5 rounded-lg border border-slate-300 text-[10px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                            >
+                              {gov.suspended ? 'Set Active' : 'Set Inactive'}
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );

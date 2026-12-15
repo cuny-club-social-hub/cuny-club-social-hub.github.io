@@ -426,18 +426,19 @@ export function StudentDiscoveryApp({
 
       return matchesSearch && matchesCat;
     });
-  }, [searchQuery, selectedCategory]);
+  }, [searchQuery, selectedCategory, storeTick]);
 
   // Combined list of custom submitted events and base EVENTS_DATA
   const allEvents = useMemo(() => {
     const combined = [...customEvents, ...EVENTS_DATA];
     const seen = new Set<string>();
     return combined.filter((ev) => {
+      if (ecosystemStore.isClubSuspended(ev.clubId)) return false;
       if (seen.has(ev.eventId)) return false;
       seen.add(ev.eventId);
       return true;
     });
-  }, [customEvents]);
+  }, [customEvents, storeTick]);
 
   // Upcoming events: strictly upcoming (rolls off 1 hour after start time, New York time)
   const upcomingEvents = useMemo(() => {
