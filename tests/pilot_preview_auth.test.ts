@@ -137,19 +137,7 @@ test('Requirement 3: Demo Mode indicator is displayed in header when active with
 });
 
 test('Requirement: Draggable Tasks Board enables Kanban workflow and touch listeners', () => {
-  const tasks = ecosystemStore.getClubTasks('club-ai');
-  assert.ok(tasks.length > 0, 'Must have seeded tasks for AI Club');
-
-  const firstTask = tasks[0];
-  const targetStatus = firstTask.status === 'todo' ? 'in_progress' : 'todo';
-
-  // Move task in store
-  ecosystemStore.moveClubTask(firstTask.id, targetStatus);
-  const updatedTasks = ecosystemStore.getClubTasks('club-ai');
-  const updatedTask = updatedTasks.find((t) => t.id === firstTask.id);
-  assert.equal(updatedTask?.status, targetStatus, 'Task status must update upon move');
-
-  // Test adding a new task
+  // Add a fresh task (board starts clean with 0 pre-seeded dummy tasks)
   const newTask = ecosystemStore.addClubTask({
     clubId: 'club-ai',
     title: 'Automated Test Deliverable',
@@ -165,12 +153,13 @@ test('Requirement: Draggable Tasks Board enables Kanban workflow and touch liste
   const afterAdd = ecosystemStore.getClubTasks('club-ai');
   assert.ok(afterAdd.some((t) => t.id === newTask.id), 'Newly added task must exist in store');
 
-  // Test deleting task
-  ecosystemStore.deleteClubTask(newTask.id);
-  const afterDelete = ecosystemStore.getClubTasks('club-ai');
-  assert.equal(afterDelete.some((t) => t.id === newTask.id), false, 'Deleted task must be removed');
+  // Move task in store
+  ecosystemStore.moveClubTask(newTask.id, 'in_progress');
+  const updatedTasks = ecosystemStore.getClubTasks('club-ai');
+  const updatedTask = updatedTasks.find((t) => t.id === newTask.id);
+  assert.equal(updatedTask?.status, 'in_progress', 'Task status must update upon move');
 
-  // Test React rendering of ClubLeaderTasksBoard
+  // Test React rendering of ClubLeaderTasksBoard while card is present
   const mockUser: EcosystemUser = {
     userId: 'user-abdul-ai',
     name: 'Abdul Rahman',
@@ -199,6 +188,11 @@ test('Requirement: Draggable Tasks Board enables Kanban workflow and touch liste
   assert.match(html, /draggable="true"/i, 'Cards must have HTML5 draggable attribute enabled');
   assert.match(html, /data-column-id="todo"/i, 'Columns must have data-column-id for touch drop identification');
   assert.match(html, /Filter tasks or assignees/i, 'Search bar must be present');
+
+  // Clean up test task
+  ecosystemStore.deleteClubTask(newTask.id);
+  const afterDelete = ecosystemStore.getClubTasks('club-ai');
+  assert.equal(afterDelete.some((t) => t.id === newTask.id), false, 'Deleted task must be removed');
 });
 
 test('Strict Executive Level Access: Single-club and multi-club leaders have strictly scoped club workspace access', () => {

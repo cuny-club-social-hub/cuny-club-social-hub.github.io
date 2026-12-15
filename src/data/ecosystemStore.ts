@@ -658,120 +658,8 @@ const INITIAL_JOIN_REQUESTS: JoinClubRequest[] = [];
 const INITIAL_BUDGET_REQUESTS: BudgetRequest[] = [];
 const INITIAL_COLLAB_REQUESTS: CollaborationRequest[] = [];
 
-// Pre-seeded authentic club operations tasks for interactive Kanban testing
-const INITIAL_CLUB_TASKS: ClubLeaderTask[] = [
-  // AI Club Tasks
-  {
-    id: 'task-ai-1',
-    clubId: 'club-ai',
-    title: 'Confirm Hands-on Gemini Workshop Room & Zoom Link',
-    description: 'Verify Manhattan campus Room 402 audio/visual setup and test Zoom live transcription.',
-    assigneeName: 'Abdul Rahman',
-    status: 'in_progress',
-    priority: 'High',
-    dueDate: '2026-12-05',
-    category: 'Event Operations',
-    order: 0,
-  },
-  {
-    id: 'task-ai-2',
-    clubId: 'club-ai',
-    title: 'Prepare Instagram & WhatsApp Announcement Flyers',
-    description: 'Draft WCAG compliant social graphics with CamelCase hashtags for the upcoming club meeting.',
-    assigneeName: 'Mehreen Gillani',
-    status: 'todo',
-    priority: 'High',
-    dueDate: '2026-12-03',
-    category: 'Communications',
-    order: 1,
-  },
-  {
-    id: 'task-ai-3',
-    clubId: 'club-ai',
-    title: 'Submit Spring Cloud Compute & Pizza Budget Proposal',
-    description: 'Finalize $450 budget allocation request for Student Association finance committee review.',
-    assigneeName: 'Alina Repin',
-    status: 'todo',
-    priority: 'Medium',
-    dueDate: '2026-12-08',
-    category: 'Finance & Governance',
-    order: 2,
-  },
-  {
-    id: 'task-ai-4',
-    clubId: 'club-ai',
-    title: 'Review 3 Pending Student Member Join Applications',
-    description: 'Review student applications and welcome new prospective members into the official directory.',
-    assigneeName: 'Abdul Rahman',
-    status: 'review',
-    priority: 'Medium',
-    dueDate: '2026-12-01',
-    category: 'Outreach',
-    order: 3,
-  },
-  {
-    id: 'task-ai-5',
-    clubId: 'club-ai',
-    title: 'Publish OpenLab Monthly Event Calendar Recap',
-    description: 'Archived summary of recent AI presentations and recording links uploaded to Student Life.',
-    assigneeName: 'Mehreen Gillani',
-    status: 'done',
-    priority: 'Low',
-    dueDate: '2026-11-28',
-    category: 'Communications',
-    order: 4,
-  },
-
-  // MSA Tasks
-  {
-    id: 'task-msa-1',
-    clubId: 'club-msa',
-    title: 'Coordinate Iftar Dinner Catering & Room Reservation',
-    description: 'Coordinate halal catering vendors and reserve Manhattan campus multi-purpose room.',
-    assigneeName: 'Abdul Rahman',
-    status: 'in_progress',
-    priority: 'High',
-    dueDate: '2026-12-10',
-    category: 'Event Operations',
-    order: 0,
-  },
-  {
-    id: 'task-msa-2',
-    clubId: 'club-msa',
-    title: 'Finalize Joint Charity Drive with Student Association',
-    description: 'Prepare cross-club collaboration agenda with Student Life administrators.',
-    assigneeName: 'Vasilah Siddiqui',
-    status: 'todo',
-    priority: 'Medium',
-    dueDate: '2026-12-06',
-    category: 'Outreach',
-    order: 1,
-  },
-  {
-    id: 'task-msa-3',
-    clubId: 'club-msa',
-    title: 'Submit Guest Speaker Travel Budget to Student Life',
-    description: 'Submit formal budget breakdown for guest scholar travel honorarium.',
-    assigneeName: 'Mehreen Gillani',
-    status: 'todo',
-    priority: 'High',
-    dueDate: '2026-12-04',
-    category: 'Finance & Governance',
-    order: 2,
-  },
-  {
-    id: 'task-msa-4',
-    clubId: 'club-msa',
-    title: 'Review Weekly Discussion Topics for General Body',
-    description: 'Published agenda on OpenLab and shared zoom link across WhatsApp channel.',
-    assigneeName: 'Sarosh Karim',
-    status: 'done',
-    priority: 'Low',
-    dueDate: '2026-11-29',
-    category: 'Communications',
-    order: 3,
-  },
-];
+// Clean queues: Start fresh without fabricated dummy tasks
+const INITIAL_CLUB_TASKS: ClubLeaderTask[] = [];
 
 /**
  * Find all matching personas for an email (case-insensitive & trimmed).
@@ -861,24 +749,24 @@ export function isCunyEmailAddress(email: string): boolean {
 }
 
 const STORAGE_KEYS = {
-  CURRENT_USER: 'cuny_hub_current_user_v15',
+  CURRENT_USER: 'cuny_hub_current_user_v16',
   MEMBERS: 'cuny_hub_members_v12',
-  JOIN_REQUESTS: 'cuny_hub_join_requests_v9',
-  BUDGET_REQUESTS: 'cuny_hub_budget_requests_v9',
-  COLLAB_REQUESTS: 'cuny_hub_collab_requests_v9',
-  TASKS: 'cuny_hub_tasks_v1',
+  JOIN_REQUESTS: 'cuny_hub_join_requests_v10',
+  BUDGET_REQUESTS: 'cuny_hub_budget_requests_v10',
+  COLLAB_REQUESTS: 'cuny_hub_collab_requests_v10',
+  TASKS: 'cuny_hub_tasks_v2',
   EXECUTIVE_OFFICERS: 'cuny_hub_executive_officers_v5',
   CLUB_SOCIALS: 'cuny_hub_club_socials_v2',
   CUSTOM_CLUBS: 'cuny_hub_custom_clubs_v2',
   CLUB_GOVERNANCE: 'cuny_hub_club_governance_v1',
-  SPACE_REQUESTS: 'cuny_hub_space_requests_v1',
-  ANNOUNCEMENTS: 'cuny_hub_announcements_v1',
-  QUESTIONS: 'cuny_hub_questions_v1',
-  BLOG_POSTS: 'cuny_hub_blog_posts_v1',
-  FORUM_THREADS: 'cuny_hub_forum_threads_v1',
+  SPACE_REQUESTS: 'cuny_hub_space_requests_v2',
+  ANNOUNCEMENTS: 'cuny_hub_announcements_v2',
+  QUESTIONS: 'cuny_hub_questions_v2',
+  BLOG_POSTS: 'cuny_hub_blog_posts_v2',
+  FORUM_THREADS: 'cuny_hub_forum_threads_v2',
   CLUB_RESOURCES: 'cuny_hub_club_resources_v1',
-  EVENT_RSVPS: 'cuny_hub_event_rsvps_v1',
-  BROADCASTS: 'cuny_hub_broadcasts_v1',
+  EVENT_RSVPS: 'cuny_hub_event_rsvps_v2',
+  BROADCASTS: 'cuny_hub_broadcasts_v2',
   CLUB_PROFILES: 'cuny_hub_club_profiles_v1',
 };
 
@@ -965,17 +853,17 @@ class EcosystemStore {
 
       this.cloudSyncConnected = anySuccess;
 
-      if (remoteJoins) {
+      if (remoteJoins !== null) {
         this.joinRequests = remoteJoins.filter(
           (r) =>
             r.id !== 'req-join-1796363222944-db3y' &&
             r.studentEmail.trim().toLowerCase() !== 'lola15.juarez@cuny.edu'
         );
       }
-      if (remoteBudgets && remoteBudgets.length > 0) {
+      if (remoteBudgets !== null) {
         this.budgetRequests = remoteBudgets;
       }
-      if (remoteCollabs && remoteCollabs.length > 0) {
+      if (remoteCollabs !== null) {
         this.collabRequests = remoteCollabs;
       }
       if (remoteMembers && remoteMembers.length > 0) {
