@@ -979,14 +979,18 @@ test('Feature: Admin CSV Roster Import, Member Removal & Roster-Gated Member OTP
   const omarRecord = ecosystemStore.getActiveMemberRecordsByEmail('omar.farooq@stu-mail.sps.cuny.edu')[0];
   if (omarRecord) ecosystemStore.removeClubMember(omarRecord.memberId);
 
-  // 5. Exported CSV omits internal Member ID / Club ID and includes Role; importing Role=Leader grants LEADER OTP portal access
+  // 5. Exported CSV & template match exact Roster Table columns (without Member ID / Actions) and Role Designation=Leader grants LEADER OTP portal access
   const exportedCsv = ecosystemStore.exportMembersCsv('club-ai');
   assert.doesNotMatch(exportedCsv.split('\n')[0], /Member ID/i, 'Exported CSV must not expose internal Member ID');
-  assert.match(exportedCsv.split('\n')[0], /Full Name,CUNY Email,Role,Major/i, 'Exported CSV must match clean Role template');
+  assert.equal(
+    exportedCsv.split('\n')[0],
+    'Student Name,CUNY Email,Club Organization,Role Designation,Status',
+    'Exported CSV must match exact 5 Roster Table columns'
+  );
 
   const roleCsv = [
-    'Full Name,CUNY Email,Role,Major',
-    'Nadia Leader,nadia.leader77@login.cuny.edu,Leader,',
+    'Student Name,CUNY Email,Club Organization,Role Designation,Status',
+    'Nadia Leader,nadia.leader77@login.cuny.edu,Artificial Intelligence Club,Leader,Active',
   ].join('\n');
   const roleRes = ecosystemStore.importClubMembersCsv('club-ai', roleCsv);
   assert.equal(roleRes.added, 1);

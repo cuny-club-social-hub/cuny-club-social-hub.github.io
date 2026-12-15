@@ -518,10 +518,13 @@ export function AdminPortalView({
   };
 
   const handleDownloadCsvTemplate = () => {
+    const targetId = selectedClubRoster !== 'all' ? selectedClubRoster : importTargetClubId;
+    const defaultClubName =
+      CLUBS_DATA.find((c) => c.clubId === targetId)?.name || 'Artificial Intelligence Club';
     const sample = [
-      'Full Name,CUNY Email,Role,Major',
-      'Jordan Alvarez,jordan.alvarez12@login.cuny.edu,Member,',
-      'Sarah Chen,sarah.chen@stu-mail.sps.cuny.edu,Leader,',
+      'Student Name,CUNY Email,Club Organization,Role Designation,Status',
+      `Jordan Alvarez,jordan.alvarez12@login.cuny.edu,"${defaultClubName}",Member,Active`,
+      `Sarah Chen,sarah.chen@stu-mail.sps.cuny.edu,"${defaultClubName}",Leader,Active`,
     ].join('\n');
     const blob = new Blob([sample], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -1638,11 +1641,11 @@ export function AdminPortalView({
                       rows={3}
                       value={csvPasteInput}
                       onChange={(e) => setCsvPasteInput(e.target.value)}
-                      placeholder={'Paste CSV rows or emails, e.g.\nJordan Alvarez, jordan.alvarez12@login.cuny.edu, Member\nSarah Chen, sarah.chen@stu-mail.sps.cuny.edu, Leader'}
+                      placeholder={'Paste CSV rows or emails, e.g.\nStudent Name, CUNY Email, Club Organization, Role Designation, Status\nJordan Alvarez, jordan.alvarez12@login.cuny.edu, Artificial Intelligence Club, Member, Active'}
                       className="w-full p-2.5 rounded-lg border border-slate-300 bg-white text-xs font-mono"
                     />
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[11px] text-slate-500">Columns: Full Name, CUNY Email, Role (Member / Leader / Officer title), Major (optional). IDs are auto-generated.</span>
+                      <span className="text-[11px] text-slate-500">Template columns: Student Name, CUNY Email, Club Organization, Role Designation, Status (Actions added automatically).</span>
                       <div className="flex items-center gap-2 shrink-0">
                         {csvPasteInput.trim() && (
                           <button
@@ -1753,8 +1756,16 @@ export function AdminPortalView({
                             </span>
                           </td>
                           <td className="p-3">
-                            <span className="text-emerald-700 font-semibold flex items-center gap-1">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            <span
+                              className={`font-semibold flex items-center gap-1 ${
+                                m.status === 'Active' ? 'text-emerald-700' : 'text-slate-500'
+                              }`}
+                            >
+                              <span
+                                className={`w-1.5 h-1.5 rounded-full ${
+                                  m.status === 'Active' ? 'bg-emerald-500' : 'bg-slate-400'
+                                }`}
+                              ></span>
                               {m.status}
                             </span>
                           </td>

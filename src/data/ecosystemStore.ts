@@ -1590,19 +1590,48 @@ class EcosystemStore {
             ) || ''
           : '';
 
-      const res = this.addClubMember({ clubId, name, email, major, role: roleInfo.roleLabel });
+      const rawClubCol = clubNameColIdx >= 0 ? (cols[clubNameColIdx] || '').trim() : '';
+      let rowClub = club;
+      if (rawClubCol) {
+        const lowClub = rawClubCol.toLowerCase();
+        const matchedClub = CLUBS_DATA.find(
+          (c) =>
+            c.clubId.toLowerCase() === lowClub ||
+            c.name.toLowerCase() === lowClub ||
+            c.shortCode.toLowerCase() === lowClub ||
+            c.name.toLowerCase().includes(lowClub) ||
+            lowClub.includes(c.name.toLowerCase())
+        );
+        if (matchedClub) rowClub = matchedClub;
+      }
+
+      const rawStatus = statusColIdx >= 0 ? (cols[statusColIdx] || '').trim().toLowerCase() : '';
+      const resolvedStatus: 'Active' | 'Inactive' = rawStatus === 'inactive' ? 'Inactive' : 'Active';
+
+      const res = this.addClubMember({ clubId: rowClub.clubId, name, email, major, role: roleInfo.roleLabel });
       const cleanEmail = email.trim().toLowerCase();
       let rowAccepted = false;
 
       if (res.success) {
+        if (resolvedStatus === 'Inactive' && res.member) {
+          this.members = this.members.map((m) =>
+            m.memberId === res.member!.memberId ? { ...m, status: 'Inactive' } : m
+          );
+          this.saveToStorage();
+        }
         added++;
         rowAccepted = true;
       } else if (res.error?.includes('already active')) {
-        // If already on roster and CSV provides an updated role, update their role in-place
-        if (rawRole.trim()) {
+        // If already on roster and CSV provides an updated role or status, update in-place
+        if (rawRole.trim() || rawStatus) {
           this.members = this.members.map((m) =>
-            m.clubId === clubId && m.email.toLowerCase() === cleanEmail
-              ? { ...m, role: roleInfo.roleLabel, major: major.trim() || m.major }
+            m.clubId === rowClub.clubId && m.email.toLowerCase() === cleanEmail
+              ? {
+                  ...m,
+                  role: rawRole.trim() ? roleInfo.roleLabel : m.role,
+                  major: major.trim() || m.major,
+                  status: rawStatus ? resolvedStatus : m.status,
+                }
               : m
           );
           this.saveToStorage();
@@ -1613,20 +1642,20 @@ class EcosystemStore {
         invalid.push(email);
       }
 
-      // Automatically provision Club Leader or Admin portal access when Role specifies Leader/Officer/Admin
-      if (rowAccepted && (roleInfo.clearance === 'LEADER' || roleInfo.clearance === 'ADMIN')) {
+      // Automatically provision Club Leader or Admin portal access when Role Designation specifies Leader/Officer/Admin
+      if (rowAccepted && resolvedStatus === 'Active' && (roleInfo.clearance === 'LEADER' || roleInfo.clearance === 'ADMIN')) {
         const alreadyExec = this.executiveOfficers.some(
           (o) =>
             o.status === 'Active' &&
             o.email.trim().toLowerCase() === cleanEmail &&
             (roleInfo.clearance === 'ADMIN'
               ? o.roleLayer === 'ADMIN'
-              : o.associatedClubId === club.clubId)
+              : o.associatedClubId === rowClub.clubId)
         );
         if (!alreadyExec) {
           const resolvedName =
             res.member?.name ||
-            this.members.find((m) => m.clubId === clubId && m.email.toLowerCase() === cleanEmail)?.name ||
+            this.members.find((m) => m.clubId === rowClub.clubId && m.email.toLowerCase() === cleanEmail)?.name ||
             name.trim() ||
             'CUNY SPS Officer';
           this.addExecutiveOfficer({
@@ -1635,11 +1664,11 @@ class EcosystemStore {
             roleLayer: roleInfo.clearance,
             title:
               roleInfo.roleLabel.toLowerCase() === 'leader'
-                ? `${club.shortCode} Club Leader`
+                ? `${rowClub.shortCode} Club Leader`
                 : roleInfo.roleLabel,
             departmentOrMajor: major.trim() || 'CUNY SPS Student',
             ...(roleInfo.clearance === 'LEADER'
-              ? { associatedClubId: club.clubId, associatedClubName: club.name }
+              ? { associatedClubId: rowClub.clubId, associatedClubName: rowClub.name }
               : {}),
           });
           leadersAssigned++;
@@ -1871,16 +1900,15 @@ class EcosystemStore {
     }
   }
 
-  // Export Roster Data (matches Import CSV columns without internal Member ID / Club ID)
+  // Export Roster Data (matches exact Roster Table columns; Actions column is added automatically in UI)
   public exportMembersCsv(clubId?: string): string {
     const records = this.getMembers(clubId);
-    const headers = ['Full Name', 'CUNY Email', 'Role', 'Major', 'Club Name', 'Status'];
+    const headers = ['Student Name', 'CUNY Email', 'Club Organization', 'Role Designation', 'Status'];
     const rows = records.map((r) => [
       `"${r.name.replace(/"/g, '""')}"`,
       r.email,
-      `"${(r.role || 'Member').replace(/"/g, '""')}"`,
-      `"${(r.major && r.major !== 'CUNY SPS Student' ? r.major : '').replace(/"/g, '""')}"`,
       `"${r.clubName.replace(/"/g, '""')}"`,
+      `"${(r.role || 'Member').replace(/"/g, '""')}"`,
       r.status,
     ]);
     return [headers.join(','), ...rows.map((row) => row.join(','))].join('\n');
