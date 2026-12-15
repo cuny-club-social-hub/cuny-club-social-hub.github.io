@@ -751,7 +751,7 @@ export function isCunyEmailAddress(email: string): boolean {
 const STORAGE_KEYS = {
   CURRENT_USER: 'cuny_hub_current_user_v16',
   MEMBERS: 'cuny_hub_members_v12',
-  JOIN_REQUESTS: 'cuny_hub_join_requests_v10',
+  JOIN_REQUESTS: 'cuny_hub_join_requests_v11',
   BUDGET_REQUESTS: 'cuny_hub_budget_requests_v10',
   COLLAB_REQUESTS: 'cuny_hub_collab_requests_v10',
   TASKS: 'cuny_hub_tasks_v2',
@@ -769,6 +769,16 @@ const STORAGE_KEYS = {
   BROADCASTS: 'cuny_hub_broadcasts_v2',
   CLUB_PROFILES: 'cuny_hub_club_profiles_v1',
 };
+
+function isCleanJoinRequest(r: JoinClubRequest): boolean {
+  const email = (r.studentEmail || '').trim().toLowerCase();
+  const name = (r.studentName || '').trim();
+  if (r.id === 'req-join-1796363222944-db3y') return false;
+  if (email === 'lola15.juarez@cuny.edu') return false;
+  if (!isCunyEmailAddress(email)) return false;
+  if (/\bqa\s*test\b/i.test(name)) return false;
+  return true;
+}
 
 const INITIAL_ANNOUNCEMENTS: PlatformAnnouncement[] = [];
 
@@ -854,17 +864,13 @@ class EcosystemStore {
       this.cloudSyncConnected = anySuccess;
 
       if (remoteJoins !== null) {
-        this.joinRequests = remoteJoins.filter(
-          (r) =>
-            r.id !== 'req-join-1796363222944-db3y' &&
-            r.studentEmail.trim().toLowerCase() !== 'lola15.juarez@cuny.edu'
-        );
+        this.joinRequests = remoteJoins.filter(isCleanJoinRequest);
       }
       if (remoteBudgets !== null) {
-        this.budgetRequests = remoteBudgets;
+        this.budgetRequests = remoteBudgets.filter((b) => !/\bqa\s*test\b/i.test(b.title || '') && !/\bqa\s*test\b/i.test(b.submittedBy || ''));
       }
       if (remoteCollabs !== null) {
-        this.collabRequests = remoteCollabs;
+        this.collabRequests = remoteCollabs.filter((c) => !/\bqa\s*test\b/i.test(c.eventTitle || '') && !/\bqa\s*test\b/i.test(c.submittedBy || ''));
       }
       if (remoteMembers && remoteMembers.length > 0) {
         this.members = remoteMembers;
@@ -920,11 +926,7 @@ class EcosystemStore {
       if (savedJoins) {
         const parsedJoins: JoinClubRequest[] = JSON.parse(savedJoins);
         this.joinRequests = Array.isArray(parsedJoins)
-          ? parsedJoins.filter(
-              (r) =>
-                r.id !== 'req-join-1796363222944-db3y' &&
-                r.studentEmail.trim().toLowerCase() !== 'lola15.juarez@cuny.edu'
-            )
+          ? parsedJoins.filter(isCleanJoinRequest)
           : INITIAL_JOIN_REQUESTS;
       }
 
