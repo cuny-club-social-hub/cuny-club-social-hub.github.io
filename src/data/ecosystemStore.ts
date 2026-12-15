@@ -1538,17 +1538,41 @@ class EcosystemStore {
     return out;
   }
 
+  private classifyCsvRosterRole(rawRole: string): {
+    roleLabel: string;
+    clearance: 'MEMBER' | 'LEADER' | 'ADMIN';
+  } {
+    const trimmed = (rawRole || '').trim();
+    if (!trimmed) return { roleLabel: 'Member', clearance: 'MEMBER' };
+    const low = trimmed.toLowerCase();
+    if (low === 'member' || low === 'active member' || low === 'student' || low === 'student member') {
+      return { roleLabel: 'Member', clearance: 'MEMBER' };
+    }
+    if (low === 'admin' || low === 'administrator' || low === 'platform admin' || low === 'sa admin') {
+      return { roleLabel: trimmed, clearance: 'ADMIN' };
+    }
+    if (
+      /\b(leader|president|vice\s*president|vp|secretary|treasurer|officer|chair|co-chair|coordinator|lead|executive|director|board|captain|founder)\b/i.test(
+        low
+      )
+    ) {
+      return { roleLabel: trimmed, clearance: 'LEADER' };
+    }
+    return { roleLabel: trimmed, clearance: 'MEMBER' };
+  }
+
   public importClubMembersCsv(
     clubId: string,
     rawInput: string
-  ): { added: number; skipped: number; invalid: string[]; error?: string } {
+  ): { added: number; skipped: number; invalid: string[]; leadersAssigned?: number; error?: string } {
     const club = CLUBS_DATA.find((c) => c.clubId === clubId);
     if (!club || !rawInput.trim()) {
-      return { added: 0, skipped: 0, invalid: [] };
+      return { added: 0, skipped: 0, invalid: [], leadersAssigned: 0 };
     }
 
     let added = 0;
     let skipped = 0;
+    let leadersAssigned = 0;
     const invalid: string[] = [];
 
     const cleanedRaw = rawInput.replace(/^\uFEFF/, '');
@@ -1579,7 +1603,10 @@ class EcosystemStore {
     let lastNameIdx = -1;
     let nameIdx = -1;
     let emailColIdx = -1;
+    let roleColIdx = -1;
     let majorColIdx = -1;
+    let statusColIdx = -1;
+    let clubNameColIdx = -1;
 
     const firstCols = this.splitCsvRow(lines[0]);
     if (firstCols.length > 1 && !lines[0].includes('@')) {
@@ -1587,6 +1614,9 @@ class EcosystemStore {
       firstCols.forEach((h, idx) => {
         const low = h.toLowerCase();
         if (emailColIdx === -1 && (low.includes('email') || low.includes('mail'))) emailColIdx = idx;
+        else if (roleColIdx === -1 && (low.includes('role') || low.includes('position') || low.includes('title') || low.includes('access'))) roleColIdx = idx;
+        else if (clubNameColIdx === -1 && low.includes('club')) clubNameColIdx = idx;
+        else if (statusColIdx === -1 && low === 'status') statusColIdx = idx;
         else if (firstNameIdx === -1 && low.includes('first')) firstNameIdx = idx;
         else if (lastNameIdx === -1 && low.includes('last')) lastNameIdx = idx;
         else if (nameIdx === -1 && (low.includes('name') || low.includes('student'))) nameIdx = idx;
@@ -1634,18 +1664,100 @@ class EcosystemStore {
         name = detectedEmailIdx > 0 ? cols[0] : (cols[1] && !cols[1].includes('@') ? cols[1] : '');
       }
 
-      const major =
-        majorColIdx >= 0 && cols[majorColIdx]
-          ? cols[majorColIdx]
-          : cols.find((c, idx) => idx !== detectedEmailIdx && c !== name && c.length > 1) || '';
+      let rawRole = roleColIdx >= 0 ? cols[roleColIdx] || '' : '';
+      let detectedInlineRoleIdx = -1;
+      if (roleColIdx === -1 && startIndex === 0) {
+        detectedInlineRoleIdx = cols.findIndex((c, idx) => {
+          if (idx === detectedEmailIdx || c === name || !c) return false;
+          const low = c.trim().toLowerCase();
+          return (
+            low === 'member' ||
+            low === 'active member' ||
+            low === 'admin' ||
+            low === 'administrator' ||
+            /\b(leader|president|vice\s*president|vp|secretary|treasurer|officer|chair|co-chair|coordinator|executive|director)\b/i.test(low)
+          );
+        });
+        if (detectedInlineRoleIdx >= 0) {
+          rawRole = cols[detectedInlineRoleIdx];
+        }
+      }
 
-      const res = this.addClubMember({ clubId, name, email, major });
-      if (res.success) added++;
-      else if (res.error?.includes('already active')) skipped++;
-      else invalid.push(email);
+      const roleInfo = this.classifyCsvRosterRole(rawRole);
+
+      const major =
+        majorColIdx >= 0
+          ? cols[majorColIdx] || ''
+          : startIndex === 0
+          ? cols.find(
+              (c, idx) =>
+                idx !== detectedEmailIdx &&
+                idx !== detectedInlineRoleIdx &&
+                idx !== statusColIdx &&
+                idx !== clubNameColIdx &&
+                c !== name &&
+                c.length > 1
+            ) || ''
+          : '';
+
+      const res = this.addClubMember({ clubId, name, email, major, role: roleInfo.roleLabel });
+      const cleanEmail = email.trim().toLowerCase();
+      let rowAccepted = false;
+
+      if (res.success) {
+        added++;
+        rowAccepted = true;
+      } else if (res.error?.includes('already active')) {
+        // If already on roster and CSV provides an updated role, update their role in-place
+        if (rawRole.trim()) {
+          this.members = this.members.map((m) =>
+            m.clubId === clubId && m.email.toLowerCase() === cleanEmail
+              ? { ...m, role: roleInfo.roleLabel, major: major.trim() || m.major }
+              : m
+          );
+          this.saveToStorage();
+        }
+        skipped++;
+        rowAccepted = true;
+      } else {
+        invalid.push(email);
+      }
+
+      // Automatically provision Club Leader or Admin portal access when Role specifies Leader/Officer/Admin
+      if (rowAccepted && (roleInfo.clearance === 'LEADER' || roleInfo.clearance === 'ADMIN')) {
+        const alreadyExec = this.executiveOfficers.some(
+          (o) =>
+            o.status === 'Active' &&
+            o.email.trim().toLowerCase() === cleanEmail &&
+            (roleInfo.clearance === 'ADMIN'
+              ? o.roleLayer === 'ADMIN'
+              : o.associatedClubId === club.clubId)
+        );
+        if (!alreadyExec) {
+          const resolvedName =
+            res.member?.name ||
+            this.members.find((m) => m.clubId === clubId && m.email.toLowerCase() === cleanEmail)?.name ||
+            name.trim() ||
+            'CUNY SPS Officer';
+          this.addExecutiveOfficer({
+            name: resolvedName,
+            email: cleanEmail,
+            roleLayer: roleInfo.clearance,
+            title:
+              roleInfo.roleLabel.toLowerCase() === 'leader'
+                ? `${club.shortCode} Club Leader`
+                : roleInfo.roleLabel,
+            departmentOrMajor: major.trim() || 'CUNY SPS Student',
+            ...(roleInfo.clearance === 'LEADER'
+              ? { associatedClubId: club.clubId, associatedClubName: club.name }
+              : {}),
+          });
+          leadersAssigned++;
+        }
+      }
     }
 
-    return { added, skipped, invalid };
+    return { added, skipped, invalid, leadersAssigned };
   }
 
   public removeClubMember(memberId: string): boolean {
@@ -1869,17 +1981,16 @@ class EcosystemStore {
     }
   }
 
-  // Export Roster Data for CUNY Central Reporting
+  // Export Roster Data (matches Import CSV columns without internal Member ID / Club ID)
   public exportMembersCsv(clubId?: string): string {
     const records = this.getMembers(clubId);
-    const headers = ['Member ID', 'Club ID', 'Club Name', 'Full Name', 'CUNY Email', 'Officer / Member Role', 'Status'];
+    const headers = ['Full Name', 'CUNY Email', 'Role', 'Major', 'Club Name', 'Status'];
     const rows = records.map((r) => [
-      r.memberId,
-      r.clubId,
-      `"${r.clubName.replace(/"/g, '""')}"`,
       `"${r.name.replace(/"/g, '""')}"`,
       r.email,
-      `"${r.role}"`,
+      `"${(r.role || 'Member').replace(/"/g, '""')}"`,
+      `"${(r.major && r.major !== 'CUNY SPS Student' ? r.major : '').replace(/"/g, '""')}"`,
+      `"${r.clubName.replace(/"/g, '""')}"`,
       r.status,
     ]);
     return [headers.join(','), ...rows.map((row) => row.join(','))].join('\n');

@@ -984,6 +984,32 @@ test('Feature: Admin CSV Roster Import, Member Removal & Roster-Gated Member OTP
   // Clean up remaining test member
   const omarRecord = ecosystemStore.getActiveMemberRecordsByEmail('omar.farooq@stu-mail.sps.cuny.edu')[0];
   if (omarRecord) ecosystemStore.removeClubMember(omarRecord.memberId);
+
+  // 5. Exported CSV omits internal Member ID / Club ID and includes Role; importing Role=Leader grants LEADER OTP portal access
+  const exportedCsv = ecosystemStore.exportMembersCsv('club-ai');
+  assert.doesNotMatch(exportedCsv.split('\n')[0], /Member ID/i, 'Exported CSV must not expose internal Member ID');
+  assert.match(exportedCsv.split('\n')[0], /Full Name,CUNY Email,Role,Major/i, 'Exported CSV must match clean Role template');
+
+  const roleCsv = [
+    'Full Name,CUNY Email,Role,Major',
+    'Nadia Leader,nadia.leader77@login.cuny.edu,Leader,',
+  ].join('\n');
+  const roleRes = ecosystemStore.importClubMembersCsv('club-ai', roleCsv);
+  assert.equal(roleRes.added, 1);
+  assert.equal(roleRes.leadersAssigned, 1);
+
+  clearPendingEmailOtp();
+  const leaderOtp = await requestCunyEmailOtp('nadia.leader77@login.cuny.edu');
+  assert.equal(leaderOtp.success, true);
+  const leaderVerify = await verifyCunyEmailOtp('nadia.leader77@login.cuny.edu', getPendingEmailOtp()!.code);
+  assert.equal(leaderVerify.success, true);
+  assert.equal(leaderVerify.user?.roleLayer, 'LEADER', 'CSV row with Role=Leader must receive LEADER portal clearance');
+
+  // Clean up test leader
+  const nadiaMem = ecosystemStore.getActiveMemberRecordsByEmail('nadia.leader77@login.cuny.edu')[0];
+  if (nadiaMem) ecosystemStore.removeClubMember(nadiaMem.memberId);
+  const nadiaExec = ecosystemStore.getActiveExecutiveOfficers().find((o) => o.email === 'nadia.leader77@login.cuny.edu');
+  if (nadiaExec) ecosystemStore.deleteExecutiveOfficer(nadiaExec.id);
 });
 
 test('Requirement 27: Virtual events hide In-Person RSVP while Hybrid and In-Person events respect format', async () => {

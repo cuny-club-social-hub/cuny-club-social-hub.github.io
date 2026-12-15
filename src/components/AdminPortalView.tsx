@@ -481,16 +481,19 @@ export function AdminPortalView({
     }
 
     const parts = [`Imported ${result.added} member(s) into ${targetClubName}`];
+    if (result.leadersAssigned && result.leadersAssigned > 0) {
+      parts.push(`${result.leadersAssigned} granted Leader/Admin portal access`);
+    }
     if (result.skipped > 0) parts.push(`${result.skipped} duplicate(s) already active — skipped`);
     if (result.invalid.length > 0) parts.push(`${result.invalid.length} non-CUNY or invalid entry rejected (${result.invalid.slice(0, 3).join(', ')})`);
 
     const summary = parts.join(' · ');
     setImportSummaryNotice({
-      type: result.added > 0 ? 'success' : 'error',
+      type: result.added > 0 || (result.leadersAssigned ?? 0) > 0 ? 'success' : 'error',
       text: summary,
     });
     showToast(summary);
-    if (result.added > 0) {
+    if (result.added > 0 || (result.leadersAssigned ?? 0) > 0) {
       setCsvPasteInput('');
       setSelectedClubRoster(targetId);
     }
@@ -516,9 +519,9 @@ export function AdminPortalView({
 
   const handleDownloadCsvTemplate = () => {
     const sample = [
-      'Full Name,CUNY Email,Major',
-      'Jordan Alvarez,jordan.alvarez12@login.cuny.edu,B.S. Information Systems',
-      'Sarah Chen,sarah.chen@stu-mail.sps.cuny.edu,M.S. Data Science',
+      'Full Name,CUNY Email,Role,Major',
+      'Jordan Alvarez,jordan.alvarez12@login.cuny.edu,Member,',
+      'Sarah Chen,sarah.chen@stu-mail.sps.cuny.edu,Leader,',
     ].join('\n');
     const blob = new Blob([sample], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -1635,11 +1638,11 @@ export function AdminPortalView({
                       rows={3}
                       value={csvPasteInput}
                       onChange={(e) => setCsvPasteInput(e.target.value)}
-                      placeholder={'Paste CSV rows or emails, e.g.\nJordan Alvarez, jordan.alvarez12@login.cuny.edu, B.S. Information Systems\nsarah.chen@stu-mail.sps.cuny.edu'}
+                      placeholder={'Paste CSV rows or emails, e.g.\nJordan Alvarez, jordan.alvarez12@login.cuny.edu, Member\nSarah Chen, sarah.chen@stu-mail.sps.cuny.edu, Leader'}
                       className="w-full p-2.5 rounded-lg border border-slate-300 bg-white text-xs font-mono"
                     />
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[11px] text-slate-500">Accepts CSV rows (Name, Email, Major) or email lists.</span>
+                      <span className="text-[11px] text-slate-500">Columns: Full Name, CUNY Email, Role (Member / Leader / Officer title), Major (optional). IDs are auto-generated.</span>
                       <div className="flex items-center gap-2 shrink-0">
                         {csvPasteInput.trim() && (
                           <button
