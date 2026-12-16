@@ -1347,16 +1347,34 @@ test('VoiceOver Screen Reader Labels, Native Calendar Day Buttons, Wrapped Pilot
     /<section[^>]*class="[^"]*\bon-dark\b[^"]*"[^>]*style="background-image:url\(&#x27;\.\/img\/hero-cuny-students\.jpg&#x27;\)"/,
     'Homepage Hero section must carry .on-dark class so High Contrast mode keeps hero text legible'
   );
-  // Mobile header decluttering: mobile (<768px) shows Logo + Accessibility + Hamburger while secondary actions use hidden md:flex
+  // Mobile & Tablet header responsiveness across all screen sizes (<768px phone, 768-1279px tablet, >=1280px desktop)
   assert.match(
     homeHtml,
-    /class="flex md:hidden items-center gap-2 shrink-0"/,
+    /class="flex md:hidden items-center gap-1\.5 sm:gap-2 shrink-0 ml-auto"/,
     'Mobile header (<768px) must expose compact Accessibility + Hamburger cluster'
   );
   assert.match(
     homeHtml,
-    /class="hidden md:flex items-center gap-1\.5 sm:gap-2 shrink-0"/,
+    /class="hidden md:flex items-center gap-1\.5 sm:gap-2 shrink-0 ml-auto"/,
     'Secondary header actions (PWA, Sign In, social links) must hide below 768px so they live in the drawer'
+  );
+  assert.match(
+    homeHtml,
+    /class="hidden xl:flex items-center gap-1[^"]*"[^>]*aria-label="Quick Navigation"/,
+    'Inline center Quick Navigation must wait until xl (>=1280px) so tablet headers never collide with Brand Logo'
+  );
+  assert.match(
+    homeHtml,
+    /aria-label="Tablet Quick Navigation"/,
+    'Tablet (768px-1279px) must render dedicated non-overlapping Quick Navigation sub-bar'
+  );
+
+  // Club Profile h1 is programmatically focusable (tabIndex={-1}) so VoiceOver immediately reads the club name upon opening any club
+  const clubProfileHtml = renderToString(React.createElement(StudentDiscoveryApp, { initialTab: 'club-profile' }));
+  assert.match(
+    clubProfileHtml,
+    /<h1[^>]*tabindex="-1"[^>]*>Artificial Intelligence Club<\/h1>/,
+    'Club Profile h1 must have tabindex="-1" so VoiceOver announces the club name on navigation'
   );
 
   // 3. Club Directory cards expose unique VoiceOver aria-labels per club

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { AlertTriangle, Play, X } from 'lucide-react';
 import { AccessibilityMenu } from './AccessibilityMenu';
 
@@ -33,9 +34,9 @@ export function PilotBanner({ onLearnMore }: PilotBannerProps) {
 
   const renderVideoModal = () => {
     if (!showDemoVideo) return null;
-    return (
+    const modalNode = (
       <div
-        className="fixed inset-0 z-[100] bg-[#011D49]/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
+        className="fixed inset-0 z-[120] bg-[#011D49]/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
         onClick={closeModal}
       >
         <div
@@ -79,6 +80,9 @@ export function PilotBanner({ onLearnMore }: PilotBannerProps) {
         </div>
       </div>
     );
+    return typeof document !== 'undefined' && document.body
+      ? createPortal(modalNode, document.body)
+      : modalNode;
   };
 
   const skipToMainLink = (
@@ -136,24 +140,34 @@ export function PilotBanner({ onLearnMore }: PilotBannerProps) {
       <aside
         role="region"
         aria-label="Pilot Prototype Notice"
-        className="bg-[#FFB71B] text-[#011D49] border-b border-[#011D49]/15 px-3.5 py-2 text-xs relative z-50 shadow-md font-sans"
+        className="bg-[#FFB71B] text-[#011D49] border-b border-[#011D49]/15 px-3 sm:px-4 py-2 text-xs relative z-50 shadow-md font-sans"
       >
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <div className="flex items-start sm:items-center gap-2.5 flex-1 min-w-[200px]">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2">
+          <div className="flex items-start sm:items-center gap-2 sm:flex-1 sm:min-w-[260px]">
             <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-md bg-[#011D49]/10 border border-[#011D49]/30 flex items-center justify-center text-[#011D49] shrink-0 mt-0.5 sm:mt-0">
               <AlertTriangle className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
             </div>
 
-            <div className="text-[11px] sm:text-xs leading-snug sm:leading-relaxed text-[#011D49] whitespace-normal break-words">
+            <div className="text-[11px] sm:text-xs leading-snug sm:leading-relaxed text-[#011D49] whitespace-normal break-words flex-1">
               <strong className="text-[#011D49] font-bold">Pilot Preview</strong>
               <span className="text-[#011D49] mx-1">—</span>
               <span>
                 Student prototype for testing &amp; demonstration. Sign in with your official <strong>@login.cuny.edu</strong> email for secure verification.
               </span>
             </div>
+
+            <button
+              type="button"
+              onClick={() => setDismissed(true)}
+              className="sm:hidden p-1 -mr-1 -mt-0.5 rounded-md text-[#011D49] hover:text-[#0033A1] hover:bg-[#011D49]/10 transition-colors cursor-pointer shrink-0"
+              aria-label="Minimize pilot banner"
+              title="Minimize banner"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0 ml-auto">
+          <div className="flex flex-wrap items-center justify-end gap-2 shrink-0 sm:ml-auto">
             <div className="hidden md:block">
               <AccessibilityMenu />
             </div>
@@ -172,7 +186,7 @@ export function PilotBanner({ onLearnMore }: PilotBannerProps) {
             <button
               type="button"
               onClick={() => setDismissed(true)}
-              className="p-1 rounded-md text-[#011D49] hover:text-[#0033A1] hover:bg-[#011D49]/10 transition-colors cursor-pointer"
+              className="hidden sm:inline-flex p-1 rounded-md text-[#011D49] hover:text-[#0033A1] hover:bg-[#011D49]/10 transition-colors cursor-pointer"
               aria-label="Minimize pilot banner"
               title="Minimize banner"
             >

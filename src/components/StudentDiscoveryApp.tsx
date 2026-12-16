@@ -137,6 +137,9 @@ export function StudentDiscoveryApp({
   const drawerRef = useRef<HTMLElement | null>(null);
   const drawerCloseBtnRef = useRef<HTMLButtonElement | null>(null);
   const drawerPrevFocusRef = useRef<HTMLElement | null>(null);
+  const clubProfileHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const shouldFocusClubHeadingRef = useRef(false);
+  const [routeAnnouncement, setRouteAnnouncement] = useState('');
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -381,12 +384,15 @@ export function StudentDiscoveryApp({
         const cid = hash.replace('club/', '');
         const found = CLUBS_DATA.find((c) => c.clubId === cid);
         if (found) {
+          shouldFocusClubHeadingRef.current = true;
           setSelectedClubId(cid);
           setCurrentTab('club-profile');
+          setRouteAnnouncement(`${found.name}, club profile`);
           window.scrollTo({ top: 0, behavior: 'auto' });
         } else {
           setSelectedClubId(null);
           setCurrentTab('club-profile');
+          setRouteAnnouncement('Club not found');
           window.scrollTo({ top: 0, behavior: 'auto' });
         }
       } else if (hash === 'clubs') {
@@ -443,9 +449,22 @@ export function StudentDiscoveryApp({
 
   const navigateTo = (tab: 'home' | 'clubs' | 'events' | 'club-profile' | 'resources', clubId?: string) => {
     if (tab === 'club-profile' && clubId) {
+      const targetClub = CLUBS_DATA.find((c) => c.clubId === clubId);
+      shouldFocusClubHeadingRef.current = true;
       setSelectedClubId(clubId);
+      if (targetClub) {
+        setRouteAnnouncement(`${targetClub.name}, club profile`);
+      }
       window.location.hash = `club/${clubId}`;
     } else {
+      const pageNames: Record<'home' | 'clubs' | 'events' | 'club-profile' | 'resources', string> = {
+        home: 'Home, CUNY SPS Club Social Hub',
+        clubs: 'Explore CUNY SPS Student Organizations',
+        events: 'Upcoming Campus Events and Workshops',
+        'club-profile': 'Club Profile',
+        resources: 'CUNY SPS OpenLab and Student Resources',
+      };
+      setRouteAnnouncement(pageNames[tab]);
       window.location.hash = tab;
     }
     setCurrentTab(tab);
@@ -458,6 +477,22 @@ export function StudentDiscoveryApp({
   const selectedClub = useMemo(() => {
     return CLUBS_DATA.find((c) => c.clubId === selectedClubId) || CLUBS_DATA[0];
   }, [selectedClubId]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (currentTab === 'club-profile' && !clubNotFound && selectedClub) {
+      document.title = `${selectedClub.name} — CUNY SPS Club Social Hub`;
+      if (shouldFocusClubHeadingRef.current) {
+        shouldFocusClubHeadingRef.current = false;
+        const raf = requestAnimationFrame(() => {
+          clubProfileHeadingRef.current?.focus({ preventScroll: true });
+        });
+        return () => cancelAnimationFrame(raf);
+      }
+    } else {
+      document.title = 'CUNY SPS Club Social Hub';
+    }
+  }, [currentTab, selectedClub, clubNotFound]);
 
   // Filtered clubs for directory (hides suspended clubs from public directory)
   const filteredClubs = useMemo(() => {
@@ -652,14 +687,19 @@ export function StudentDiscoveryApp({
 
   return (
     <div className="min-h-screen bg-slate-100/70 text-slate-900 flex flex-col font-sans selection:bg-[#FFB71B] selection:text-slate-950 overflow-x-hidden">
-      {/* TOP HEADER NAVIGATION (Permanently visible and accessible across all screen sizes) */}
+      {/* Screen-reader live announcer so VoiceOver reads club names and page switches immediately */}
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {routeAnnouncement}
+      </div>
+
+      {/* TOP HEADER NAVIGATION (Responsive across Phone <768px, Tablet 768-1279px, and Desktop >=1280px) */}
       <header
         className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-2xs"
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-14 sm:min-h-16 py-1.5 sm:py-2 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
           {/* Left: Drawer Button (Desktop/Tablet) & Brand Mark */}
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 shrink-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
@@ -675,7 +715,7 @@ export function StudentDiscoveryApp({
             <button
               type="button"
               onClick={() => navigateTo('home')}
-              className="flex items-center gap-2 sm:gap-2.5 text-left group cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FFB71B] rounded-lg p-0.5 sm:p-1 min-w-0 shrink"
+              className="flex items-center gap-2 sm:gap-2.5 text-left group cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FFB71B] rounded-lg p-0.5 sm:p-1 min-w-0 shrink-0"
               aria-label="CUNY SPS Club Social Hub Home"
             >
               <img
@@ -697,12 +737,12 @@ export function StudentDiscoveryApp({
             </button>
           </div>
 
-          {/* Center: Desktop Quick Navigation Tabs (Instant 1-click access without clutter) */}
-          <nav className="hidden md:flex items-center gap-1 bg-slate-100/80 p-1 rounded-xl border border-slate-200/60" aria-label="Quick Navigation">
+          {/* Center: Wide Desktop (>= 1280px) Quick Navigation Tabs (single-line, zero overlap) */}
+          <nav className="hidden xl:flex items-center gap-1 bg-slate-100/80 p-1 rounded-xl border border-slate-200/60 shrink-0" aria-label="Quick Navigation">
             <button
               type="button"
               onClick={() => navigateTo('home')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                 currentTab === 'home'
                   ? 'bg-white text-[#0033A1] ring-2 ring-inset ring-[#0033A1] shadow-xs'
                   : 'text-slate-600 hover:text-slate-950 hover:bg-white/60'
@@ -713,7 +753,7 @@ export function StudentDiscoveryApp({
             <button
               type="button"
               onClick={() => navigateTo('clubs')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
                 currentTab === 'clubs' || currentTab === 'club-profile'
                   ? 'bg-white text-[#0033A1] ring-2 ring-inset ring-[#0033A1] shadow-xs'
                   : 'text-slate-600 hover:text-slate-950 hover:bg-white/60'
@@ -729,7 +769,7 @@ export function StudentDiscoveryApp({
             <button
               type="button"
               onClick={() => navigateTo('events')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
                 currentTab === 'events'
                   ? 'bg-white text-[#0033A1] ring-2 ring-inset ring-[#0033A1] shadow-xs'
                   : 'text-slate-600 hover:text-slate-950 hover:bg-white/60'
@@ -745,7 +785,7 @@ export function StudentDiscoveryApp({
             <button
               type="button"
               onClick={() => navigateTo('resources')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                 currentTab === 'resources'
                   ? 'bg-white text-[#0033A1] ring-2 ring-inset ring-[#0033A1] shadow-xs'
                   : 'text-slate-600 hover:text-slate-950 hover:bg-white/60'
@@ -756,8 +796,8 @@ export function StudentDiscoveryApp({
           </nav>
 
           {/* Mobile (< 768px) Right Controls: Only Accessibility & Hamburger Menu (secondary actions live inside Drawer) */}
-          <div className="flex md:hidden items-center gap-2 shrink-0">
-            <AccessibilityMenu />
+          <div className="flex md:hidden items-center gap-1.5 sm:gap-2 shrink-0 ml-auto">
+            <AccessibilityMenu disableDimmer />
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
@@ -772,7 +812,7 @@ export function StudentDiscoveryApp({
           </div>
 
           {/* Desktop/Tablet (>= 768px) Right: PWA, Institutional Sign-In & Official Socials */}
-          <div className="hidden md:flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="hidden md:flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto">
             {/* PWA Install Button (Compact & visible on larger screens) */}
             {!isInstalled && (
               <button
@@ -900,8 +940,8 @@ export function StudentDiscoveryApp({
               )}
             </div>
 
-            {/* Official Student Networks: Always visible on desktop & tablet, neat and prominent */}
-            <div className={`${currentUser ? 'hidden sm:flex' : 'flex'} items-center gap-1.5 pl-2 border-l border-slate-200 shrink-0`}>
+            {/* Official Student Networks: Always visible on wide desktop, available in drawer & footer on smaller screens */}
+            <div className={`${currentUser ? 'hidden xl:flex' : 'hidden lg:flex'} items-center gap-1.5 pl-2 border-l border-slate-200 shrink-0`}>
               <a
                 href="https://www.linkedin.com/school/cuny-school-of-professional-studies/"
                 target="_blank"
@@ -911,7 +951,7 @@ export function StudentDiscoveryApp({
                 aria-label="CUNY SPS Student LinkedIn"
               >
                 <LinkedInIcon className="w-3.5 h-3.5 fill-white shrink-0" />
-                <span className="hidden xl:inline">Student LinkedIn</span>
+                <span className="hidden 2xl:inline">Student LinkedIn</span>
               </a>
               <a
                 href="https://www.facebook.com/cunysps/"
@@ -922,10 +962,73 @@ export function StudentDiscoveryApp({
                 aria-label="CUNY SPS Facebook"
               >
                 <FacebookIcon className="w-3.5 h-3.5 fill-white shrink-0" />
-                <span className="hidden xl:inline">SPS Facebook</span>
+                <span className="hidden 2xl:inline">SPS Facebook</span>
               </a>
             </div>
           </div>
+        </div>
+
+        {/* Tablet & Compact Laptop (768px - 1279px) Dedicated Quick Navigation Sub-Bar (prevents any overlap with Brand Logo or Sign-In) */}
+        <div className="hidden md:block xl:hidden border-t border-slate-200/80 bg-slate-50/90 px-4 sm:px-6 py-1.5">
+          <nav
+            className="max-w-7xl mx-auto flex items-center justify-center gap-1.5 overflow-x-auto no-scrollbar"
+            aria-label="Tablet Quick Navigation"
+          >
+            <button
+              type="button"
+              onClick={() => navigateTo('home')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+                currentTab === 'home'
+                  ? 'bg-white text-[#0033A1] ring-2 ring-inset ring-[#0033A1] shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-950 hover:bg-white/70'
+              }`}
+            >
+              Home
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateTo('clubs')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
+                currentTab === 'clubs' || currentTab === 'club-profile'
+                  ? 'bg-white text-[#0033A1] ring-2 ring-inset ring-[#0033A1] shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-950 hover:bg-white/70'
+              }`}
+            >
+              <span>Explore Clubs</span>
+              <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${
+                currentTab === 'clubs' || currentTab === 'club-profile'
+                  ? 'bg-[#0033A1] text-white'
+                  : 'bg-slate-200 text-slate-700'
+              }`}>{CLUBS_DATA.length}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateTo('events')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
+                currentTab === 'events'
+                  ? 'bg-white text-[#0033A1] ring-2 ring-inset ring-[#0033A1] shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-950 hover:bg-white/70'
+              }`}
+            >
+              <span>Campus Events</span>
+              <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${
+                currentTab === 'events'
+                  ? 'bg-[#0033A1] text-white'
+                  : 'bg-slate-200 text-slate-700'
+              }`}>{upcomingEvents.length}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateTo('resources')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+                currentTab === 'resources'
+                  ? 'bg-white text-[#0033A1] ring-2 ring-inset ring-[#0033A1] shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-950 hover:bg-white/70'
+              }`}
+            >
+              OpenLab Resources
+            </button>
+          </nav>
         </div>
       </header>
 
@@ -1670,8 +1773,14 @@ export function StudentDiscoveryApp({
                                   {club.category}
                                 </span>
                               </div>
-                              <h2 className="font-bold text-slate-900 text-base leading-snug mt-1 truncate">
-                                {club.name}
+                              <h2 className="font-bold text-slate-900 text-base leading-snug mt-1">
+                                <button
+                                  type="button"
+                                  onClick={() => navigateTo('club-profile', club.clubId)}
+                                  className="text-left hover:text-[#0033A1] hover:underline transition-colors cursor-pointer"
+                                >
+                                  {club.name}
+                                </button>
                               </h2>
                               <p className="text-[11px] text-slate-500 truncate">
                                 {club.contactEmail}
@@ -1900,7 +2009,11 @@ export function StudentDiscoveryApp({
                           Active Recognized Club
                         </span>
                       </div>
-                      <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
+                      <h1
+                        ref={clubProfileHeadingRef}
+                        tabIndex={-1}
+                        className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight outline-none"
+                      >
                         {selectedClub.name}
                       </h1>
                       <p className="text-xs sm:text-sm text-slate-500 mt-1 flex items-center gap-2 flex-wrap">
