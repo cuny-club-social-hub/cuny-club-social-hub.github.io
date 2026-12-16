@@ -284,6 +284,18 @@
    Controlled via root html[data-a11y-*] attributes from AccessibilityMenu.
    ------------------------------------------------------------------ */
 
+.a11y-dialog-panel {
+  max-height: calc(
+    100dvh - max(24px, env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px))
+  );
+}
+
+@media (min-width: 640px) {
+  .a11y-dialog-panel {
+    max-height: 88dvh;
+  }
+}
+
 /* 1. Font Scaling (rem-based proportional scaling across all components) */
 html[data-a11y-font="large"] {
   font-size: 112.5%;

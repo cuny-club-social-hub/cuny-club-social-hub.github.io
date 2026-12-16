@@ -227,7 +227,7 @@ export function AccessibilityMenu({ compact = false, disableDimmer = false }: Ac
       {isOpen &&
         renderInTopLayer(
           <div
-            className="fixed inset-0 z-[120] bg-[#011D49]/75 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-6 overflow-y-auto"
+            className="fixed inset-0 z-[9999] bg-[#011D49]/75 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-6 overflow-y-auto"
             style={{
               paddingTop: 'max(12px, env(safe-area-inset-top, 12px))',
               paddingBottom: 'max(12px, env(safe-area-inset-bottom, 12px))',
@@ -239,7 +239,7 @@ export function AccessibilityMenu({ compact = false, disableDimmer = false }: Ac
               aria-modal="true"
               aria-labelledby="a11y-dialog-title"
               aria-describedby="a11y-dialog-desc"
-              className="bg-white text-slate-900 rounded-2xl border-2 border-slate-300 shadow-2xl w-full max-w-lg max-h-[calc(100dvh-24px)] sm:max-h-[88dvh] flex flex-col overflow-hidden my-auto"
+              className="a11y-dialog-panel bg-white text-slate-900 rounded-2xl border-2 border-slate-300 shadow-2xl w-full max-w-lg flex flex-col overflow-hidden my-auto"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Header (always visible, never scrolled off-screen) */}
