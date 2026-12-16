@@ -278,3 +278,90 @@
 .on-dark :where(.text-amber-400, .text-amber-500, .text-yellow-400, .text-yellow-500) {
   color: #FFB71B;
 }
+
+/* ------------------------------------------------------------------
+   Accessibility & Neurodivergent Display Preferences (WCAG 2.1 AA / AAA)
+   Controlled via root html[data-a11y-*] attributes from AccessibilityMenu.
+   ------------------------------------------------------------------ */
+
+/* 1. Font Scaling (rem-based proportional scaling across all components) */
+html[data-a11y-font="large"] {
+  font-size: 112.5%;
+}
+html[data-a11y-font="xlarge"] {
+  font-size: 125%;
+}
+
+/* 2. High Contrast Mode (WCAG AAA crisp borders, deep ink, prominent focus ring) */
+html[data-a11y-contrast="high"] {
+  --color-slate-200: #383838;
+  --color-slate-300: #011D49;
+  --color-slate-400: #011D49;
+  --color-slate-500: #011D49;
+  --color-slate-600: #000000;
+  --color-slate-700: #000000;
+  --color-slate-800: #000000;
+  --color-slate-900: #000000;
+}
+html[data-a11y-contrast="high"] body {
+  color: #000000;
+  background-color: #FFFFFF;
+}
+html[data-a11y-contrast="high"] :where(button, a, input, textarea, select):focus-visible {
+  outline: 3px solid #0033A1;
+  outline-offset: 3px;
+}
+html[data-a11y-contrast="high"] .on-dark :where(button, a, input, textarea, select):focus-visible {
+  outline: 3px solid #FFB71B;
+  outline-offset: 3px;
+}
+html[data-a11y-contrast="high"] a:not(.on-dark) {
+  text-decoration-thickness: 2px;
+}
+
+/* 3. Warm Paper / Low-Glare Sensory Mode (CUNY Pearl tint for neurodivergent & visual-stress comfort) */
+html[data-a11y-contrast="warm"] {
+  --color-slate-50: #F2EFE4;
+  --color-slate-100: #EAE5D5;
+  --color-slate-200: #D5CEBC;
+  --color-slate-600: #262626;
+  --color-slate-700: #1C1C1C;
+}
+html[data-a11y-contrast="warm"] body {
+  background-color: #F7F4EB;
+  color: #1F1F1F;
+}
+html[data-a11y-contrast="warm"] .bg-white:not(.on-dark) {
+  background-color: #FAF8F1 !important;
+}
+
+/* 4. Relaxed Reading Spacing (WCAG 1.4.12 Text Spacing for dyslexia & visual tracking) */
+html[data-a11y-spacing="relaxed"] body {
+  letter-spacing: 0.03em;
+  word-spacing: 0.08em;
+  line-height: 1.65;
+}
+html[data-a11y-spacing="relaxed"] p,
+html[data-a11y-spacing="relaxed"] li {
+  line-height: 1.7;
+}
+
+/* 5. Pause Animations / Reduced Motion (vestibular & ADHD focus comfort) */
+html[data-a11y-motion="reduce"] *,
+html[data-a11y-motion="reduce"] *::before,
+html[data-a11y-motion="reduce"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

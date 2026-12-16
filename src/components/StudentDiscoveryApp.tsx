@@ -892,7 +892,7 @@ export function StudentDiscoveryApp({
       )}
 
       {/* Main Content Area */}
-          <main className="flex-1 pb-20 md:pb-12">
+          <main id="main-content" tabIndex={-1} className="flex-1 pb-20 md:pb-12 outline-none">
             {/* ========================================================================= */}
             {/* SCREEN 1: HOME                                                            */}
             {/* ========================================================================= */}

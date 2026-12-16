@@ -979,7 +979,7 @@ export function AdminPortalView({
       </header>
 
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-6 flex-1 w-full space-y-6">
+      <main id="main-content" tabIndex={-1} className="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-6 flex-1 w-full space-y-6 outline-none">
         {/* TAB 1: Centralized Requests & Approvals */}
         {activeTab === 'requests' && (
           <div className="space-y-6">

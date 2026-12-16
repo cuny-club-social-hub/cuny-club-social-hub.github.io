@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { AlertTriangle, Play, X } from 'lucide-react';
+import { AccessibilityMenu } from './AccessibilityMenu';
 
 interface PilotBannerProps {
   onLearnMore?: () => void;
@@ -80,9 +81,19 @@ export function PilotBanner({ onLearnMore }: PilotBannerProps) {
     );
   };
 
+  const skipToMainLink = (
+    <a
+      href="#main-content"
+      className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[120] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-[#0033A1] focus:text-white focus:text-xs focus:font-extrabold focus:shadow-xl focus:ring-2 focus:ring-[#FFB71B]"
+    >
+      Skip to main content
+    </a>
+  );
+
   if (dismissed) {
     return (
       <>
+        {skipToMainLink}
         <div className="bg-[#FFB71B] text-[#011D49] border-b border-[#011D49]/15 px-3 py-1 text-[11px] flex items-center justify-between z-50 relative font-sans">
           <div className="flex items-center gap-1.5 truncate">
             <span className="on-dark w-1.5 h-1.5 rounded-full bg-[#011D49]"></span>
@@ -90,6 +101,7 @@ export function PilotBanner({ onLearnMore }: PilotBannerProps) {
             <span className="text-[#011D49] hidden sm:inline">— Sign in with @login.cuny.edu email verification.</span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
+            <AccessibilityMenu compact />
             <button
               ref={triggerBtnRef}
               type="button"
@@ -116,6 +128,7 @@ export function PilotBanner({ onLearnMore }: PilotBannerProps) {
 
   return (
     <>
+      {skipToMainLink}
       <aside
         role="region"
         aria-label="Pilot Prototype Notice"
@@ -137,6 +150,7 @@ export function PilotBanner({ onLearnMore }: PilotBannerProps) {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <AccessibilityMenu />
             <button
               ref={triggerBtnRef}
               type="button"

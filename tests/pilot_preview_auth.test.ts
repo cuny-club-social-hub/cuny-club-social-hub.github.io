@@ -3,6 +3,12 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { PilotBanner } from '../src/components/PilotBanner';
+import {
+  AccessibilityMenu,
+  A11Y_STORAGE_KEY,
+  DEFAULT_A11Y_PREFS,
+  loadAccessibilityPrefs,
+} from '../src/components/AccessibilityMenu';
 import { RoleLoginModal } from '../src/components/RoleLoginModal';
 import { StudentDiscoveryApp } from '../src/components/StudentDiscoveryApp';
 import { CunyEmailOtpModal } from '../src/components/CunyEmailOtpModal';
@@ -1266,4 +1272,48 @@ test('Requirement 27: Virtual events hide In-Person RSVP while Hybrid and In-Per
   // Demo Student Member matches AI Club on public club profile too, while staying blocked from Anime Club
   assert.equal(ecosystemStore.isUserMemberOfClub(demoMember, 'club-ai'), true);
   assert.equal(ecosystemStore.isUserMemberOfClub(demoMember, 'club-anime'), false);
+});
+
+test('Accessibility & Neurodivergent Display Controls: Skip link, landmarks, contrast, font size, brightness, and reduced motion', () => {
+  const bannerHtml = renderToString(React.createElement(PilotBanner));
+  assert.match(bannerHtml, /href="#main-content"/, 'Must render Skip to main content keyboard link');
+  assert.match(bannerHtml, /Skip to main content/i, 'Must include Skip to main content text for JAWS/VoiceOver');
+  assert.match(
+    bannerHtml,
+    /Open Accessibility and Display Controls/i,
+    'Must render Accessibility & Display Controls dialog trigger'
+  );
+  assert.match(bannerHtml, /aria-live="polite"/, 'Must include polite screen-reader live region');
+
+  const discoveryHtml = renderToString(React.createElement(StudentDiscoveryApp));
+  assert.match(discoveryHtml, /<main[^>]*id="main-content"/, 'Main content area must expose id="main-content" landmark');
+
+  // Verify localStorage persistence & dimmer rendering
+  const prevWindow = (globalThis as any).window;
+  (globalThis as any).window = prevWindow || {};
+  localStorage.setItem(
+    A11Y_STORAGE_KEY,
+    JSON.stringify({
+      contrast: 'warm',
+      fontSize: 'large',
+      brightness: 80,
+      spacing: 'relaxed',
+      reduceMotion: true,
+    })
+  );
+
+  const loaded = loadAccessibilityPrefs();
+  assert.equal(loaded.contrast, 'warm');
+  assert.equal(loaded.fontSize, 'large');
+  assert.equal(loaded.brightness, 80);
+  assert.equal(loaded.spacing, 'relaxed');
+  assert.equal(loaded.reduceMotion, true);
+
+  const dimmedHtml = renderToString(React.createElement(AccessibilityMenu));
+  assert.match(dimmedHtml, /data-testid="a11y-brightness-dimmer"/, 'Must render safe brightness dimmer overlay when < 100%');
+
+  // Clean up test prefs
+  localStorage.removeItem(A11Y_STORAGE_KEY);
+  assert.deepEqual(loadAccessibilityPrefs(), DEFAULT_A11Y_PREFS);
+  if (!prevWindow) delete (globalThis as any).window;
 });
