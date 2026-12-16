@@ -303,6 +303,20 @@ html[data-a11y-contrast="high"] {
   --color-slate-800: #000000;
   --color-slate-900: #000000;
 }
+/* Preserve bright white & light neutral tokens on dark hero and .on-dark surfaces in High Contrast mode */
+html[data-a11y-contrast="high"] .on-dark,
+html[data-a11y-contrast="high"] .on-dark * {
+  --color-slate-100: #FFFFFF;
+  --color-slate-200: #FFFFFF;
+  --color-slate-300: #FFFFFF;
+  --color-slate-400: #F0F1F1;
+  --color-slate-500: #F0F1F1;
+}
+html[data-a11y-contrast="high"] .on-dark .text-transparent.bg-clip-text {
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+  background-image: none !important;
+}
 html[data-a11y-contrast="high"] body {
   color: #000000;
   background-color: #FFFFFF;

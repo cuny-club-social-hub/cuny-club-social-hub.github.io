@@ -413,11 +413,23 @@ export function MemberDashboardModal({
                                 RSVP Count: {rsvps.length}
                               </span>
                               <div className="flex items-center gap-1.5">
-                                <a href={getGoogleCalendarUrl(ev)} target="_blank" rel="noopener noreferrer" className="text-[11px] font-semibold text-slate-600 hover:underline">
+                                <a
+                                  href={getGoogleCalendarUrl(ev)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  aria-label={`Add ${ev.title} to Google Calendar`}
+                                  className="text-[11px] font-semibold text-slate-600 hover:underline"
+                                >
                                   Google Cal
                                 </a>
                                 <span>·</span>
-                                <a href={getOutlookCalendarUrl(ev)} target="_blank" rel="noopener noreferrer" className="text-[11px] font-semibold text-slate-600 hover:underline">
+                                <a
+                                  href={getOutlookCalendarUrl(ev)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  aria-label={`Add ${ev.title} to Outlook Calendar`}
+                                  className="text-[11px] font-semibold text-slate-600 hover:underline"
+                                >
                                   Outlook
                                 </a>
                               </div>
@@ -427,6 +439,7 @@ export function MemberDashboardModal({
                               {allowInPerson && (
                                 <button
                                   type="button"
+                                  aria-label={`RSVP In-Person for ${ev.title}`}
                                   onClick={() => handleRsvp(ev.eventId, ev.clubId, 'In-Person')}
                                   className={`px-2.5 py-1.5 rounded-lg font-bold cursor-pointer ${
                                     myRsvp?.mode === 'In-Person'
@@ -440,6 +453,7 @@ export function MemberDashboardModal({
                               {allowOnline && (
                                 <button
                                   type="button"
+                                  aria-label={`RSVP Online for ${ev.title}`}
                                   onClick={() => handleRsvp(ev.eventId, ev.clubId, 'Online')}
                                   className={`px-2.5 py-1.5 rounded-lg font-bold cursor-pointer ${
                                     myRsvp?.mode === 'Online'
@@ -453,6 +467,7 @@ export function MemberDashboardModal({
                               {myRsvp && (
                                 <button
                                   type="button"
+                                  aria-label={`Cancel RSVP for ${ev.title}`}
                                   onClick={() => handleCancelRsvp(ev.eventId)}
                                   className="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 font-semibold cursor-pointer"
                                 >
@@ -611,6 +626,7 @@ export function MemberDashboardModal({
                         {statusBadge === 'Member' || statusBadge === 'Approved' ? (
                           <button
                             type="button"
+                            aria-label={`View ${club.name} in My Clubs`}
                             onClick={() => {
                               setSelectedClubId(club.clubId);
                               setActiveTab('overview');
@@ -626,6 +642,7 @@ export function MemberDashboardModal({
                         ) : (
                           <button
                             type="button"
+                            aria-label={`Join ${club.name}`}
                             onClick={() => handleQuickJoin(club)}
                             className="w-full py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center justify-center gap-1 cursor-pointer"
                           >

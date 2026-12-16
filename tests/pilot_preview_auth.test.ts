@@ -38,6 +38,7 @@ import { CunyLoginPortalView } from '../src/components/CunyLoginPortalView';
 import { AdminPortalView } from '../src/components/AdminPortalView';
 import { MemberDashboardModal } from '../src/components/MemberDashboardModal';
 import { ClubCommunityToolsPanel } from '../src/components/ClubCommunityToolsPanel';
+import { DedicatedCalendarView } from '../src/components/DedicatedCalendarView';
 import {
   getAllowedRsvpModes,
   resolveLocationOnFormatChange,
@@ -1316,4 +1317,92 @@ test('Accessibility & Neurodivergent Display Controls: Skip link, landmarks, con
   localStorage.removeItem(A11Y_STORAGE_KEY);
   assert.deepEqual(loadAccessibilityPrefs(), DEFAULT_A11Y_PREFS);
   if (!prevWindow) delete (globalThis as any).window;
+});
+
+test('VoiceOver Screen Reader Labels, Native Calendar Day Buttons, Wrapped PilotBanner & Decluttered Mobile Header', () => {
+  // 1. PilotBanner wraps cleanly without truncating notice text at 125% Extra Large font scaling
+  const bannerHtml = renderToString(React.createElement(PilotBanner));
+  assert.match(bannerHtml, /flex-wrap/, 'PilotBanner container must allow flex-wrap');
+  assert.match(bannerHtml, /whitespace-normal/, 'PilotBanner notice text must wrap with whitespace-normal');
+  assert.doesNotMatch(
+    bannerHtml,
+    /leading-(?:tight|snug)[^"]*truncate/,
+    'PilotBanner notice text must not use truncate that clips text to "P..." at 125% scaling'
+  );
+
+  // 2. Home view preserves full club names on Upcoming Campus Events buttons & marks dark Hero section with .on-dark
+  const homeHtml = renderToString(React.createElement(StudentDiscoveryApp, { initialTab: 'home' }));
+  assert.doesNotMatch(
+    homeHtml,
+    /View South Profile/,
+    'Home Upcoming Campus Events must not truncate multi-word club names to their first word'
+  );
+  assert.match(
+    homeHtml,
+    /aria-label="View [^"]+ Profile"/,
+    'Home Upcoming Campus Events club buttons must expose full club name in aria-label'
+  );
+  assert.match(
+    homeHtml,
+    /<section[^>]*class="[^"]*\bon-dark\b[^"]*"[^>]*style="background-image:url\(&#x27;\.\/img\/hero-cuny-students\.jpg&#x27;\)"/,
+    'Homepage Hero section must carry .on-dark class so High Contrast mode keeps hero text legible'
+  );
+  // Mobile header decluttering: mobile (<768px) shows Logo + Accessibility + Hamburger while secondary actions use hidden md:flex
+  assert.match(
+    homeHtml,
+    /class="flex md:hidden items-center gap-2 shrink-0"/,
+    'Mobile header (<768px) must expose compact Accessibility + Hamburger cluster'
+  );
+  assert.match(
+    homeHtml,
+    /class="hidden md:flex items-center gap-1\.5 sm:gap-2 shrink-0"/,
+    'Secondary header actions (PWA, Sign In, social links) must hide below 768px so they live in the drawer'
+  );
+
+  // 3. Club Directory cards expose unique VoiceOver aria-labels per club
+  const clubsHtml = renderToString(React.createElement(StudentDiscoveryApp, { initialTab: 'clubs' }));
+  assert.match(clubsHtml, /aria-label="View Animal Advocacy Club"/, 'View button must announce specific club name');
+  assert.match(clubsHtml, /aria-label="Join Animal Advocacy Club"/, 'Join button must announce specific club name');
+  assert.match(clubsHtml, /aria-label="View Artificial Intelligence Club"/);
+  assert.match(clubsHtml, /aria-label="Join Artificial Intelligence Club"/);
+
+  // 4. OpenLab & Student Resources cards expose unique "Open [Resource Name]" aria-labels
+  const resourcesHtml = renderToString(React.createElement(StudentDiscoveryApp, { initialTab: 'resources' }));
+  assert.match(resourcesHtml, /aria-label="Open The Kiosk Student News"/);
+  assert.match(resourcesHtml, /aria-label="Open Open Road Magazine"/);
+  assert.match(resourcesHtml, /aria-label="Open Official CUNY SPS Clubs Directory"/);
+
+  // 5. DedicatedCalendarView exposes aria-labels on <select> filters and native <button> elements on day cells
+  const sampleEvent: DiscoveryEvent = {
+    eventId: 'evt-a11y-cal-test',
+    clubId: 'club-ai',
+    clubName: 'Artificial Intelligence Club',
+    title: 'VoiceOver Accessibility Workshop',
+    description: 'Testing screen reader calendar navigation.',
+    date: '2026-12-20',
+    time: '6:00 PM',
+    format: 'Virtual',
+    location: 'Zoom (Virtual)',
+  };
+  const calHtml = renderToString(
+    React.createElement(DedicatedCalendarView, {
+      events: [sampleEvent],
+      currentCampusDate: '2026-12-15',
+    })
+  );
+  assert.match(
+    calHtml,
+    /<select[^>]*aria-label="Filter calendar events by student club"/,
+    'Club filter dropdown must expose descriptive aria-label'
+  );
+  assert.match(
+    calHtml,
+    /<select[^>]*aria-label="Filter calendar events by meeting format"/,
+    'Format filter dropdown must expose descriptive aria-label'
+  );
+  assert.match(
+    calHtml,
+    /<button type="button"[^>]*aria-label="[^"]*December 20, 2026[^"]*1 event: VoiceOver Accessibility Workshop"/,
+    'Calendar day cells must be native <button> elements announcing full date and scheduled events'
+  );
 });

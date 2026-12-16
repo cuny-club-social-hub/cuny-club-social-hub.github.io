@@ -94,18 +94,21 @@ export function PilotBanner({ onLearnMore }: PilotBannerProps) {
     return (
       <>
         {skipToMainLink}
-        <div className="bg-[#FFB71B] text-[#011D49] border-b border-[#011D49]/15 px-3 py-1 text-[11px] flex items-center justify-between z-50 relative font-sans">
-          <div className="flex items-center gap-1.5 truncate">
-            <span className="on-dark w-1.5 h-1.5 rounded-full bg-[#011D49]"></span>
+        <div className="bg-[#FFB71B] text-[#011D49] border-b border-[#011D49]/15 px-3 py-1.5 text-[11px] flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 z-50 relative font-sans">
+          <div className="flex items-center gap-1.5 whitespace-normal break-words min-w-[180px] flex-1">
+            <span className="on-dark w-1.5 h-1.5 rounded-full bg-[#011D49] shrink-0"></span>
             <span className="font-semibold text-[#011D49]">Pilot Prototype (CUNY SPS Student Life)</span>
             <span className="text-[#011D49] hidden sm:inline">— Sign in with @login.cuny.edu email verification.</span>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <AccessibilityMenu compact />
+          <div className="flex flex-wrap items-center gap-2 shrink-0 ml-auto">
+            <div className="hidden md:block">
+              <AccessibilityMenu compact />
+            </div>
             <button
               ref={triggerBtnRef}
               type="button"
               onClick={() => setShowDemoVideo(true)}
+              aria-label="Watch platform demo walkthrough video"
               className="on-dark inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-[#0033A1] hover:bg-[#011D49] text-white text-[10px] font-bold transition-colors cursor-pointer shadow-2xs"
             >
               <Play className="w-2.5 h-2.5 text-[#FFB71B] fill-[#FFB71B]" />
@@ -114,6 +117,7 @@ export function PilotBanner({ onLearnMore }: PilotBannerProps) {
             <button
               type="button"
               onClick={() => setDismissed(false)}
+              aria-label="Expand pilot preview notice"
               className="text-[#011D49] hover:text-[#0033A1] px-1.5 py-0.5 rounded cursor-pointer text-[10px] font-semibold"
               title="Expand banner"
             >
@@ -134,13 +138,13 @@ export function PilotBanner({ onLearnMore }: PilotBannerProps) {
         aria-label="Pilot Prototype Notice"
         className="bg-[#FFB71B] text-[#011D49] border-b border-[#011D49]/15 px-3.5 py-2 text-xs relative z-50 shadow-md font-sans"
       >
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 flex-1 min-w-0">
-            <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-md bg-[#011D49]/10 border border-[#011D49]/30 flex items-center justify-center text-[#011D49] shrink-0">
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div className="flex items-start sm:items-center gap-2.5 flex-1 min-w-[200px]">
+            <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-md bg-[#011D49]/10 border border-[#011D49]/30 flex items-center justify-center text-[#011D49] shrink-0 mt-0.5 sm:mt-0">
               <AlertTriangle className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
             </div>
 
-            <div className="text-[11px] sm:text-xs leading-tight sm:leading-relaxed text-[#011D49] truncate sm:whitespace-normal">
+            <div className="text-[11px] sm:text-xs leading-snug sm:leading-relaxed text-[#011D49] whitespace-normal break-words">
               <strong className="text-[#011D49] font-bold">Pilot Preview</strong>
               <span className="text-[#011D49] mx-1">—</span>
               <span>
@@ -149,12 +153,15 @@ export function PilotBanner({ onLearnMore }: PilotBannerProps) {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <AccessibilityMenu />
+          <div className="flex flex-wrap items-center gap-2 shrink-0 ml-auto">
+            <div className="hidden md:block">
+              <AccessibilityMenu />
+            </div>
             <button
               ref={triggerBtnRef}
               type="button"
               onClick={() => setShowDemoVideo(true)}
+              aria-label="Watch platform demo walkthrough video"
               className="on-dark inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#0033A1] hover:bg-[#011D49] text-white text-[11px] sm:text-xs font-bold transition-colors cursor-pointer shadow-xs"
               title="Watch platform demo video"
             >

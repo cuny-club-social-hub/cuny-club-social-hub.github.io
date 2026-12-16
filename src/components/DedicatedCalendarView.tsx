@@ -146,22 +146,28 @@ export function DedicatedCalendarView({
           {/* Month Navigation */}
           <div className="flex items-center bg-white/10 rounded-xl p-1 border border-white/15">
             <button
+              type="button"
               onClick={prevMonth}
-              className="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white transition-colors"
+              className="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white transition-colors cursor-pointer"
               title="Previous Month"
+              aria-label="Previous month"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
             <button
+              type="button"
               onClick={jumpToToday}
-              className="px-3 py-1 text-xs font-semibold rounded-lg hover:bg-white/10 text-slate-200 hover:text-white transition-colors"
+              aria-label="Jump to current month"
+              className="px-3 py-1 text-xs font-semibold rounded-lg hover:bg-white/10 text-slate-200 hover:text-white transition-colors cursor-pointer"
             >
               Today
             </button>
             <button
+              type="button"
               onClick={nextMonth}
-              className="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white transition-colors"
+              className="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white transition-colors cursor-pointer"
               title="Next Month"
+              aria-label="Next month"
             >
               <ChevronRight className="w-5 h-5" />
             </button>
@@ -172,6 +178,7 @@ export function DedicatedCalendarView({
             href={CUNY_SPS_CALENDAR_LINKS.openlabCalendar}
             target="_blank"
             rel="noopener noreferrer"
+            aria-label="Open CUNY SPS OpenLab Student Life Calendar"
             className="on-dark px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium border border-slate-700 flex items-center gap-1.5 transition-colors"
           >
             <ExternalLink className="w-3.5 h-3.5 text-blue-400" />
@@ -180,8 +187,10 @@ export function DedicatedCalendarView({
 
           {/* Export All ICS */}
           <button
+            type="button"
             onClick={() => downloadAllEventsIcs(filteredEvents)}
-            className="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors"
+            aria-label={`Export all ${filteredEvents.length} filtered calendar events as .ics file`}
+            className="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export All .ics</span>
@@ -199,6 +208,7 @@ export function DedicatedCalendarView({
 
           {/* Club Filter */}
           <select
+            aria-label="Filter calendar events by student club"
             value={selectedClubFilter}
             onChange={(e) => setSelectedClubFilter(e.target.value)}
             className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800 font-medium focus:ring-2 focus:ring-blue-500 focus:outline-none"
@@ -213,6 +223,7 @@ export function DedicatedCalendarView({
 
           {/* Format Filter */}
           <select
+            aria-label="Filter calendar events by meeting format"
             value={selectedFormatFilter}
             onChange={(e) => setSelectedFormatFilter(e.target.value)}
             className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800 font-medium focus:ring-2 focus:ring-blue-500 focus:outline-none"
@@ -259,10 +270,24 @@ export function DedicatedCalendarView({
               const isSelected = cell.dateString === selectedDateString;
               const dayEvents = eventsByDate[cell.dateString] || [];
               const hasEvents = dayEvents.length > 0;
+              const readableDate = new Date(cell.dateString + 'T12:00:00').toLocaleDateString('en-US', {
+                weekday: 'long',
+                month: 'long',
+                day: 'numeric',
+                year: 'numeric',
+              });
+              const dayAriaLabel = `${readableDate}${isToday ? ', Today' : ''}${
+                hasEvents
+                  ? `, ${dayEvents.length} ${dayEvents.length === 1 ? 'event' : 'events'}: ${dayEvents.map((e) => e.title).join('; ')}`
+                  : ', no events scheduled'
+              }`;
 
               return (
-                <div
+                <button
+                  type="button"
                   key={cell.dateString}
+                  aria-label={dayAriaLabel}
+                  aria-pressed={isSelected}
                   onClick={() => {
                     setSelectedDateString(cell.dateString);
                     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
@@ -271,7 +296,7 @@ export function DedicatedCalendarView({
                       });
                     }
                   }}
-                  className={`min-h-[72px] sm:min-h-[96px] rounded-xl p-1.5 sm:p-2 border transition-all cursor-pointer flex flex-col justify-between ${
+                  className={`w-full text-left min-h-[72px] sm:min-h-[96px] rounded-xl p-1.5 sm:p-2 border transition-all cursor-pointer flex flex-col justify-between ${
                     isSelected
                       ? 'border-blue-600 bg-blue-50/70 shadow-sm ring-2 ring-blue-500/20'
                       : isToday
@@ -281,7 +306,7 @@ export function DedicatedCalendarView({
                       : 'border-slate-100 bg-white/70 hover:bg-slate-50'
                   }`}
                 >
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between w-full">
                     <span
                       className={`text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center ${
                         isToday
@@ -302,7 +327,7 @@ export function DedicatedCalendarView({
                   </div>
 
                   {/* Tiny Event Pills on cell */}
-                  <div className="mt-1 space-y-1 overflow-hidden">
+                  <div className="mt-1 space-y-1 overflow-hidden w-full">
                     {dayEvents.slice(0, 2).map((ev) => (
                       <div
                         key={ev.eventId}
@@ -318,7 +343,7 @@ export function DedicatedCalendarView({
                       </div>
                     )}
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
@@ -390,6 +415,7 @@ export function DedicatedCalendarView({
                       href={getGoogleCalendarUrl(ev)}
                       target="_blank"
                       rel="noopener noreferrer"
+                      aria-label={`Add ${ev.title} to Google Calendar`}
                       className="px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-medium text-[11px] transition-colors"
                     >
                       Google Cal
@@ -399,14 +425,17 @@ export function DedicatedCalendarView({
                       href={getOutlookCalendarUrl(ev)}
                       target="_blank"
                       rel="noopener noreferrer"
+                      aria-label={`Add ${ev.title} to Outlook Calendar`}
                       className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-[11px] transition-colors"
                     >
                       Outlook
                     </a>
 
                     <button
+                      type="button"
                       onClick={() => downloadSingleEventIcs(ev)}
-                      className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-[11px] transition-colors flex items-center gap-1"
+                      aria-label={`Download .ics calendar file for ${ev.title}`}
+                      className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-[11px] transition-colors flex items-center gap-1 cursor-pointer"
                       title="Download .ics file"
                     >
                       <Download className="w-3 h-3" />
@@ -414,8 +443,10 @@ export function DedicatedCalendarView({
                     </button>
 
                     <button
+                      type="button"
                       onClick={() => handleShareEvent(ev)}
-                      className="ml-auto p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors"
+                      aria-label={`Copy event details for ${ev.title}`}
+                      className="ml-auto p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
                       title="Copy event details"
                     >
                       <Share2 className="w-3.5 h-3.5" />

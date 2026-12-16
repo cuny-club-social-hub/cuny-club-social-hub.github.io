@@ -880,6 +880,7 @@ export function ClubCommunityToolsPanel({
                     href={item.urlOrRef}
                     target="_blank"
                     rel="noopener noreferrer"
+                    aria-label={`Open ${item.title}`}
                     className="on-dark px-3 py-1.5 rounded-lg bg-[#0033A1] hover:bg-[#011D49] text-white text-xs font-bold flex items-center gap-1"
                   >
                     <span>Open</span>
@@ -892,6 +893,7 @@ export function ClubCommunityToolsPanel({
                         ecosystemStore.deleteClubResource(item.id);
                         notify('Resource deleted.');
                       }}
+                      aria-label={`Delete ${item.title}`}
                       className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 cursor-pointer"
                       title="Delete resource"
                     >
@@ -919,6 +921,7 @@ export function ClubCommunityToolsPanel({
                   href={tpl.urlOrRef}
                   target="_blank"
                   rel="noopener noreferrer"
+                  aria-label={`Open ${tpl.title}`}
                   className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-bold flex items-center gap-1 shrink-0"
                 >
                   <span>Open</span>
