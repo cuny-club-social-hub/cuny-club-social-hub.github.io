@@ -252,10 +252,10 @@ export async function fetchBudgetRequestsFromSupabase(): Promise<BudgetRequest[]
   }
 }
 
-export async function upsertBudgetRequestToSupabase(req: BudgetRequest): Promise<boolean> {
+export async function insertBudgetRequestToSupabase(req: BudgetRequest): Promise<boolean> {
   if (!supabaseClient) return false;
   try {
-    const { error } = await supabaseClient.from('budget_requests').upsert({
+    const { error } = await supabaseClient.from('budget_requests').insert({
       id: req.id,
       club_id: req.clubId,
       club_name: req.clubName,
@@ -267,19 +267,45 @@ export async function upsertBudgetRequestToSupabase(req: BudgetRequest): Promise
       justification: req.justification,
       intended_event_date: req.intendedEventDate || null,
       submitted_at: req.submittedAt,
-      status: req.status,
-      admin_decision_notes: req.adminDecisionNotes || null,
-      reviewed_by: req.reviewedBy || null,
-      reviewed_at: req.reviewedAt || null,
+      status: 'Submitted',
     });
 
     if (error) {
-      console.warn('[Supabase] Error upserting budget request:', error.message);
+      console.warn('[Supabase] Error inserting budget request:', error.message);
       return false;
     }
     return true;
   } catch (err) {
-    console.warn('[Supabase] Exception upserting budget request:', err);
+    console.warn('[Supabase] Exception inserting budget request:', err);
+    return false;
+  }
+}
+
+export async function updateBudgetRequestReviewInSupabase(
+  req: Pick<BudgetRequest, 'id' | 'amount' | 'status' | 'adminDecisionNotes' | 'reviewedBy' | 'reviewedAt'>
+): Promise<boolean> {
+  if (!supabaseClient) return false;
+  try {
+    const { error } = await supabaseClient
+      .from('budget_requests')
+      .update({
+        amount: req.amount,
+        status: req.status,
+        admin_decision_notes: req.adminDecisionNotes || null,
+        reviewed_by: req.reviewedBy || null,
+        reviewed_at: req.reviewedAt || null,
+      })
+      .eq('id', req.id)
+      .select('id')
+      .single();
+
+    if (error) {
+      console.warn('[Supabase] Error updating budget request review:', error.message);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.warn('[Supabase] Exception updating budget request review:', err);
     return false;
   }
 }
@@ -326,10 +352,10 @@ export async function fetchCollabRequestsFromSupabase(): Promise<CollaborationRe
   }
 }
 
-export async function upsertCollabRequestToSupabase(req: CollaborationRequest): Promise<boolean> {
+export async function insertCollabRequestToSupabase(req: CollaborationRequest): Promise<boolean> {
   if (!supabaseClient) return false;
   try {
-    const { error } = await supabaseClient.from('collaboration_requests').upsert({
+    const { error } = await supabaseClient.from('collaboration_requests').insert({
       id: req.id,
       initiating_club_id: req.initiatingClubId,
       initiating_club_name: req.initiatingClubName,
@@ -343,19 +369,44 @@ export async function upsertCollabRequestToSupabase(req: CollaborationRequest): 
       pitch_description: req.pitchDescription,
       expected_attendees: req.expectedAttendees,
       submitted_at: req.submittedAt,
-      status: req.status,
-      response_notes: req.responseNotes || null,
-      responded_by: req.respondedBy || null,
-      responded_at: req.respondedAt || null,
+      status: 'Pending',
     });
 
     if (error) {
-      console.warn('[Supabase] Error upserting collab request:', error.message);
+      console.warn('[Supabase] Error inserting collab request:', error.message);
       return false;
     }
     return true;
   } catch (err) {
-    console.warn('[Supabase] Exception upserting collab request:', err);
+    console.warn('[Supabase] Exception inserting collab request:', err);
+    return false;
+  }
+}
+
+export async function updateCollabRequestReviewInSupabase(
+  req: Pick<CollaborationRequest, 'id' | 'status' | 'responseNotes' | 'respondedBy' | 'respondedAt'>
+): Promise<boolean> {
+  if (!supabaseClient) return false;
+  try {
+    const { error } = await supabaseClient
+      .from('collaboration_requests')
+      .update({
+        status: req.status,
+        response_notes: req.responseNotes || null,
+        responded_by: req.respondedBy || null,
+        responded_at: req.respondedAt || null,
+      })
+      .eq('id', req.id)
+      .select('id')
+      .single();
+
+    if (error) {
+      console.warn('[Supabase] Error updating collab request review:', error.message);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.warn('[Supabase] Exception updating collab request review:', err);
     return false;
   }
 }

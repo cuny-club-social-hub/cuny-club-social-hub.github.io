@@ -11,9 +11,11 @@ import {
   fetchJoinRequestsFromSupabase,
   upsertJoinRequestToSupabase,
   fetchBudgetRequestsFromSupabase,
-  upsertBudgetRequestToSupabase,
+  insertBudgetRequestToSupabase,
+  updateBudgetRequestReviewInSupabase,
   fetchCollabRequestsFromSupabase,
-  upsertCollabRequestToSupabase,
+  insertCollabRequestToSupabase,
+  updateCollabRequestReviewInSupabase,
   fetchMembersFromSupabase,
   upsertMemberToSupabase,
   subscribeToRealtimeEcosystem,
@@ -2028,7 +2030,7 @@ class EcosystemStore {
     this.budgetRequests = [newReq, ...this.budgetRequests];
     this.saveToStorage();
     if (isSupabaseConfigured) {
-      upsertBudgetRequestToSupabase(newReq);
+      insertBudgetRequestToSupabase(newReq);
     }
     return newReq;
   }
@@ -2096,7 +2098,7 @@ class EcosystemStore {
     this.saveToStorage();
 
     if (isSupabaseConfigured && targetUpdated) {
-      upsertBudgetRequestToSupabase(targetUpdated);
+      updateBudgetRequestReviewInSupabase(targetUpdated);
     }
     return { success: true };
   }
@@ -2123,7 +2125,7 @@ class EcosystemStore {
     this.collabRequests = [newReq, ...this.collabRequests];
     this.saveToStorage();
     if (isSupabaseConfigured) {
-      upsertCollabRequestToSupabase(newReq);
+      insertCollabRequestToSupabase(newReq);
     }
     return newReq;
   }
@@ -2152,7 +2154,7 @@ class EcosystemStore {
     this.saveToStorage();
 
     if (isSupabaseConfigured && targetUpdated) {
-      upsertCollabRequestToSupabase(targetUpdated);
+      updateCollabRequestReviewInSupabase(targetUpdated);
     }
   }
 

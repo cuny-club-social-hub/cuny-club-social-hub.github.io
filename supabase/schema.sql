@@ -140,6 +140,98 @@ CREATE INDEX IF NOT EXISTS idx_budget_requests_status ON public.budget_requests(
 CREATE INDEX IF NOT EXISTS idx_collab_initiating ON public.collaboration_requests(initiating_club_id);
 CREATE INDEX IF NOT EXISTS idx_collab_target ON public.collaboration_requests(target_club_id);
 
+-- SECURITY DEFINER helpers read trusted role metadata without recursive RLS checks.
+CREATE OR REPLACE FUNCTION public.is_current_user_platform_admin()
+RETURNS BOOLEAN
+LANGUAGE SQL
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+    SELECT EXISTS (
+        SELECT 1
+        FROM public.profiles AS profile
+        WHERE lower(profile.email) = lower(auth.jwt() ->> 'email')
+          AND (profile.is_platform_admin IS TRUE OR profile.role_layer = 'ADMIN')
+    );
+$$;
+
+CREATE OR REPLACE FUNCTION public.is_current_user_club_leader(target_club_id TEXT)
+RETURNS BOOLEAN
+LANGUAGE SQL
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+    SELECT EXISTS (
+        SELECT 1
+        FROM public.profiles AS profile
+        WHERE lower(profile.email) = lower(auth.jwt() ->> 'email')
+          AND profile.role_layer = 'LEADER'
+          AND (
+              profile.associated_club_id = target_club_id
+              OR target_club_id = ANY(COALESCE(profile.associated_club_ids, ARRAY[]::TEXT[]))
+          )
+    );
+$$;
+
+REVOKE ALL ON FUNCTION public.is_current_user_platform_admin() FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.is_current_user_club_leader(TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.is_current_user_platform_admin() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.is_current_user_club_leader(TEXT) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.is_platform_admin()
+RETURNS BOOLEAN
+LANGUAGE SQL
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+    SELECT auth.role() = 'authenticated'
+       AND nullif(trim(coalesce(auth.jwt() ->> 'email', '')), '') IS NOT NULL
+       AND EXISTS (
+           SELECT 1
+           FROM public.profiles AS profile
+           WHERE lower(profile.email) = lower(auth.jwt() ->> 'email')
+             AND (profile.is_platform_admin IS TRUE OR upper(coalesce(profile.role_layer, '')) = 'ADMIN')
+       );
+$$;
+
+CREATE OR REPLACE FUNCTION public.is_current_user_club_officer_or_admin(target_club_id TEXT)
+RETURNS BOOLEAN
+LANGUAGE SQL
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+    SELECT auth.role() = 'authenticated'
+       AND nullif(trim(coalesce(auth.jwt() ->> 'email', '')), '') IS NOT NULL
+       AND (
+           public.is_platform_admin()
+           OR public.is_current_user_club_leader(target_club_id)
+           OR EXISTS (
+               SELECT 1
+               FROM public.club_memberships AS membership
+               WHERE lower(membership.email) = lower(auth.jwt() ->> 'email')
+                 AND membership.club_id = target_club_id
+                 AND lower(coalesce(membership.status, '')) = 'active'
+                 AND membership.role IN (
+                     'President / Co-Chair',
+                     'Vice President',
+                     'Treasurer',
+                     'Secretary',
+                     'Social Media Lead',
+                     'Faculty Advisor'
+                 )
+           )
+       );
+$$;
+
+REVOKE ALL ON FUNCTION public.is_platform_admin() FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.is_current_user_club_officer_or_admin(TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.is_platform_admin() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.is_current_user_club_officer_or_admin(TEXT) TO authenticated;
+
 -- 8. ROW LEVEL SECURITY (RLS) POLICIES
 ALTER TABLE public.clubs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
@@ -155,64 +247,133 @@ CREATE POLICY "Clubs are viewable by everyone" ON public.clubs
 
 -- Profiles
 DROP POLICY IF EXISTS "Profiles are viewable by everyone" ON public.profiles;
-CREATE POLICY "Profiles are viewable by everyone" ON public.profiles
-    FOR SELECT USING (true);
+DROP POLICY IF EXISTS "Profiles are viewable by authenticated users" ON public.profiles;
+DROP POLICY IF EXISTS "Profiles are viewable by owners and platform admins" ON public.profiles;
+CREATE POLICY "Profiles are viewable by owners and platform admins" ON public.profiles
+    FOR SELECT TO authenticated
+    USING (
+        lower(email) = lower(auth.jwt() ->> 'email')
+        OR public.is_current_user_platform_admin()
+    );
 
 -- Club Memberships (Read, Insert, Update, Delete for roster management)
 DROP POLICY IF EXISTS "Memberships are viewable by everyone" ON public.club_memberships;
-CREATE POLICY "Memberships are viewable by everyone" ON public.club_memberships
-    FOR SELECT USING (true);
+DROP POLICY IF EXISTS "Memberships are viewable by authenticated users" ON public.club_memberships;
+DROP POLICY IF EXISTS "Memberships are viewable by members, assigned leaders, and admins" ON public.club_memberships;
+CREATE POLICY "Memberships are viewable by members, assigned leaders, and admins" ON public.club_memberships
+    FOR SELECT TO authenticated
+    USING (
+        lower(email) = lower(auth.jwt() ->> 'email')
+        OR public.is_current_user_platform_admin()
+        OR public.is_current_user_club_leader(club_id)
+    );
 
 DROP POLICY IF EXISTS "Memberships can be inserted" ON public.club_memberships;
-CREATE POLICY "Memberships can be inserted" ON public.club_memberships
-    FOR INSERT WITH CHECK (true);
-
 DROP POLICY IF EXISTS "Memberships can be updated" ON public.club_memberships;
+CREATE POLICY "Memberships can be inserted" ON public.club_memberships
+    FOR INSERT TO authenticated
+    WITH CHECK (public.is_current_user_club_officer_or_admin(club_id));
+
 CREATE POLICY "Memberships can be updated" ON public.club_memberships
-    FOR UPDATE USING (true);
+    FOR UPDATE TO authenticated
+    USING (public.is_current_user_club_officer_or_admin(club_id))
+    WITH CHECK (public.is_current_user_club_officer_or_admin(club_id));
 
 DROP POLICY IF EXISTS "Memberships can be deleted" ON public.club_memberships;
 CREATE POLICY "Memberships can be deleted" ON public.club_memberships
-    FOR DELETE USING (true);
+    FOR DELETE TO authenticated
+    USING (public.is_platform_admin());
 
 -- Join Requests
 DROP POLICY IF EXISTS "Anyone can insert a join request" ON public.join_requests;
 CREATE POLICY "Anyone can insert a join request" ON public.join_requests
-    FOR INSERT WITH CHECK (true);
+    FOR INSERT TO anon, authenticated
+    WITH CHECK (true);
 
 DROP POLICY IF EXISTS "Join requests viewable by all" ON public.join_requests;
-CREATE POLICY "Join requests viewable by all" ON public.join_requests
-    FOR SELECT USING (true);
+DROP POLICY IF EXISTS "Join requests viewable by applicants, assigned officers, and admins" ON public.join_requests;
+CREATE POLICY "Join requests viewable by applicants, assigned officers, and admins" ON public.join_requests
+    FOR SELECT TO authenticated
+    USING (
+        lower(student_email) = lower(auth.jwt() ->> 'email')
+        OR public.is_current_user_club_officer_or_admin(club_id)
+    );
 
 DROP POLICY IF EXISTS "Join requests updatable by leaders and admins" ON public.join_requests;
-CREATE POLICY "Join requests updatable by leaders and admins" ON public.join_requests
-    FOR UPDATE USING (true);
+DROP POLICY IF EXISTS "Join requests updatable by assigned officers and admins" ON public.join_requests;
+CREATE POLICY "Join requests updatable by assigned officers and admins" ON public.join_requests
+    FOR UPDATE TO authenticated
+    USING (public.is_current_user_club_officer_or_admin(club_id))
+    WITH CHECK (public.is_current_user_club_officer_or_admin(club_id));
 
 -- Budget Requests
+REVOKE UPDATE ON public.budget_requests FROM PUBLIC, anon, authenticated;
+GRANT UPDATE (amount, status, admin_decision_notes, reviewed_by, reviewed_at)
+    ON public.budget_requests TO authenticated;
+
 DROP POLICY IF EXISTS "Budget requests are viewable by everyone" ON public.budget_requests;
-CREATE POLICY "Budget requests are viewable by everyone" ON public.budget_requests
-    FOR SELECT USING (true);
+DROP POLICY IF EXISTS "Budget requests viewable by assigned officers and admins" ON public.budget_requests;
+CREATE POLICY "Budget requests viewable by assigned officers and admins" ON public.budget_requests
+    FOR SELECT TO authenticated
+    USING (
+        public.is_platform_admin()
+        OR public.is_current_user_club_officer_or_admin(club_id)
+    );
 
 DROP POLICY IF EXISTS "Anyone can submit a budget request" ON public.budget_requests;
 CREATE POLICY "Anyone can submit a budget request" ON public.budget_requests
-    FOR INSERT WITH CHECK (true);
+    FOR INSERT TO anon, authenticated
+    WITH CHECK (
+        status = 'Submitted'
+        AND admin_decision_notes IS NULL
+        AND reviewed_by IS NULL
+        AND reviewed_at IS NULL
+    );
 
 DROP POLICY IF EXISTS "Budget requests can be updated by admins" ON public.budget_requests;
-CREATE POLICY "Budget requests can be updated by admins" ON public.budget_requests
-    FOR UPDATE USING (true);
+DROP POLICY IF EXISTS "Budget requests can be reviewed by platform admins" ON public.budget_requests;
+CREATE POLICY "Budget requests can be reviewed by platform admins" ON public.budget_requests
+    FOR UPDATE TO authenticated
+    USING (public.is_platform_admin())
+    WITH CHECK (
+        public.is_platform_admin()
+        AND status IN ('Under Review', 'Approved', 'Rejected')
+    );
 
 -- Collaboration Requests
+REVOKE UPDATE ON public.collaboration_requests FROM PUBLIC, anon, authenticated;
+GRANT UPDATE (status, response_notes, responded_by, responded_at)
+    ON public.collaboration_requests TO authenticated;
+
 DROP POLICY IF EXISTS "Collab requests viewable by everyone" ON public.collaboration_requests;
-CREATE POLICY "Collab requests viewable by everyone" ON public.collaboration_requests
-    FOR SELECT USING (true);
+DROP POLICY IF EXISTS "Collab requests viewable by participating club officers and admins" ON public.collaboration_requests;
+CREATE POLICY "Collab requests viewable by participating club officers and admins" ON public.collaboration_requests
+    FOR SELECT TO authenticated
+    USING (
+        public.is_platform_admin()
+        OR public.is_current_user_club_officer_or_admin(initiating_club_id)
+        OR public.is_current_user_club_officer_or_admin(target_club_id)
+    );
 
 DROP POLICY IF EXISTS "Anyone can submit a collab request" ON public.collaboration_requests;
 CREATE POLICY "Anyone can submit a collab request" ON public.collaboration_requests
-    FOR INSERT WITH CHECK (true);
+    FOR INSERT TO anon, authenticated
+    WITH CHECK (
+        status = 'Pending'
+        AND response_notes IS NULL
+        AND responded_by IS NULL
+        AND responded_at IS NULL
+    );
 
 DROP POLICY IF EXISTS "Collab requests can be updated" ON public.collaboration_requests;
-CREATE POLICY "Collab requests can be updated" ON public.collaboration_requests
-    FOR UPDATE USING (true);
+DROP POLICY IF EXISTS "Collab requests can be reviewed by target club officers and admins" ON public.collaboration_requests;
+CREATE POLICY "Collab requests can be reviewed by target club officers and admins" ON public.collaboration_requests
+    FOR UPDATE TO authenticated
+    USING (public.is_current_user_club_officer_or_admin(target_club_id))
+    WITH CHECK (
+        public.is_current_user_club_officer_or_admin(target_club_id)
+        AND status IN ('Accepted', 'Declined')
+    );
 
 -- 9. REAL-TIME SUBSCRIPTIONS (Cross-Device Live Sync)
 DO $$
