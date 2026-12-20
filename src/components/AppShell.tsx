@@ -797,10 +797,10 @@ export function UpcomingClubEvents({
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="AppShell-targetClubId-defaultClubId" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Student Organization
               </label>
-              <select
+              <select id="AppShell-targetClubId-defaultClubId"
                 value={targetClubId || defaultClubId}
                 onChange={(e) => setTargetClubId(e.target.value)}
                 className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-md"
@@ -813,10 +813,10 @@ export function UpcomingClubEvents({
               </select>
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="AppShell-eventType" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Category
               </label>
-              <select
+              <select id="AppShell-eventType"
                 value={eventType}
                 onChange={(e) => setEventType(e.target.value as ClubEventType)}
                 className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-md"
@@ -828,10 +828,10 @@ export function UpcomingClubEvents({
               </select>
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="AppShell-title" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Event / Meeting Title
               </label>
-              <input
+              <input id="AppShell-title"
                 type="text"
                 required
                 value={title}
@@ -841,8 +841,8 @@ export function UpcomingClubEvents({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">Date</label>
-              <input
+              <label htmlFor="AppShell-date" className="block text-[11px] font-medium text-slate-700 mb-1">Date</label>
+              <input id="AppShell-date"
                 type="date"
                 required
                 value={date}
@@ -851,8 +851,8 @@ export function UpcomingClubEvents({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">Time</label>
-              <input
+              <label htmlFor="AppShell-time" className="block text-[11px] font-medium text-slate-700 mb-1">Time</label>
+              <input id="AppShell-time"
                 type="time"
                 required
                 value={time}
@@ -861,10 +861,10 @@ export function UpcomingClubEvents({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="AppShell-location" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Location / Virtual Room
               </label>
-              <input
+              <input id="AppShell-location"
                 type="text"
                 required
                 value={location}
@@ -874,10 +874,10 @@ export function UpcomingClubEvents({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="AppShell-recurrence" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Recurrence
               </label>
-              <select
+              <select id="AppShell-recurrence"
                 value={recurrence}
                 onChange={(e) => setRecurrence(e.target.value as EventRecurrence)}
                 className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-md"
@@ -889,10 +889,10 @@ export function UpcomingClubEvents({
             </div>
             {recurrence !== 'None' && (
               <div>
-                <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                <label htmlFor="AppShell-recurrenceCount" className="block text-[11px] font-medium text-slate-700 mb-1">
                   Occurrences (2–8)
                 </label>
-                <input
+                <input id="AppShell-recurrenceCount"
                   type="number"
                   min={2}
                   max={8}
@@ -905,10 +905,10 @@ export function UpcomingClubEvents({
               </div>
             )}
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="AppShell-inPersonCapacityInput" className="block text-[11px] font-medium text-slate-700 mb-1">
                 In-Person Seat Cap (Optional)
               </label>
-              <input
+              <input id="AppShell-inPersonCapacityInput"
                 type="number"
                 min={1}
                 value={inPersonCapacityInput}
@@ -958,10 +958,10 @@ export function UpcomingClubEvents({
               </div>
             )}
             <div className="md:col-span-3">
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="AppShell-description" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Event Details & Agenda
               </label>
-              <textarea
+              <textarea id="AppShell-description"
                 rows={2}
                 required
                 value={description}
@@ -1248,33 +1248,33 @@ export function UpcomingClubEvents({
                       </span>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-                      <input
+                      <input aria-label="Event title"
                         type="text"
                         value={editDraft.title}
                         onChange={(e) => setEditDraft({ ...editDraft, title: e.target.value })}
                         placeholder="Event title"
                         className="px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
                       />
-                      <input
+                      <input aria-label="Event date"
                         type="date"
                         value={editDraft.date}
                         onChange={(e) => setEditDraft({ ...editDraft, date: e.target.value })}
                         className="px-3 py-1.5 text-xs font-mono-tabular bg-white border border-slate-300 rounded-md"
                       />
-                      <input
+                      <input aria-label="Event time"
                         type="time"
                         value={editDraft.time}
                         onChange={(e) => setEditDraft({ ...editDraft, time: e.target.value })}
                         className="px-3 py-1.5 text-xs font-mono-tabular bg-white border border-slate-300 rounded-md"
                       />
-                      <input
+                      <input aria-label="Room or Zoom link"
                         type="text"
                         value={editDraft.location}
                         onChange={(e) => setEditDraft({ ...editDraft, location: e.target.value })}
                         placeholder="Room or Zoom link"
                         className="px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
                       />
-                      <input
+                      <input aria-label="In-person cap (blank = unlimited)"
                         type="number"
                         min={1}
                         value={editDraft.inPersonCapacity}
@@ -1285,7 +1285,7 @@ export function UpcomingClubEvents({
                         className="px-3 py-1.5 text-xs font-mono-tabular bg-white border border-slate-300 rounded-md"
                       />
                       <div className="md:col-span-3">
-                        <input
+                        <input aria-label="Event description"
                           type="text"
                           value={editDraft.description}
                           onChange={(e) =>

@@ -564,10 +564,10 @@ export function ClubProjectTasks({
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div className="md:col-span-2">
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubProjectTasks-newTitle" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Action Item Headline
               </label>
-              <input
+              <input id="ClubProjectTasks-newTitle"
                 type="text"
                 required
                 value={newTitle}
@@ -578,10 +578,10 @@ export function ClubProjectTasks({
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubProjectTasks-newAssigneeId" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Assign To Club Member
               </label>
-              <select
+              <select id="ClubProjectTasks-newAssigneeId"
                 required
                 value={newAssigneeId}
                 onChange={(e) => setNewAssigneeId(e.target.value)}
@@ -596,10 +596,10 @@ export function ClubProjectTasks({
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubProjectTasks-newCategory" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Workstream Category
               </label>
-              <select
+              <select id="ClubProjectTasks-newCategory"
                 value={newCategory}
                 onChange={(e) => setNewCategory(e.target.value as ClubTaskCategory)}
                 className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
@@ -613,10 +613,10 @@ export function ClubProjectTasks({
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubProjectTasks-newPriority" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Priority Level
               </label>
-              <select
+              <select id="ClubProjectTasks-newPriority"
                 value={newPriority}
                 onChange={(e) => setNewPriority(e.target.value as TaskPriority)}
                 className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
@@ -631,10 +631,10 @@ export function ClubProjectTasks({
 
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                <label htmlFor="ClubProjectTasks-newDueDate" className="block text-[11px] font-medium text-slate-700 mb-1">
                   Due Date
                 </label>
-                <input
+                <input id="ClubProjectTasks-newDueDate"
                   type="date"
                   required
                   value={newDueDate}
@@ -643,10 +643,10 @@ export function ClubProjectTasks({
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                <label htmlFor="ClubProjectTasks-newStatus" className="block text-[11px] font-medium text-slate-700 mb-1">
                   Initial Status
                 </label>
-                <select
+                <select id="ClubProjectTasks-newStatus"
                   value={newStatus}
                   onChange={(e) => setNewStatus(e.target.value as TaskStatus)}
                   className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
@@ -661,10 +661,10 @@ export function ClubProjectTasks({
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubProjectTasks-newLinkedEventId" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Link to Upcoming Event (Optional)
               </label>
-              <select
+              <select id="ClubProjectTasks-newLinkedEventId"
                 value={newLinkedEventId}
                 onChange={(e) => setNewLinkedEventId(e.target.value)}
                 className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
@@ -679,10 +679,10 @@ export function ClubProjectTasks({
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubProjectTasks-newLinkedPostId" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Link to Social Campaign Post (Optional)
               </label>
-              <select
+              <select id="ClubProjectTasks-newLinkedPostId"
                 value={newLinkedPostId}
                 onChange={(e) => setNewLinkedPostId(e.target.value)}
                 className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
@@ -697,10 +697,10 @@ export function ClubProjectTasks({
             </div>
 
             <div className="md:col-span-3">
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubProjectTasks-newDescription" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Deliverable Notes & Expectations
               </label>
-              <textarea
+              <textarea id="ClubProjectTasks-newDescription"
                 rows={2}
                 value={newDescription}
                 onChange={(e) => setNewDescription(e.target.value)}

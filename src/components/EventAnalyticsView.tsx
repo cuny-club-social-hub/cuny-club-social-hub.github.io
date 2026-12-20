@@ -633,10 +633,10 @@ export function EventAnalyticsView({
           </div>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
             <div className="md:col-span-2">
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="EventAnalyticsView-logTitle" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Event Title
               </label>
-              <input
+              <input id="EventAnalyticsView-logTitle"
                 type="text"
                 required
                 value={logTitle}
@@ -646,8 +646,8 @@ export function EventAnalyticsView({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">Date</label>
-              <input
+              <label htmlFor="EventAnalyticsView-logDate" className="block text-[11px] font-medium text-slate-700 mb-1">Date</label>
+              <input id="EventAnalyticsView-logDate"
                 type="date"
                 required
                 value={logDate}
@@ -656,8 +656,8 @@ export function EventAnalyticsView({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">Semester</label>
-              <input
+              <label htmlFor="EventAnalyticsView-logSemester" className="block text-[11px] font-medium text-slate-700 mb-1">Semester</label>
+              <input id="EventAnalyticsView-logSemester"
                 type="text"
                 required
                 value={logSemester}
@@ -667,8 +667,8 @@ export function EventAnalyticsView({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">Category</label>
-              <select
+              <label htmlFor="EventAnalyticsView-logCategory" className="block text-[11px] font-medium text-slate-700 mb-1">Category</label>
+              <select id="EventAnalyticsView-logCategory"
                 value={logCategory}
                 onChange={(e) => setLogCategory(e.target.value as ClubEventType)}
                 className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
@@ -680,8 +680,8 @@ export function EventAnalyticsView({
               </select>
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">Format</label>
-              <select
+              <label htmlFor="EventAnalyticsView-logFormat" className="block text-[11px] font-medium text-slate-700 mb-1">Format</label>
+              <select id="EventAnalyticsView-logFormat"
                 value={logFormat}
                 onChange={(e) => setLogFormat(e.target.value as EventFormat)}
                 className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
@@ -692,10 +692,10 @@ export function EventAnalyticsView({
               </select>
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="EventAnalyticsView-logRegistered" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Registered RSVPs
               </label>
-              <input
+              <input id="EventAnalyticsView-logRegistered"
                 type="number"
                 min={0}
                 required
@@ -705,10 +705,10 @@ export function EventAnalyticsView({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="EventAnalyticsView-logAttended" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Actual Attended
               </label>
-              <input
+              <input id="EventAnalyticsView-logAttended"
                 type="number"
                 min={0}
                 required
@@ -718,10 +718,10 @@ export function EventAnalyticsView({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="EventAnalyticsView-logCapacity" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Capacity
               </label>
-              <input
+              <input id="EventAnalyticsView-logCapacity"
                 type="number"
                 min={1}
                 required
@@ -731,10 +731,10 @@ export function EventAnalyticsView({
               />
             </div>
             <div className="md:col-span-3">
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="EventAnalyticsView-logNotes" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Attendance Notes (Optional)
               </label>
-              <input
+              <input id="EventAnalyticsView-logNotes"
                 type="text"
                 value={logNotes}
                 onChange={(e) => setLogNotes(e.target.value)}

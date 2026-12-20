@@ -1306,10 +1306,10 @@ export function AdminDashboard({
                       </div>
                       <div className="flex flex-col md:flex-row md:items-center gap-2.5">
                         <div className="flex items-center gap-2">
-                          <label className="text-[11px] font-medium text-slate-600 whitespace-nowrap">
+                          <label htmlFor={`approve-${reqItem.requestId}`} className="text-[11px] font-medium text-slate-600 whitespace-nowrap">
                             Approve ($)
                           </label>
-                          <input
+                          <input id={`approve-${reqItem.requestId}`}
                             type="number"
                             min={1}
                             step="10"
@@ -1584,10 +1584,10 @@ export function AdminDashboard({
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                  <label htmlFor="AdminDashboard-newClubName" className="block text-xs font-medium text-slate-700 mb-1">
                     Official Organization Name
                   </label>
-                  <input
+                  <input id="AdminDashboard-newClubName"
                     type="text"
                     required
                     value={newClubName}
@@ -1597,10 +1597,10 @@ export function AdminDashboard({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                  <label htmlFor="AdminDashboard-newClubCode" className="block text-xs font-medium text-slate-700 mb-1">
                     Workspace Short Code
                   </label>
-                  <input
+                  <input id="AdminDashboard-newClubCode"
                     type="text"
                     required
                     value={newClubCode}
@@ -1610,10 +1610,10 @@ export function AdminDashboard({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                  <label htmlFor="AdminDashboard-newClubCategory" className="block text-xs font-medium text-slate-700 mb-1">
                     Organization Category
                   </label>
-                  <select
+                  <select id="AdminDashboard-newClubCategory"
                     value={newClubCategory}
                     onChange={(e) => setNewClubCategory(e.target.value)}
                     className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0033A1]"
@@ -1626,10 +1626,10 @@ export function AdminDashboard({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                  <label htmlFor="AdminDashboard-newClubAdvisor" className="block text-xs font-medium text-slate-700 mb-1">
                     Faculty / Staff Advisor
                   </label>
-                  <input
+                  <input id="AdminDashboard-newClubAdvisor"
                     type="text"
                     required
                     value={newClubAdvisor}
@@ -1641,10 +1641,10 @@ export function AdminDashboard({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor="AdminDashboard-newClubDescription" className="block text-xs font-medium text-slate-700 mb-1">
                   Club Mission &amp; Scope
                 </label>
-                <textarea
+                <textarea id="AdminDashboard-newClubDescription"
                   rows={2}
                   value={newClubDescription}
                   onChange={(e) => setNewClubDescription(e.target.value)}
@@ -1692,7 +1692,7 @@ export function AdminDashboard({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="relative flex-1 max-w-md">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
+              <input aria-label="Filter clubs by name or short code"
                 type="search"
                 value={clubSearch}
                 onChange={(e) => setClubSearch(e.target.value)}
@@ -1910,10 +1910,10 @@ export function AdminDashboard({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor="AdminDashboard-leaderClubId" className="block text-xs font-medium text-slate-700 mb-1">
                   Target Club Workspace
                 </label>
-                <select
+                <select id="AdminDashboard-leaderClubId"
                   value={leaderClubId}
                   onChange={(e) => {
                     setLeaderClubId(e.target.value);
@@ -1930,10 +1930,10 @@ export function AdminDashboard({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor="AdminDashboard-incomingUserId" className="block text-xs font-medium text-slate-700 mb-1">
                   Incoming Verified CUNY SPS Student
                 </label>
-                <select
+                <select id="AdminDashboard-incomingUserId"
                   value={incomingUserId}
                   onChange={(e) => setIncomingUserId(e.target.value)}
                   className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0033A1]"
@@ -1947,10 +1947,10 @@ export function AdminDashboard({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor="AdminDashboard-outgoingUserId" className="block text-xs font-medium text-slate-700 mb-1">
                   Revoke Outgoing Leader (Optional Transfer)
                 </label>
-                <select
+                <select id="AdminDashboard-outgoingUserId"
                   value={outgoingUserId}
                   onChange={(e) => setOutgoingUserId(e.target.value)}
                   className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0033A1]"
@@ -1967,10 +1967,10 @@ export function AdminDashboard({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor="AdminDashboard-leaderReason" className="block text-xs font-medium text-slate-700 mb-1">
                   Authorization Rationale / Election Note
                 </label>
-                <input
+                <input id="AdminDashboard-leaderReason"
                   type="text"
                   required
                   value={leaderReason}
@@ -2002,7 +2002,7 @@ export function AdminDashboard({
                 </h3>
                 <div className="relative">
                   <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                  <input
+                  <input aria-label="Filter leaders"
                     type="search"
                     value={leaderSearch}
                     onChange={(e) => setLeaderSearch(e.target.value)}
@@ -2275,10 +2275,10 @@ export function AdminDashboard({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                      <label htmlFor="AdminDashboard-decisionStatus" className="block text-xs font-medium text-slate-700 mb-1">
                         Custom Stage Transition
                       </label>
-                      <select
+                      <select id="AdminDashboard-decisionStatus"
                         value={decisionStatus}
                         onChange={(e) =>
                           setDecisionStatus(e.target.value as AccountRequestStatus)
@@ -2293,10 +2293,10 @@ export function AdminDashboard({
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                      <label htmlFor="AdminDashboard-decisionAuthority" className="block text-xs font-medium text-slate-700 mb-1">
                         Recording Authority
                       </label>
-                      <select
+                      <select id="AdminDashboard-decisionAuthority"
                         value={decisionAuthority}
                         onChange={(e) => setDecisionAuthority(e.target.value)}
                         className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0033A1]"
@@ -2309,10 +2309,10 @@ export function AdminDashboard({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                    <label htmlFor="AdminDashboard-decisionNotes" className="block text-xs font-medium text-slate-700 mb-1">
                       Decision Notes &amp; Compliance Rationale
                     </label>
-                    <textarea
+                    <textarea id="AdminDashboard-decisionNotes"
                       rows={2}
                       value={decisionNotes}
                       onChange={(e) => setDecisionNotes(e.target.value)}
@@ -2478,10 +2478,10 @@ export function AdminDashboard({
                     {reqItem.status === 'Pending' ? (
                       <div className="pt-2 flex flex-col lg:flex-row lg:items-center gap-3">
                         <div className="flex items-center gap-2">
-                          <label className="text-xs font-medium text-slate-700 whitespace-nowrap">
+                          <label htmlFor={`increase-${reqItem.requestId}`} className="text-xs font-medium text-slate-700 whitespace-nowrap">
                             Approved Increase ($)
                           </label>
-                          <input
+                          <input id={`increase-${reqItem.requestId}`}
                             type="number"
                             min={1}
                             step="10"
@@ -2495,7 +2495,7 @@ export function AdminDashboard({
                             className="w-28 px-2.5 py-1.5 text-xs font-mono-tabular border border-slate-300 rounded-md focus:outline-none focus:border-[#0033A1]"
                           />
                         </div>
-                        <input
+                        <input aria-label="Approval guidance or denial reason"
                           type="text"
                           value={noteVal}
                           onChange={(e) =>

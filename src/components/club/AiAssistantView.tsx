@@ -302,7 +302,7 @@ export function AiAssistantView({
                 <div className="flex flex-col sm:flex-row gap-2.5">
                   <div className="relative flex-1">
                     <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
+                    <input aria-label="Ask a research question"
                       type="text"
                       required
                       value={searchQuery}
@@ -395,10 +395,10 @@ export function AiAssistantView({
               />
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor="AiAssistantView-transcriptText" className="block text-xs font-medium text-slate-700 mb-1">
                   Editable Transcript
                 </label>
-                <textarea
+                <textarea id="AiAssistantView-transcriptText"
                   rows={6}
                   value={transcriptText}
                   onChange={(e) => setTranscriptText(e.target.value)}
@@ -448,10 +448,10 @@ export function AiAssistantView({
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                    <label htmlFor="AiAssistantView-eventName" className="block text-xs font-medium text-slate-700 mb-1">
                       Event Name
                     </label>
-                    <input
+                    <input id="AiAssistantView-eventName"
                       type="text"
                       required
                       value={eventName}
@@ -460,8 +460,8 @@ export function AiAssistantView({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">Date</label>
-                    <input
+                    <label htmlFor="AiAssistantView-date" className="block text-xs font-medium text-slate-700 mb-1">Date</label>
+                    <input id="AiAssistantView-date"
                       type="date"
                       required
                       value={date}
@@ -470,8 +470,8 @@ export function AiAssistantView({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">Time</label>
-                    <input
+                    <label htmlFor="AiAssistantView-time" className="block text-xs font-medium text-slate-700 mb-1">Time</label>
+                    <input id="AiAssistantView-time"
                       type="text"
                       required
                       value={time}
@@ -480,10 +480,10 @@ export function AiAssistantView({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                    <label htmlFor="AiAssistantView-platform" className="block text-xs font-medium text-slate-700 mb-1">
                       Target Platform
                     </label>
-                    <select
+                    <select id="AiAssistantView-platform"
                       value={platform}
                       onChange={(e) => setPlatform(e.target.value)}
                       className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white"
@@ -494,10 +494,10 @@ export function AiAssistantView({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                    <label htmlFor="AiAssistantView-tone" className="block text-xs font-medium text-slate-700 mb-1">
                       Desired Tone
                     </label>
-                    <input
+                    <input id="AiAssistantView-tone"
                       type="text"
                       value={tone}
                       onChange={(e) => setTone(e.target.value)}
@@ -506,10 +506,10 @@ export function AiAssistantView({
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                  <label htmlFor="AiAssistantView-targetAudience" className="block text-xs font-medium text-slate-700 mb-1">
                     Target Audience
                   </label>
-                  <input
+                  <input id="AiAssistantView-targetAudience"
                     type="text"
                     value={targetAudience}
                     onChange={(e) => setTargetAudience(e.target.value)}
@@ -517,10 +517,10 @@ export function AiAssistantView({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                  <label htmlFor="AiAssistantView-description" className="block text-xs font-medium text-slate-700 mb-1">
                     Event Description
                   </label>
-                  <textarea
+                  <textarea id="AiAssistantView-description"
                     rows={3}
                     required
                     value={description}
@@ -557,10 +557,10 @@ export function AiAssistantView({
                 ) : (
                   <div className="space-y-4">
                     <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">
+                      <label htmlFor="AiAssistantView-captionResult-caption" className="block text-xs font-medium text-slate-600 mb-1">
                         Editable Proposed Caption
                       </label>
-                      <textarea
+                      <textarea id="AiAssistantView-captionResult-caption"
                         rows={5}
                         value={captionResult.caption}
                         onChange={(e) =>
@@ -615,7 +615,7 @@ export function AiAssistantView({
                   Generates distinct formatting tailored to each network instead of duplicating
                   identical text.
                 </p>
-                <textarea
+                <textarea aria-label="Base caption"
                   rows={3}
                   required
                   value={baseCaption}
@@ -720,10 +720,10 @@ export function AiAssistantView({
                   AI-005: WCAG 2.2 AA Accessibility & Alt-Text Helper
                 </h2>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                  <label htmlFor="AiAssistantView-a11yCaption-baseCaption" className="block text-xs font-medium text-slate-700 mb-1">
                     Draft Caption to Review
                   </label>
-                  <textarea
+                  <textarea id="AiAssistantView-a11yCaption-baseCaption"
                     rows={3}
                     value={a11yCaption || baseCaption}
                     onChange={(e) => setA11yCaption(e.target.value)}
@@ -731,10 +731,10 @@ export function AiAssistantView({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                  <label htmlFor="AiAssistantView-visualDescription" className="block text-xs font-medium text-slate-700 mb-1">
                     Image / Flyer Visual Contents
                   </label>
-                  <textarea
+                  <textarea id="AiAssistantView-visualDescription"
                     rows={3}
                     required
                     value={visualDescription}

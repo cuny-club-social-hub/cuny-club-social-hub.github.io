@@ -1283,10 +1283,10 @@ export function ClubBlogView({
             <div className="p-5 space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="md:col-span-2">
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                  <label htmlFor="ClubBlogView-title" className="block text-xs font-medium text-slate-700 mb-1">
                     Article Headline
                   </label>
-                  <input
+                  <input id="ClubBlogView-title"
                     type="text"
                     required
                     value={title}
@@ -1297,10 +1297,10 @@ export function ClubBlogView({
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                  <label htmlFor="ClubBlogView-subtitle" className="block text-xs font-medium text-slate-700 mb-1">
                     Subtitle / Standfirst (Optional)
                   </label>
-                  <input
+                  <input id="ClubBlogView-subtitle"
                     type="text"
                     value={subtitle}
                     onChange={(e) => setSubtitle(e.target.value)}
@@ -1310,8 +1310,8 @@ export function ClubBlogView({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Category</label>
-                  <select
+                  <label htmlFor="ClubBlogView-category" className="block text-xs font-medium text-slate-700 mb-1">Category</label>
+                  <select id="ClubBlogView-category"
                     value={category}
                     onChange={(e) => setCategory(e.target.value as BlogPostCategory)}
                     aria-label="Blog article category"
@@ -1343,10 +1343,10 @@ export function ClubBlogView({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                  <label htmlFor="ClubBlogView-visibility" className="block text-xs font-medium text-slate-700 mb-1">
                     Audience Visibility
                   </label>
-                  <select
+                  <select id="ClubBlogView-visibility"
                     aria-label="Article audience"
                     value={visibility}
                     onChange={(e) =>
@@ -1360,10 +1360,10 @@ export function ClubBlogView({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                  <label htmlFor="ClubBlogView-linkedEventId" className="block text-xs font-medium text-slate-700 mb-1">
                     Link Related Club Event (Optional)
                   </label>
-                  <select
+                  <select id="ClubBlogView-linkedEventId"
                     value={linkedEventId}
                     onChange={(e) => setLinkedEventId(e.target.value)}
                     className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-[#0033A1]"
@@ -1378,10 +1378,10 @@ export function ClubBlogView({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                  <label htmlFor="ClubBlogView-tagsInput" className="block text-xs font-medium text-slate-700 mb-1">
                     Topic Tags (Comma-separated or click below · max 8)
                   </label>
-                  <input
+                  <input id="ClubBlogView-tagsInput"
                     type="text"
                     value={tagsInput}
                     onChange={(e) => setTagsInput(e.target.value)}
@@ -1433,7 +1433,7 @@ export function ClubBlogView({
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <input
+                    <input aria-label="Article image"
                       ref={coverInputRef}
                       type="file"
                       accept="image/png,image/jpeg,image/webp,image/svg+xml"
@@ -1485,10 +1485,10 @@ export function ClubBlogView({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor="ClubBlogView-excerpt" className="block text-xs font-medium text-slate-700 mb-1">
                   Summary / Excerpt (Optional — auto-generated from opening paragraph if blank)
                 </label>
-                <textarea
+                <textarea id="ClubBlogView-excerpt"
                   rows={2}
                   value={excerpt}
                   onChange={(e) => setExcerpt(e.target.value)}
@@ -1499,7 +1499,7 @@ export function ClubBlogView({
 
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                  <label className="block text-xs font-medium text-slate-700">
+                  <label htmlFor="article-body" className="block text-xs font-medium text-slate-700">
                     Article Body (Supports `## Headings`, `- Bullet lists`, `&gt; Quotes`, and `**Bold**`)
                   </label>
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -1528,7 +1528,7 @@ export function ClubBlogView({
                     </button>
                   </div>
                 </div>
-                <textarea
+                <textarea id="article-body"
                   ref={bodyTextareaRef}
                   rows={9}
                   required

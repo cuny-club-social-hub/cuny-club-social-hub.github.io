@@ -1,3 +1,4 @@
+import { containModalFocus } from '../lib/containModalFocus';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Users,
@@ -264,13 +265,13 @@ export function ClubLeaderWorkspaceModal({
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
+      if (e.key === 'Escape' && isOpen && !isPageMode) {
         onClose();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, isPageMode, onClose]);
 
   if (!isOpen) return null;
 
@@ -465,6 +466,12 @@ export function ClubLeaderWorkspaceModal({
 
   return (
     <div
+      ref={isPageMode ? undefined : containModalFocus}
+      role={isPageMode ? 'main' : 'dialog'}
+      id={isPageMode ? 'main-content' : undefined}
+      tabIndex={-1}
+      aria-modal={isPageMode ? undefined : true}
+      aria-label="Club leader workspace"
       onClick={(e) => {
         if (!isPageMode && e.target === e.currentTarget) onClose();
       }}
@@ -567,6 +574,7 @@ export function ClubLeaderWorkspaceModal({
         </div>
 
         {/* Action Notice */}
+        <div className="sr-only" role="status" aria-atomic="true">{actionSuccessNotice}</div>
         {actionSuccessNotice && (
           <div className="p-3 bg-emerald-500 text-white text-xs font-semibold flex items-center gap-2 px-6 animate-in slide-in-from-top-2 duration-200">
             <CheckCircle2 className="w-4 h-4" />
@@ -1115,8 +1123,8 @@ export function ClubLeaderWorkspaceModal({
                       <h5 className="text-xs font-bold uppercase tracking-wider text-emerald-900">Submit Formal Allocation Request</h5>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-[11px] font-semibold text-slate-700 mb-1">Request Title:</label>
-                          <input
+                          <label htmlFor="ClubLeaderWorkspaceModal-budgetTitle" className="block text-[11px] font-semibold text-slate-700 mb-1">Request Title:</label>
+                          <input id="ClubLeaderWorkspaceModal-budgetTitle"
                             type="text"
                             placeholder="e.g. AI Workshop Compute Credits"
                             value={budgetTitle}
@@ -1126,8 +1134,8 @@ export function ClubLeaderWorkspaceModal({
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-semibold text-slate-700 mb-1">Amount Requested ($500 max USD):</label>
-                          <input
+                          <label htmlFor="ClubLeaderWorkspaceModal-budgetAmount" className="block text-[11px] font-semibold text-slate-700 mb-1">Amount Requested ($500 max USD):</label>
+                          <input id="ClubLeaderWorkspaceModal-budgetAmount"
                             type="number"
                             min={10}
                             max={500}
@@ -1141,8 +1149,8 @@ export function ClubLeaderWorkspaceModal({
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-[11px] font-semibold text-slate-700 mb-1">Expense Category:</label>
-                          <select
+                          <label htmlFor="ClubLeaderWorkspaceModal-budgetCategory" className="block text-[11px] font-semibold text-slate-700 mb-1">Expense Category:</label>
+                          <select id="ClubLeaderWorkspaceModal-budgetCategory"
                             value={budgetCategory}
                             onChange={(e) => setBudgetCategory(e.target.value as any)}
                             className="w-full p-2 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-white font-medium"
@@ -1155,8 +1163,8 @@ export function ClubLeaderWorkspaceModal({
                           </select>
                         </div>
                         <div>
-                          <label className="block text-[11px] font-semibold text-slate-700 mb-1">Target Event / Implementation Date:</label>
-                          <input
+                          <label htmlFor="ClubLeaderWorkspaceModal-budgetDate" className="block text-[11px] font-semibold text-slate-700 mb-1">Target Event / Implementation Date:</label>
+                          <input id="ClubLeaderWorkspaceModal-budgetDate"
                             type="date"
                             value={budgetDate}
                             onChange={(e) => setBudgetDate(e.target.value)}
@@ -1166,8 +1174,8 @@ export function ClubLeaderWorkspaceModal({
                       </div>
 
                       <div>
-                        <label className="block text-[11px] font-semibold text-slate-700 mb-1">Educational Justification &amp; Cost Breakdown:</label>
-                        <textarea
+                        <label htmlFor="ClubLeaderWorkspaceModal-budgetJustification" className="block text-[11px] font-semibold text-slate-700 mb-1">Educational Justification &amp; Cost Breakdown:</label>
+                        <textarea id="ClubLeaderWorkspaceModal-budgetJustification"
                           rows={2}
                           placeholder="Explain how this allocation directly benefits CUNY SPS students and aligns with student life policies..."
                           value={budgetJustification}
@@ -1255,8 +1263,8 @@ export function ClubLeaderWorkspaceModal({
                       <h5 className="text-xs font-bold uppercase tracking-wider text-purple-900">Co-Host Collaboration Proposal</h5>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-[11px] font-semibold text-slate-700 mb-1">Target Club to Invite:</label>
-                          <select
+                          <label htmlFor="ClubLeaderWorkspaceModal-targetClubId" className="block text-[11px] font-semibold text-slate-700 mb-1">Target Club to Invite:</label>
+                          <select id="ClubLeaderWorkspaceModal-targetClubId"
                             value={targetClubId}
                             onChange={(e) => setTargetClubId(e.target.value)}
                             className="w-full p-2 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-purple-500 focus:outline-none bg-white font-medium"
@@ -1270,8 +1278,8 @@ export function ClubLeaderWorkspaceModal({
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-semibold text-slate-700 mb-1">Proposed Event Title:</label>
-                          <input
+                          <label htmlFor="ClubLeaderWorkspaceModal-collabTitle" className="block text-[11px] font-semibold text-slate-700 mb-1">Proposed Event Title:</label>
+                          <input id="ClubLeaderWorkspaceModal-collabTitle"
                             type="text"
                             placeholder="e.g. Joint AI & Literature Speculative Fiction Panel"
                             value={collabTitle}
@@ -1284,8 +1292,8 @@ export function ClubLeaderWorkspaceModal({
 
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
-                          <label className="block text-[11px] font-semibold text-slate-700 mb-1">Proposed Date:</label>
-                          <input
+                          <label htmlFor="ClubLeaderWorkspaceModal-collabDate" className="block text-[11px] font-semibold text-slate-700 mb-1">Proposed Date:</label>
+                          <input id="ClubLeaderWorkspaceModal-collabDate"
                             type="date"
                             value={collabDate}
                             onChange={(e) => setCollabDate(e.target.value)}
@@ -1294,8 +1302,8 @@ export function ClubLeaderWorkspaceModal({
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-semibold text-slate-700 mb-1">Format:</label>
-                          <select
+                          <label htmlFor="ClubLeaderWorkspaceModal-collabFormat" className="block text-[11px] font-semibold text-slate-700 mb-1">Format:</label>
+                          <select id="ClubLeaderWorkspaceModal-collabFormat"
                             value={collabFormat}
                             onChange={(e) => setCollabFormat(e.target.value as any)}
                             className="w-full p-2 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-purple-500 focus:outline-none bg-white font-medium"
@@ -1306,8 +1314,8 @@ export function ClubLeaderWorkspaceModal({
                           </select>
                         </div>
                         <div>
-                          <label className="block text-[11px] font-semibold text-slate-700 mb-1">Expected Attendees:</label>
-                          <input
+                          <label htmlFor="ClubLeaderWorkspaceModal-collabAttendees" className="block text-[11px] font-semibold text-slate-700 mb-1">Expected Attendees:</label>
+                          <input id="ClubLeaderWorkspaceModal-collabAttendees"
                             type="number"
                             min={5}
                             max={500}
@@ -1319,8 +1327,8 @@ export function ClubLeaderWorkspaceModal({
                       </div>
 
                       <div>
-                        <label className="block text-[11px] font-semibold text-slate-700 mb-1">Co-Hosting Pitch &amp; Role Sharing:</label>
-                        <textarea
+                        <label htmlFor="ClubLeaderWorkspaceModal-collabPitch" className="block text-[11px] font-semibold text-slate-700 mb-1">Co-Hosting Pitch &amp; Role Sharing:</label>
+                        <textarea id="ClubLeaderWorkspaceModal-collabPitch"
                           rows={2}
                           placeholder="Outline why this joint session is exciting for both student communities and how roles will be divided..."
                           value={collabPitch}
@@ -1646,11 +1654,11 @@ export function ClubLeaderWorkspaceModal({
                           <MessageCircle className="w-4 h-4" />
                         </div>
                         <div>
-                          <label className="text-xs font-bold text-slate-900 block">WhatsApp Group Invite URL</label>
+                          <label htmlFor="leader-whatsapp" className="text-xs font-bold text-slate-900 block">WhatsApp Group Invite URL</label>
                           <span className="text-[11px] text-slate-500">Official group chat invite link for peer discussions &amp; build alerts</span>
                         </div>
                       </div>
-                      <input
+                      <input id="leader-whatsapp"
                         type="text"
                         value={whatsappInput}
                         onChange={(e) => setWhatsappInput(e.target.value)}
@@ -1667,11 +1675,11 @@ export function ClubLeaderWorkspaceModal({
                           <Instagram className="w-4 h-4" />
                         </div>
                         <div>
-                          <label className="text-xs font-bold text-slate-900 block">Instagram Profile or Handle</label>
+                          <label htmlFor="leader-instagram" className="text-xs font-bold text-slate-900 block">Instagram Profile or Handle</label>
                           <span className="text-[11px] text-slate-500">Promote meeting flyers, photo recaps, and stories to CUNY SPS students</span>
                         </div>
                       </div>
-                      <input
+                      <input id="leader-instagram"
                         type="text"
                         value={instagramInput}
                         onChange={(e) => setInstagramInput(e.target.value)}
@@ -1688,11 +1696,11 @@ export function ClubLeaderWorkspaceModal({
                           <Globe className="w-4 h-4" />
                         </div>
                         <div>
-                          <label className="text-xs font-bold text-slate-900 block">Official Website or OpenLab Project Hub</label>
+                          <label htmlFor="leader-website" className="text-xs font-bold text-slate-900 block">Official Website or OpenLab Project Hub</label>
                           <span className="text-[11px] text-slate-500">Central website or OpenLab site where students learn more</span>
                         </div>
                       </div>
-                      <input
+                      <input id="leader-website"
                         type="url"
                         value={websiteInput}
                         onChange={(e) => setWebsiteInput(e.target.value)}
@@ -1705,8 +1713,8 @@ export function ClubLeaderWorkspaceModal({
                     {/* Facebook & LinkedIn (Optional) */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="p-3.5 rounded-xl border border-slate-200 bg-white shadow-xs space-y-1.5">
-                        <label className="text-xs font-bold text-slate-900 block">Facebook Page URL (Optional)</label>
-                        <input
+                        <label htmlFor="ClubLeaderWorkspaceModal-facebookInput" className="text-xs font-bold text-slate-900 block">Facebook Page URL (Optional)</label>
+                        <input id="ClubLeaderWorkspaceModal-facebookInput"
                           type="text"
                           value={facebookInput}
                           onChange={(e) => setFacebookInput(e.target.value)}
@@ -1715,8 +1723,8 @@ export function ClubLeaderWorkspaceModal({
                         />
                       </div>
                       <div className="p-3.5 rounded-xl border border-slate-200 bg-white shadow-xs space-y-1.5">
-                        <label className="text-xs font-bold text-slate-900 block">LinkedIn Page URL (Optional)</label>
-                        <input
+                        <label htmlFor="ClubLeaderWorkspaceModal-linkedinInput" className="text-xs font-bold text-slate-900 block">LinkedIn Page URL (Optional)</label>
+                        <input id="ClubLeaderWorkspaceModal-linkedinInput"
                           type="text"
                           value={linkedinInput}
                           onChange={(e) => setLinkedinInput(e.target.value)}
@@ -1729,8 +1737,8 @@ export function ClubLeaderWorkspaceModal({
                     {/* Club Description & Contact Email */}
                     <div className="p-4 rounded-xl border border-slate-200 bg-white shadow-xs space-y-3">
                       <div>
-                        <label className="text-xs font-bold text-slate-900 block mb-1">Club Mission / Description</label>
-                        <textarea
+                        <label htmlFor="ClubLeaderWorkspaceModal-clubDescInput" className="text-xs font-bold text-slate-900 block mb-1">Club Mission / Description</label>
+                        <textarea id="ClubLeaderWorkspaceModal-clubDescInput"
                           rows={2}
                           value={clubDescInput}
                           onChange={(e) => setClubDescInput(e.target.value)}
@@ -1738,8 +1746,8 @@ export function ClubLeaderWorkspaceModal({
                         />
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-slate-900 block mb-1">Club Contact Email</label>
-                        <input
+                        <label htmlFor="ClubLeaderWorkspaceModal-clubEmailInput" className="text-xs font-bold text-slate-900 block mb-1">Club Contact Email</label>
+                        <input id="ClubLeaderWorkspaceModal-clubEmailInput"
                           type="email"
                           value={clubEmailInput}
                           onChange={(e) => setClubEmailInput(e.target.value)}
@@ -1821,8 +1829,8 @@ export function ClubLeaderWorkspaceModal({
                     <form onSubmit={handleSpaceSubmit} className="p-4 bg-blue-50/60 border border-blue-200 rounded-xl space-y-3 text-xs">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                          <label className="block font-semibold text-slate-700 mb-1">Event Name *</label>
-                          <input
+                          <label htmlFor="ClubLeaderWorkspaceModal-spaceEventTitle" className="block font-semibold text-slate-700 mb-1">Event Name *</label>
+                          <input id="ClubLeaderWorkspaceModal-spaceEventTitle"
                             type="text"
                             required
                             value={spaceEventTitle}
@@ -1832,8 +1840,8 @@ export function ClubLeaderWorkspaceModal({
                           />
                         </div>
                         <div>
-                          <label className="block font-semibold text-slate-700 mb-1">Preferred Room / Venue *</label>
-                          <input
+                          <label htmlFor="ClubLeaderWorkspaceModal-spaceRoom" className="block font-semibold text-slate-700 mb-1">Preferred Room / Venue *</label>
+                          <input id="ClubLeaderWorkspaceModal-spaceRoom"
                             type="text"
                             required
                             value={spaceRoom}
@@ -1845,31 +1853,31 @@ export function ClubLeaderWorkspaceModal({
                       </div>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                         <div>
-                          <label className="block font-semibold text-slate-700 mb-1">Date *</label>
-                          <input type="date" required value={spaceDate} onChange={(e) => setSpaceDate(e.target.value)} className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs" />
+                          <label htmlFor="ClubLeaderWorkspaceModal-spaceDate" className="block font-semibold text-slate-700 mb-1">Date *</label>
+                          <input id="ClubLeaderWorkspaceModal-spaceDate" type="date" required value={spaceDate} onChange={(e) => setSpaceDate(e.target.value)} className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs" />
                         </div>
                         <div>
-                          <label className="block font-semibold text-slate-700 mb-1">Start Time *</label>
-                          <input type="text" required value={spaceStartTime} onChange={(e) => setSpaceStartTime(e.target.value)} className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs" />
+                          <label htmlFor="ClubLeaderWorkspaceModal-spaceStartTime" className="block font-semibold text-slate-700 mb-1">Start Time *</label>
+                          <input id="ClubLeaderWorkspaceModal-spaceStartTime" type="text" required value={spaceStartTime} onChange={(e) => setSpaceStartTime(e.target.value)} className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs" />
                         </div>
                         <div>
-                          <label className="block font-semibold text-slate-700 mb-1">End Time *</label>
-                          <input type="text" required value={spaceEndTime} onChange={(e) => setSpaceEndTime(e.target.value)} className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs" />
+                          <label htmlFor="ClubLeaderWorkspaceModal-spaceEndTime" className="block font-semibold text-slate-700 mb-1">End Time *</label>
+                          <input id="ClubLeaderWorkspaceModal-spaceEndTime" type="text" required value={spaceEndTime} onChange={(e) => setSpaceEndTime(e.target.value)} className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs" />
                         </div>
                         <div>
-                          <label className="block font-semibold text-slate-700 mb-1">Est. Attendees</label>
-                          <input type="number" min={5} value={spaceAttendance} onChange={(e) => setSpaceAttendance(Number(e.target.value))} className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs" />
+                          <label htmlFor="ClubLeaderWorkspaceModal-spaceAttendance" className="block font-semibold text-slate-700 mb-1">Est. Attendees</label>
+                          <input id="ClubLeaderWorkspaceModal-spaceAttendance" type="number" min={5} value={spaceAttendance} onChange={(e) => setSpaceAttendance(Number(e.target.value))} className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs" />
                         </div>
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                        <input
+                        <input aria-label="Setup needs"
                           type="text"
                           value={spaceSetupNeeds}
                           onChange={(e) => setSpaceSetupNeeds(e.target.value)}
                           placeholder="Setup needs (chairs, AV/Zoom mic, catering...)"
                           className="sm:col-span-2 p-2 rounded-lg border border-slate-300 bg-white text-xs"
                         />
-                        <input
+                        <input aria-label="Est. Cost ($)"
                           type="number"
                           min={0}
                           value={spaceCost}

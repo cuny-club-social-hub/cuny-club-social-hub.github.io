@@ -92,10 +92,10 @@ export function AdminLeadersView({ data, onRefresh }: AdminLeadersViewProps) {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label htmlFor="AdminLeadersView-selectedClubId" className="block text-xs font-medium text-slate-700 mb-1">
               Target Club Workspace
             </label>
-            <select
+            <select id="AdminLeadersView-selectedClubId"
               value={selectedClubId}
               onChange={(e) => setSelectedClubId(e.target.value)}
               className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0033A1]"
@@ -109,10 +109,10 @@ export function AdminLeadersView({ data, onRefresh }: AdminLeadersViewProps) {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label htmlFor="AdminLeadersView-incomingUserId" className="block text-xs font-medium text-slate-700 mb-1">
               Incoming Verified Institutional User
             </label>
-            <select
+            <select id="AdminLeadersView-incomingUserId"
               value={incomingUserId}
               onChange={(e) => setIncomingUserId(e.target.value)}
               className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0033A1]"
@@ -126,10 +126,10 @@ export function AdminLeadersView({ data, onRefresh }: AdminLeadersViewProps) {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label htmlFor="AdminLeadersView-outgoingUserId" className="block text-xs font-medium text-slate-700 mb-1">
               Revoke Outgoing Leader (Optional Transfer)
             </label>
-            <select
+            <select id="AdminLeadersView-outgoingUserId"
               value={outgoingUserId}
               onChange={(e) => setOutgoingUserId(e.target.value)}
               className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0033A1]"
@@ -146,10 +146,10 @@ export function AdminLeadersView({ data, onRefresh }: AdminLeadersViewProps) {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label htmlFor="AdminLeadersView-reason" className="block text-xs font-medium text-slate-700 mb-1">
               Verification Reason / Note
             </label>
-            <input
+            <input id="AdminLeadersView-reason"
               type="text"
               value={reason}
               onChange={(e) => setReason(e.target.value)}

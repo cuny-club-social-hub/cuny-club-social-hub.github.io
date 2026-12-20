@@ -119,6 +119,8 @@ test('Requirement 3: RoleLoginModal renders Enter Demo Preview and Role Switcher
     React.createElement(RoleLoginModal, {
       isOpen: true,
       onClose: () => {},
+      currentUser: null,
+      onSelectUser: () => {},
     })
   );
 
@@ -571,6 +573,7 @@ test('Dynamic Officer Access: Emails added by admins receive leader page access 
     email: dynamicLeaderEmail,
     roleLayer: 'LEADER',
     title: 'MSA Vice President',
+    departmentOrMajor: 'CUNY SPS Student',
     associatedClubId: 'club-msa',
     associatedClubName: 'Muslim Students Association (MSA)',
   });
@@ -624,6 +627,8 @@ test('Clean Production UI: Modals do not contain Plan B artifacts or hardcoded p
     React.createElement(RoleLoginModal, {
       isOpen: true,
       onClose: () => {},
+      currentUser: null,
+      onSelectUser: () => {},
     })
   );
 
@@ -1002,6 +1007,11 @@ test('Feature: Admin CSV Roster Import, Member Removal & Roster-Gated Member OTP
   const roleRes = ecosystemStore.importClubMembersCsv('club-ai', roleCsv);
   assert.equal(roleRes.added, 1);
   assert.equal(roleRes.leadersAssigned, 1);
+  assert.equal(
+    ecosystemStore.getMembers('club-ai').find((member) => member.email === 'nadia.leader77@login.cuny.edu')?.role,
+    'President / Co-Chair',
+    'Imported leader titles must use a role accepted by the membership schema'
+  );
 
   clearPendingEmailOtp();
   const leaderOtp = await requestCunyEmailOtp('nadia.leader77@login.cuny.edu');
@@ -1067,6 +1077,9 @@ test('Requirement 27: Virtual events hide In-Person RSVP while Hybrid and In-Per
     email: 'anime.tester@login.cuny.edu',
     name: 'Anime Tester',
     roleLayer: 'MEMBER',
+    title: 'Student Member',
+    departmentOrMajor: 'CUNY SPS Student',
+    avatarInitials: 'AT',
   };
 
   // Without active roster membership or approved join request, student cannot access Anime Club Member Hub
@@ -1085,15 +1098,16 @@ test('Requirement 27: Virtual events hide In-Person RSVP while Hybrid and In-Per
   // Once added by Admin/Officer to Anime Club roster, member gains access to Anime Club Member Hub
   const addedAnimeRecord = ecosystemStore.addClubMember({
     clubId: 'club-anime',
-    clubName: 'Anime Club',
     name: 'Anime Tester',
     email: 'anime.tester@login.cuny.edu',
     role: 'Member',
-    status: 'Active',
   });
+  assert.ok(addedAnimeRecord.success && addedAnimeRecord.member, 'Anime member should be added for this test');
+  const addedAnimeMemberId = addedAnimeRecord.member.memberId;
 
-  const addedAnimeEvent = ecosystemStore.addEvent({
-    eventId: 'evt-anime-upcoming-rsvp-test',
+  const addedAnimeEventId = 'evt-anime-upcoming-rsvp-test';
+  ecosystemStore.addEvent({
+    eventId: addedAnimeEventId,
     clubId: 'club-anime',
     clubName: 'Anime Club',
     title: 'Anime Club Winter Watch Party',
@@ -1118,7 +1132,7 @@ test('Requirement 27: Virtual events hide In-Person RSVP while Hybrid and In-Per
   assert.match(html, /Anime Club Winter Watch Party/);
   assert.match(html, /RSVP Online/);
   assert.doesNotMatch(html, /RSVP In-Person/);
-  ecosystemStore.deleteEvent(addedAnimeEvent.eventId);
+  ecosystemStore.deleteEvent(addedAnimeEventId);
 
   assert.equal(
     SHARED_STUDENT_LIFE_TEMPLATES.some(
@@ -1154,7 +1168,7 @@ test('Requirement 27: Virtual events hide In-Person RSVP while Hybrid and In-Per
   assert.match(overviewHtml, /Anime Ideas/);
   assert.match(overviewHtml, /Do you have any ideas for the upcoming event\?/);
 
-  ecosystemStore.removeClubMember(addedAnimeRecord.memberId);
+  ecosystemStore.removeClubMember(addedAnimeMemberId);
 
   // Strict Member Isolation: Demo Student Member is enrolled ONLY in AI Club (not Anime Club)
   const demoMember = DEMO_ROLES[0].persona;
@@ -1296,7 +1310,7 @@ test('Accessibility & Neurodivergent Display Controls: Skip link, landmarks, con
     A11Y_STORAGE_KEY,
     JSON.stringify({
       contrast: 'warm',
-      fontSize: 'large',
+      fontSize: 'maximum',
       brightness: 80,
       spacing: 'relaxed',
       reduceMotion: true,
@@ -1305,7 +1319,7 @@ test('Accessibility & Neurodivergent Display Controls: Skip link, landmarks, con
 
   const loaded = loadAccessibilityPrefs();
   assert.equal(loaded.contrast, 'warm');
-  assert.equal(loaded.fontSize, 'large');
+  assert.equal(loaded.fontSize, 'maximum');
   assert.equal(loaded.brightness, 80);
   assert.equal(loaded.spacing, 'relaxed');
   assert.equal(loaded.reduceMotion, true);
@@ -1379,16 +1393,16 @@ test('VoiceOver Screen Reader Labels, Native Calendar Day Buttons, Wrapped Pilot
 
   // 3. Club Directory cards expose unique VoiceOver aria-labels per club
   const clubsHtml = renderToString(React.createElement(StudentDiscoveryApp, { initialTab: 'clubs' }));
-  assert.match(clubsHtml, /aria-label="View Animal Advocacy Club"/, 'View button must announce specific club name');
-  assert.match(clubsHtml, /aria-label="Join Animal Advocacy Club"/, 'Join button must announce specific club name');
-  assert.match(clubsHtml, /aria-label="View Artificial Intelligence Club"/);
-  assert.match(clubsHtml, /aria-label="Join Artificial Intelligence Club"/);
+  assert.match(clubsHtml, /aria-label="View club — Animal Advocacy Club"/, 'View button must announce specific club name');
+  assert.match(clubsHtml, /aria-label="Join Club — Animal Advocacy Club"/, 'Join button must announce specific club name');
+  assert.match(clubsHtml, /aria-label="View club — Artificial Intelligence Club"/);
+  assert.match(clubsHtml, /aria-label="Join Club — Artificial Intelligence Club"/);
 
-  // 4. OpenLab & Student Resources cards expose unique "Open [Resource Name]" aria-labels
+  // 4. OpenLab & Student Resources cards expose unique aria-labels that match visible actions
   const resourcesHtml = renderToString(React.createElement(StudentDiscoveryApp, { initialTab: 'resources' }));
-  assert.match(resourcesHtml, /aria-label="Open The Kiosk Student News"/);
-  assert.match(resourcesHtml, /aria-label="Open Open Road Magazine"/);
-  assert.match(resourcesHtml, /aria-label="Open Official CUNY SPS Clubs Directory"/);
+  assert.match(resourcesHtml, /aria-label="Read The Kiosk Student News"/);
+  assert.match(resourcesHtml, /aria-label="Read Open Road Magazine"/);
+  assert.match(resourcesHtml, /aria-label="View Official Directory — CUNY SPS Clubs"/);
 
   // 5. DedicatedCalendarView exposes aria-labels on <select> filters and native <button> elements on day cells
   const sampleEvent: DiscoveryEvent = {
@@ -1423,4 +1437,28 @@ test('VoiceOver Screen Reader Labels, Native Calendar Day Buttons, Wrapped Pilot
     /<button type="button"[^>]*aria-label="[^"]*December 20, 2026[^"]*1 event: VoiceOver Accessibility Workshop"/,
     'Calendar day cells must be native <button> elements announcing full date and scheduled events'
   );
+});
+
+test('Pilot banner provides an accessibility statement and a contact without signing in', () => {
+  const html = renderToString(React.createElement(PilotBanner));
+  assert.match(html, /aria-haspopup="dialog"[^>]*>Accessibility help</);
+  assert.match(html, /<dialog[^>]+aria-labelledby="([^"]+)"[^>]*><h2 id="\1"[^>]*>Accessibility statement/);
+  assert.match(html, /href="mailto:studentlife@sps\.cuny\.edu\?subject=/);
+});
+
+test('Demo captions have ordered, non-overlapping cues covering the walkthrough', async () => {
+  const { readFileSync } = await import('node:fs');
+  const source = readFileSync('public/demo-video.en.vtt', 'utf8').trim();
+  const [header, ...cues] = source.split(/\r?\n\r?\n/);
+  assert.equal(header, 'WEBVTT');
+  let lastEnd = '';
+  for (const cue of cues) {
+    const [timing, ...lines] = cue.split(/\r?\n/);
+    assert.match(timing, /^\d\d:\d\d:\d\d\.\d{3} --> \d\d:\d\d:\d\d\.\d{3}$/);
+    const [start, end] = timing.split(' --> ');
+    assert.ok(start >= lastEnd && end > start, timing);
+    assert.ok(lines.join('').trim().length > 0);
+    lastEnd = end;
+  }
+  assert.ok(lastEnd >= '00:04:44.000' && lastEnd <= '00:04:47.000');
 });

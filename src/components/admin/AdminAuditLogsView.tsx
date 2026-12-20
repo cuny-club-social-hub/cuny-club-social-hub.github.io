@@ -40,7 +40,7 @@ export function AdminAuditLogsView({ logs }: AdminAuditLogsViewProps) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
+          <input aria-label="Filter by event ID, actor, action"
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}

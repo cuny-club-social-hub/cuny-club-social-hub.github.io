@@ -854,14 +854,14 @@ export function ContentStudio({
                 <span className="text-[11px] text-slate-500">Human review required</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <input
+                <input aria-label="Target audience"
                   type="text"
                   value={aiAudience}
                   onChange={(e) => setAiAudience(e.target.value)}
                   placeholder="Target audience"
                   className="px-3 py-1.5 text-xs bg-white border border-slate-300 rounded"
                 />
-                <select
+                <select aria-label="Writing tone"
                   value={aiTone}
                   onChange={(e) => setAiTone(e.target.value)}
                   className="px-3 py-1.5 text-xs bg-white border border-slate-300 rounded"
@@ -1013,7 +1013,7 @@ export function ContentStudio({
               <span className="text-xs font-medium text-slate-700">Approved Media & Alt-Text</span>
               {canDraft && (
                 <div className="flex items-center gap-2">
-                  <input
+                  <input aria-label="Upload post image"
                     ref={fileInputRef}
                     type="file"
                     accept="image/*"
@@ -1047,10 +1047,10 @@ export function ContentStudio({
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    <label htmlFor="ContentStudio-flyerTemplate" className="block text-[11px] font-medium text-slate-600 mb-1">
                       Flyer Template Layout
                     </label>
-                    <select
+                    <select id="ContentStudio-flyerTemplate"
                       value={flyerTemplate}
                       onChange={(e) => setFlyerTemplate(e.target.value as FlyerTemplate)}
                       className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded"
@@ -1062,10 +1062,10 @@ export function ContentStudio({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    <label htmlFor="ContentStudio-cardSubtitle" className="block text-[11px] font-medium text-slate-600 mb-1">
                       Subtitle / Logistics Line
                     </label>
-                    <input
+                    <input id="ContentStudio-cardSubtitle"
                       type="text"
                       value={cardSubtitle}
                       onChange={(e) => setCardSubtitle(e.target.value)}
@@ -1073,10 +1073,10 @@ export function ContentStudio({
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    <label htmlFor="ContentStudio-cardAccent" className="block text-[11px] font-medium text-slate-600 mb-1">
                       Institutional Palette
                     </label>
-                    <select
+                    <select id="ContentStudio-cardAccent"
                       value={cardAccent}
                       onChange={(e) => setCardAccent(e.target.value)}
                       className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded"
@@ -1122,7 +1122,7 @@ export function ContentStudio({
                   </div>
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <label className="block text-[11px] font-medium text-slate-600">
+                      <label htmlFor="studio-alt" className="block text-[11px] font-medium text-slate-600">
                         WCAG Accessible Alt-Text
                       </label>
                       {canDraft && (
@@ -1139,7 +1139,7 @@ export function ContentStudio({
                         </button>
                       )}
                     </div>
-                    <input
+                    <input id="studio-alt"
                       type="text"
                       value={altText}
                       onChange={(e) => setAltText(e.target.value)}
@@ -1154,9 +1154,9 @@ export function ContentStudio({
 
           {/* Target Accounts & Scheduling */}
           <div className="space-y-3 pt-2 border-t border-slate-100">
-            <label className="block text-xs font-medium text-slate-700">
+            <p className="block text-xs font-medium text-slate-700">
               Select Target Official Social Accounts
-            </label>
+            </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {accounts.map((acc) => {
                 const checked = selectedAccountIds.includes(acc.accountId);
@@ -1224,7 +1224,7 @@ export function ContentStudio({
                 )}
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                <input
+                <input aria-label="Optional handoff note or inline preview"
                   type="text"
                   value={reviewCommentText}
                   onChange={(e) => setReviewCommentText(e.target.value)}
@@ -1398,7 +1398,7 @@ export function ContentStudio({
                   Invite Partner Club to Cross-Post &ldquo;{title || postId}&rdquo;
                 </div>
                 <div className="flex flex-col sm:flex-row gap-2">
-                  <select
+                  <select aria-label="Club to reshare with"
                     value={reshareTargetClubId}
                     onChange={(e) => setReshareTargetClubId(e.target.value)}
                     className="flex-1 px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded"
@@ -1418,7 +1418,7 @@ export function ContentStudio({
                     Request Reshare
                   </button>
                 </div>
-                <input
+                <input aria-label="Optional co-sponsorship note"
                   type="text"
                   value={reshareNote}
                   onChange={(e) => setReshareNote(e.target.value)}

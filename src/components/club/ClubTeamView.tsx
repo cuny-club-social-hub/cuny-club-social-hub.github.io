@@ -177,8 +177,8 @@ export function ClubTeamView({
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Full Name</label>
-              <input
+              <label htmlFor="ClubTeamView-recipientName" className="block text-xs font-medium text-slate-700 mb-1">Full Name</label>
+              <input id="ClubTeamView-recipientName"
                 type="text"
                 required
                 value={recipientName}
@@ -188,10 +188,10 @@ export function ClubTeamView({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubTeamView-recipientEmail" className="block text-xs font-medium text-slate-700 mb-1">
                 Institutional Email
               </label>
-              <input
+              <input id="ClubTeamView-recipientEmail"
                 type="email"
                 required
                 value={recipientEmail}
@@ -201,10 +201,10 @@ export function ClubTeamView({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubTeamView-role" className="block text-xs font-medium text-slate-700 mb-1">
                 Assigned Club Role (BR-006)
               </label>
-              <select
+              <select id="ClubTeamView-role"
                 value={role}
                 onChange={(e) => setRole(e.target.value as ClubMembership['role'])}
                 className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0033A1]"
@@ -259,7 +259,7 @@ export function ClubTeamView({
                 </td>
                 <td className="py-3 px-4 text-xs">
                   {canManageTeam ? (
-                    <select
+                    <select aria-label="Officer title"
                       value={m.officerTitle ?? 'General Member'}
                       onChange={(e) =>
                         void handleOfficerTitleChange(m.userId, e.target.value)
@@ -280,7 +280,7 @@ export function ClubTeamView({
                 </td>
                 <td className="py-3 px-4 text-xs">
                   {canManageTeam ? (
-                    <select
+                    <select aria-label="Member role"
                       value={m.role}
                       onChange={(e) =>
                         void handleRoleChange(m.userId, e.target.value as ClubMembership['role'])

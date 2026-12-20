@@ -459,11 +459,11 @@ export function EventCheckInDrawer({
           </div>
 
           <div>
-            <label className="block text-[11px] font-medium text-slate-700 mb-1">
+            <label htmlFor="EventCheckInDrawer-pulseTakeaway" className="block text-[11px] font-medium text-slate-700 mb-1">
               3. Key takeaway or suggestion
             </label>
             <div className="flex items-center gap-2">
-              <input
+              <input id="EventCheckInDrawer-pulseTakeaway"
                 type="text"
                 value={pulseTakeaway}
                 onChange={(e) => setPulseTakeaway(e.target.value)}

@@ -474,10 +474,10 @@ export function ClubForums({ clubs, activeClubId, onRefreshParent }: ClubForumsP
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div className="md:col-span-2">
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubForums-newTitle" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Thread Title / Question
               </label>
-              <input
+              <input id="ClubForums-newTitle"
                 type="text"
                 required
                 value={newTitle}
@@ -488,10 +488,10 @@ export function ClubForums({ clubs, activeClubId, onRefreshParent }: ClubForumsP
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubForums-newCategory" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Topic Category
               </label>
-              <select
+              <select id="ClubForums-newCategory"
                 value={newCategory}
                 onChange={(e) => setNewCategory(e.target.value as ForumCategory)}
                 className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-[#0033A1]"
@@ -505,10 +505,10 @@ export function ClubForums({ clubs, activeClubId, onRefreshParent }: ClubForumsP
             </div>
 
             <div className="md:col-span-3 space-y-2">
-              <label className="block text-[11px] font-medium text-slate-700">
+              <label htmlFor="ClubForums-newBody" className="block text-[11px] font-medium text-slate-700">
                 Details &amp; Context (type @Name to notify a club member)
               </label>
-              <textarea
+              <textarea id="ClubForums-newBody"
                 rows={3}
                 required
                 value={newBody}

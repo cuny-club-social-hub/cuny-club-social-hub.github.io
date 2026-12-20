@@ -1,3 +1,4 @@
+import { containModalFocus } from '../lib/containModalFocus';
 import React, { useState, useEffect } from 'react';
 import {
   Shield,
@@ -230,8 +231,18 @@ export function AdminPortalView({
     setTimeout(() => setStatusToast(null), 3500);
   };
 
+  const getAdminActor = () => {
+    if (!adminUser || adminUser.roleLayer !== 'ADMIN') {
+      setRequestActionError('Admin access is required to review this request.');
+      return null;
+    }
+    return adminUser;
+  };
+
   // Budget Decision Handler
   const handleBudgetDecision = (id: string, status: 'Approved' | 'Rejected' | 'Under Review') => {
+    const actor = getAdminActor();
+    if (!actor) return;
     setRequestActionError(null);
     const rawNote = decisionNotesInput[id] ?? '';
     if (status === 'Rejected' && !rawNote.trim()) {
@@ -240,9 +251,9 @@ export function AdminPortalView({
     }
     const notes =
       rawNote.trim() ||
-      (status === 'Approved' ? `Approved in full by ${adminUser.name}.` : `Marked under review by ${adminUser.name}.`);
+      (status === 'Approved' ? `Approved in full by ${actor.name}.` : `Marked under review by ${actor.name}.`);
     const editedAmount = approvedAmountInput[id] ? Number(approvedAmountInput[id]) : undefined;
-    const res = ecosystemStore.reviewBudgetRequest(id, status, adminUser.name, notes, editedAmount);
+    const res = ecosystemStore.reviewBudgetRequest(id, status, actor.name, notes, editedAmount);
     if (!res.success) {
       setRequestActionError(res.error || 'Unable to save budget decision.');
       return;
@@ -256,9 +267,11 @@ export function AdminPortalView({
     status: 'Approved' | 'Changes Requested' | 'Declined',
     publishToCalendar = false
   ) => {
+    const actor = getAdminActor();
+    if (!actor) return;
     setRequestActionError(null);
-    const note = (decisionNotesInput[req.id] || '').trim() || (status === 'Approved' ? `Venue approved by ${adminUser.name}.` : '');
-    const res = ecosystemStore.reviewSpaceRequest(req.id, status, adminUser.name, note);
+    const note = (decisionNotesInput[req.id] || '').trim() || (status === 'Approved' ? `Venue approved by ${actor.name}.` : '');
+    const res = ecosystemStore.reviewSpaceRequest(req.id, status, actor.name, note);
     if (!res.success) {
       setRequestActionError(res.error || 'Unable to process space request.');
       return;
@@ -283,7 +296,9 @@ export function AdminPortalView({
 
   // Join Request Decision Handler
   const handleJoinDecision = (id: string, status: 'Approved' | 'Rejected', studentName: string) => {
-    ecosystemStore.reviewJoinRequest(id, status, `${adminUser.name} (Platform Admin)`);
+    const actor = getAdminActor();
+    if (!actor) return;
+    ecosystemStore.reviewJoinRequest(id, status, `${actor.name} (Platform Admin)`);
     showToast(`Join request for ${studentName} ${status.toLowerCase()}.`);
   };
 
@@ -862,7 +877,7 @@ export function AdminPortalView({
               onClick={() => {
                 ecosystemStore.logout();
                 window.location.hash = '';
-                onExitToStudentView();
+                onExitToStudentView?.();
               }}
               className="on-dark px-3.5 py-2 rounded-xl bg-red-600/90 hover:bg-red-500 text-white text-xs font-semibold border border-red-400/40 flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer"
               title="Sign out of Admin Portal"
@@ -874,6 +889,7 @@ export function AdminPortalView({
         </div>
 
         {/* Status Toast */}
+        <div className="sr-only" role="status" aria-atomic="true">{statusToast}</div>
         {statusToast && (
           <div className="bg-emerald-600 text-white text-xs font-semibold py-2 px-6 flex items-center justify-center gap-2 shadow-inner">
             <CheckCircle2 className="w-4 h-4" />
@@ -1105,7 +1121,7 @@ export function AdminPortalView({
 
                         {/* Admin Action Buttons */}
                         <div className="pt-2 border-t border-slate-200/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                          <input
+                          <input aria-label="Review notes (required if declining)"
                             type="text"
                             placeholder="Review notes (required if declining)..."
                             value={decisionNotesInput[bgt.id] || ''}
@@ -1194,7 +1210,7 @@ export function AdminPortalView({
                             </div>
                           )}
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
-                            <input
+                            <input aria-label="Reviewer note"
                               type="text"
                               placeholder="Reviewer note (required to request changes or decline)..."
                               value={decisionNotesInput[sr.id] || ''}
@@ -1418,7 +1434,7 @@ export function AdminPortalView({
                     </div>
                   </div>
 
-                  <textarea
+                  <textarea aria-label="Paste executive roster CSV"
                     rows={3}
                     value={execCsvPasteInput}
                     onChange={(e) => setExecCsvPasteInput(e.target.value)}
@@ -1479,7 +1495,7 @@ export function AdminPortalView({
             <div className="flex flex-col sm:flex-row gap-3">
               <div className="flex-1 relative">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
+                <input aria-label="Search executive by name, title, or club"
                   type="text"
                   value={searchExecQuery}
                   onChange={(e) => setSearchExecQuery(e.target.value)}
@@ -1808,7 +1824,7 @@ export function AdminPortalView({
                       <span>Add Single Student Member</span>
                     </h5>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      <input
+                      <input aria-label="Full Name"
                         type="text"
                         required
                         placeholder="Full Name *"
@@ -1816,7 +1832,7 @@ export function AdminPortalView({
                         onChange={(e) => setNewMemberName(e.target.value)}
                         className="p-2 rounded-lg border border-slate-300 bg-white text-xs"
                       />
-                      <input
+                      <input aria-label="CUNY Email"
                         type="email"
                         required
                         placeholder="CUNY Email * (@login.cuny.edu)"
@@ -1826,14 +1842,14 @@ export function AdminPortalView({
                       />
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      <input
+                      <input aria-label="Degree Program / Major (Optional)"
                         type="text"
                         placeholder="Degree Program / Major (Optional)"
                         value={newMemberMajor}
                         onChange={(e) => setNewMemberMajor(e.target.value)}
                         className="p-2 rounded-lg border border-slate-300 bg-white text-xs"
                       />
-                      <select
+                      <select aria-label="Member role"
                         value={newMemberRole}
                         onChange={(e) => setNewMemberRole(e.target.value as ClubMemberRecord['role'])}
                         className="p-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold min-w-0 max-w-full"
@@ -1881,7 +1897,7 @@ export function AdminPortalView({
                         </label>
                       </div>
                     </div>
-                    <textarea
+                    <textarea aria-label="Paste CSV rows or emails"
                       rows={3}
                       value={csvPasteInput}
                       onChange={(e) => setCsvPasteInput(e.target.value)}
@@ -1949,7 +1965,7 @@ export function AdminPortalView({
 
                 <div className="relative">
                   <Search className="w-4 h-4 text-slate-400 absolute left-2.5 top-2" />
-                  <input
+                  <input aria-label="Search by name, email, or club"
                     type="text"
                     placeholder="Search by name, email, or club..."
                     value={searchMemberQuery}
@@ -2060,8 +2076,8 @@ export function AdminPortalView({
                 </button>
 
                 <div className="flex items-center gap-2 min-w-0 max-w-full">
-                  <label className="text-xs font-bold text-slate-700 shrink-0">Select Club:</label>
-                  <select
+                  <label htmlFor="AdminPortalView-selectedManageClubId" className="text-xs font-bold text-slate-700 shrink-0">Select Club:</label>
+                  <select id="AdminPortalView-selectedManageClubId"
                     value={selectedManageClubId}
                     onChange={(e) => {
                       setSelectedManageClubId(e.target.value);
@@ -2127,11 +2143,11 @@ export function AdminPortalView({
                 <form onSubmit={handleAdminSocialsSubmit} className="space-y-4">
                   {/* WhatsApp */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                    <label htmlFor="AdminPortalView-adminWhatsappInput" className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                       <MessageCircle className="w-4 h-4 text-[#25D366]" />
                       <span>WhatsApp Group Invite URL</span>
                     </label>
-                    <input
+                    <input id="AdminPortalView-adminWhatsappInput"
                       type="text"
                       value={adminWhatsappInput}
                       onChange={(e) => setAdminWhatsappInput(e.target.value)}
@@ -2143,11 +2159,11 @@ export function AdminPortalView({
 
                   {/* Instagram */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                    <label htmlFor="AdminPortalView-adminInstagramInput" className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                       <Instagram className="w-4 h-4 text-pink-600" />
                       <span>Instagram Profile or Handle</span>
                     </label>
-                    <input
+                    <input id="AdminPortalView-adminInstagramInput"
                       type="text"
                       value={adminInstagramInput}
                       onChange={(e) => setAdminInstagramInput(e.target.value)}
@@ -2159,11 +2175,11 @@ export function AdminPortalView({
 
                   {/* Website */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                    <label htmlFor="AdminPortalView-adminWebsiteInput" className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                       <Globe className="w-4 h-4 text-blue-600" />
                       <span>Official Website or OpenLab Hub</span>
                     </label>
-                    <input
+                    <input id="AdminPortalView-adminWebsiteInput"
                       type="url"
                       value={adminWebsiteInput}
                       onChange={(e) => setAdminWebsiteInput(e.target.value)}
@@ -2258,8 +2274,8 @@ export function AdminPortalView({
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <div>
-                        <label className="block font-semibold text-slate-700 mb-1">Event Title *</label>
-                        <input
+                        <label htmlFor="AdminPortalView-adminEventTitle" className="block font-semibold text-slate-700 mb-1">Event Title *</label>
+                        <input id="AdminPortalView-adminEventTitle"
                           type="text"
                           required
                           value={adminEventTitle}
@@ -2269,8 +2285,8 @@ export function AdminPortalView({
                         />
                       </div>
                       <div>
-                        <label className="block font-semibold text-slate-700 mb-1">Date *</label>
-                        <input
+                        <label htmlFor="AdminPortalView-adminEventDate" className="block font-semibold text-slate-700 mb-1">Date *</label>
+                        <input id="AdminPortalView-adminEventDate"
                           type="date"
                           required
                           value={adminEventDate}
@@ -2282,8 +2298,8 @@ export function AdminPortalView({
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                       <div>
-                        <label className="block font-semibold text-slate-700 mb-1">Time (EST) *</label>
-                        <input
+                        <label htmlFor="AdminPortalView-adminEventTime" className="block font-semibold text-slate-700 mb-1">Time (EST) *</label>
+                        <input id="AdminPortalView-adminEventTime"
                           type="text"
                           required
                           value={adminEventTime}
@@ -2293,8 +2309,8 @@ export function AdminPortalView({
                         />
                       </div>
                       <div>
-                        <label className="block font-semibold text-slate-700 mb-1">Format *</label>
-                        <select
+                        <label htmlFor="AdminPortalView-adminEventFormat" className="block font-semibold text-slate-700 mb-1">Format *</label>
+                        <select id="AdminPortalView-adminEventFormat"
                           value={adminEventFormat}
                           onChange={(e) => {
                             const nextFmt = e.target.value;
@@ -2309,8 +2325,8 @@ export function AdminPortalView({
                         </select>
                       </div>
                       <div>
-                        <label className="block font-semibold text-slate-700 mb-1">Location</label>
-                        <input
+                        <label htmlFor="AdminPortalView-adminEventLocation" className="block font-semibold text-slate-700 mb-1">Location</label>
+                        <input id="AdminPortalView-adminEventLocation"
                           type="text"
                           value={adminEventLocation}
                           onChange={(e) => setAdminEventLocation(e.target.value)}
@@ -2321,8 +2337,8 @@ export function AdminPortalView({
                     </div>
 
                     <div>
-                      <label className="block font-semibold text-slate-700 mb-1">Link (Optional)</label>
-                      <input
+                      <label htmlFor="AdminPortalView-adminEventUrl" className="block font-semibold text-slate-700 mb-1">Link (Optional)</label>
+                      <input id="AdminPortalView-adminEventUrl"
                         type="url"
                         value={adminEventUrl}
                         onChange={(e) => setAdminEventUrl(e.target.value)}
@@ -2332,8 +2348,8 @@ export function AdminPortalView({
                     </div>
 
                     <div>
-                      <label className="block font-semibold text-slate-700 mb-1">Description (Optional)</label>
-                      <textarea
+                      <label htmlFor="AdminPortalView-adminEventDescription" className="block font-semibold text-slate-700 mb-1">Description (Optional)</label>
+                      <textarea id="AdminPortalView-adminEventDescription"
                         rows={2}
                         value={adminEventDescription}
                         onChange={(e) => setAdminEventDescription(e.target.value)}
@@ -2454,8 +2470,8 @@ export function AdminPortalView({
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Assigned Advisor (Internal Governance)</label>
-                  <input
+                  <label htmlFor="AdminPortalView-adminAdvisorInput" className="block font-bold text-slate-700 mb-1">Assigned Advisor (Internal Governance)</label>
+                  <input id="AdminPortalView-adminAdvisorInput"
                     type="text"
                     value={adminAdvisorInput}
                     onChange={(e) => setAdminAdvisorInput(e.target.value)}
@@ -2464,8 +2480,8 @@ export function AdminPortalView({
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Semester Budget Cap ($500 max USD)</label>
-                  <input
+                  <label htmlFor="AdminPortalView-adminBudgetCapInput" className="block font-bold text-slate-700 mb-1">Semester Budget Cap ($500 max USD)</label>
+                  <input id="AdminPortalView-adminBudgetCapInput"
                     type="number"
                     min={0}
                     max={500}
@@ -2499,7 +2515,7 @@ export function AdminPortalView({
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <select
+                <select aria-label="Filter reports by club"
                   value={reportClubFilter}
                   onChange={(e) => setReportClubFilter(e.target.value)}
                   className="px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold min-w-0 max-w-full"
@@ -2609,7 +2625,7 @@ export function AdminPortalView({
                 </p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                <input
+                <input aria-label="Announcement Title"
                   type="text"
                   required
                   placeholder="Announcement Title *"
@@ -2617,7 +2633,7 @@ export function AdminPortalView({
                   onChange={(e) => setAnnTitle(e.target.value)}
                   className="sm:col-span-2 p-2.5 rounded-xl border border-slate-300 bg-slate-50"
                 />
-                <select
+                <select aria-label="Announcement priority"
                   value={annPriority}
                   onChange={(e) => setAnnPriority(e.target.value as 'Normal' | 'Important' | 'Critical')}
                   className="p-2.5 rounded-xl border border-slate-300 bg-slate-50 font-semibold min-w-0 max-w-full"
@@ -2627,7 +2643,7 @@ export function AdminPortalView({
                   <option value="Critical">Critical Update</option>
                 </select>
               </div>
-              <textarea
+              <textarea aria-label="Write announcement details"
                 rows={2}
                 required
                 placeholder="Write announcement details, deadlines, or policy updates..."
@@ -2638,8 +2654,8 @@ export function AdminPortalView({
               <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
                 <div className="flex flex-wrap items-center gap-4">
                   <div className="flex items-center gap-2">
-                    <label className="font-semibold text-slate-700">Deadline (Optional):</label>
-                    <input
+                    <label htmlFor="AdminPortalView-annDeadline" className="font-semibold text-slate-700">Deadline (Optional):</label>
+                    <input id="AdminPortalView-annDeadline"
                       type="date"
                       value={annDeadline}
                       onChange={(e) => setAnnDeadline(e.target.value)}
@@ -2776,7 +2792,15 @@ export function AdminPortalView({
 
       {/* MODAL: Add New Executive Officer */}
       {showAddOfficerModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-150">
+        <div ref={containModalFocus} role="dialog" aria-modal="true" aria-labelledby="add-officer-title"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              setShowAddOfficerModal(false);
+              setAddOfficerError(null);
+            }
+          }}
+          className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-150">
           <div className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
             <div className="p-4 sm:p-5 bg-gradient-to-r from-slate-900 to-indigo-950 text-white flex items-center justify-between">
               <div className="flex items-center gap-2.5">
@@ -2784,11 +2808,11 @@ export function AdminPortalView({
                   <UserPlus className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-extrabold text-base text-white">Authorize Executive Officer</h3>
+                  <h3 id="add-officer-title" className="font-extrabold text-base text-white">Authorize Executive Officer</h3>
                   <p className="text-xs text-slate-300">Grant Level 2 or Level 3 executive clearance</p>
                 </div>
               </div>
-              <button
+              <button aria-label="Close dialog"
                 type="button"
                 onClick={() => {
                   setShowAddOfficerModal(false);
@@ -2800,7 +2824,7 @@ export function AdminPortalView({
               </button>
             </div>
 
-            <form onSubmit={handleAddOfficerSubmit} className="p-5 space-y-4 text-xs">
+            <form onSubmit={handleAddOfficerSubmit} className="overflow-y-auto p-5 space-y-4 text-xs">
               <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200 text-blue-900 space-y-1">
                 <span className="font-bold flex items-center gap-1.5 text-blue-950">
                   <KeyRound className="w-3.5 h-3.5 text-blue-600" />
@@ -2812,8 +2836,8 @@ export function AdminPortalView({
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Officer Full Name:</label>
-                <input
+                <label htmlFor="AdminPortalView-newOfficerName" className="block font-bold text-slate-700 mb-1">Officer Full Name:</label>
+                <input id="AdminPortalView-newOfficerName"
                   type="text"
                   required
                   value={newOfficerName}
@@ -2824,8 +2848,8 @@ export function AdminPortalView({
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">CUNY Institutional Email:</label>
-                <input
+                <label htmlFor="AdminPortalView-newOfficerEmail" className="block font-bold text-slate-700 mb-1">CUNY Institutional Email:</label>
+                <input id="AdminPortalView-newOfficerEmail"
                   type="email"
                   required
                   value={newOfficerEmail}
@@ -2840,8 +2864,8 @@ export function AdminPortalView({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Clearance Tier:</label>
-                  <select
+                  <label htmlFor="AdminPortalView-newOfficerLayer" className="block font-bold text-slate-700 mb-1">Clearance Tier:</label>
+                  <select id="AdminPortalView-newOfficerLayer"
                     value={newOfficerLayer}
                     onChange={(e) => setNewOfficerLayer(e.target.value as 'LEADER' | 'ADMIN')}
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-semibold"
@@ -2852,8 +2876,8 @@ export function AdminPortalView({
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Office / Title:</label>
-                  <input
+                  <label htmlFor="AdminPortalView-newOfficerTitle" className="block font-bold text-slate-700 mb-1">Office / Title:</label>
+                  <input id="AdminPortalView-newOfficerTitle"
                     type="text"
                     required
                     value={newOfficerTitle}
@@ -2866,8 +2890,8 @@ export function AdminPortalView({
 
               {newOfficerLayer === 'LEADER' && (
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Chartered Student Club:</label>
-                  <select
+                  <label htmlFor="AdminPortalView-newOfficerClubId" className="block font-bold text-slate-700 mb-1">Chartered Student Club:</label>
+                  <select id="AdminPortalView-newOfficerClubId"
                     value={newOfficerClubId}
                     onChange={(e) => setNewOfficerClubId(e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium"
@@ -2882,7 +2906,7 @@ export function AdminPortalView({
               )}
 
               {addOfficerError && (
-                <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 font-medium text-[11px] flex items-center gap-1.5">
+                <div role="alert" className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 font-medium text-[11px] flex items-center gap-1.5">
                   <X className="w-4 h-4 text-red-500 shrink-0" />
                   <span>{addOfficerError}</span>
                 </div>
@@ -2914,7 +2938,15 @@ export function AdminPortalView({
 
       {/* MODAL: Replace Officer (Graduation Handover) */}
       {replacingOfficer && (
-        <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-150">
+        <div ref={containModalFocus} role="dialog" aria-modal="true" aria-labelledby="handover-title"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              setReplacingOfficer(null);
+              setReplaceError(null);
+            }
+          }}
+          className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-150">
           <div className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
             <div className="p-4 sm:p-5 bg-gradient-to-r from-slate-900 to-indigo-950 text-white flex items-center justify-between">
               <div className="flex items-center gap-2.5">
@@ -2922,11 +2954,11 @@ export function AdminPortalView({
                   <GraduationCap className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-extrabold text-base text-white">Officer Graduation Handover</h3>
+                  <h3 id="handover-title" className="font-extrabold text-base text-white">Officer Graduation Handover</h3>
                   <p className="text-xs text-slate-300">Transfer chartered office to incoming elected successor</p>
                 </div>
               </div>
-              <button
+              <button aria-label="Close dialog"
                 type="button"
                 onClick={() => {
                   setReplacingOfficer(null);
@@ -2938,7 +2970,7 @@ export function AdminPortalView({
               </button>
             </div>
 
-            <form onSubmit={handleReplaceOfficerSubmit} className="p-5 space-y-4 text-xs">
+            <form onSubmit={handleReplaceOfficerSubmit} className="overflow-y-auto p-5 space-y-4 text-xs">
               {/* Outgoing Officer Summary */}
               <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 space-y-2">
                 <div className="flex items-center justify-between">
@@ -2974,8 +3006,8 @@ export function AdminPortalView({
                 </h4>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Incoming Student Name:</label>
-                  <input
+                  <label htmlFor="AdminPortalView-replacementName" className="block font-bold text-slate-700 mb-1">Incoming Student Name:</label>
+                  <input id="AdminPortalView-replacementName"
                     type="text"
                     required
                     value={replacementName}
@@ -2986,8 +3018,8 @@ export function AdminPortalView({
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Incoming CUNY Institutional Email:</label>
-                  <input
+                  <label htmlFor="AdminPortalView-replacementEmail" className="block font-bold text-slate-700 mb-1">Incoming CUNY Institutional Email:</label>
+                  <input id="AdminPortalView-replacementEmail"
                     type="email"
                     required
                     value={replacementEmail}
@@ -3004,8 +3036,8 @@ export function AdminPortalView({
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Assigned Title / Office:</label>
-                  <input
+                  <label htmlFor="AdminPortalView-replacementTitle" className="block font-bold text-slate-700 mb-1">Assigned Title / Office:</label>
+                  <input id="AdminPortalView-replacementTitle"
                     type="text"
                     required
                     value={replacementTitle}
@@ -3017,7 +3049,7 @@ export function AdminPortalView({
               </div>
 
               {replaceError && (
-                <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 font-medium text-[11px] flex items-center gap-1.5">
+                <div role="alert" className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 font-medium text-[11px] flex items-center gap-1.5">
                   <X className="w-4 h-4 text-red-500 shrink-0" />
                   <span>{replaceError}</span>
                 </div>
@@ -3049,7 +3081,15 @@ export function AdminPortalView({
 
       {/* MODAL: Charter New Student Organization */}
       {showAddClubModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-150">
+        <div ref={containModalFocus} role="dialog" aria-modal="true" aria-labelledby="add-club-title"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              setShowAddClubModal(false);
+              setAddClubError(null);
+            }
+          }}
+          className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-150">
           <div className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
             <div className="p-4 sm:p-5 bg-gradient-to-r from-slate-900 to-indigo-950 text-white flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2.5">
@@ -3057,11 +3097,11 @@ export function AdminPortalView({
                   <Building2 className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-extrabold text-base text-white">Charter New Student Club</h3>
+                  <h3 id="add-club-title" className="font-extrabold text-base text-white">Charter New Student Club</h3>
                   <p className="text-xs text-slate-300">Authorize and publish a recognized organization</p>
                 </div>
               </div>
-              <button
+              <button aria-label="Close dialog"
                 type="button"
                 onClick={() => {
                   setShowAddClubModal(false);
@@ -3086,8 +3126,8 @@ export function AdminPortalView({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2">
-                  <label className="block font-bold text-slate-700 mb-1">Club Full Name *</label>
-                  <input
+                  <label htmlFor="AdminPortalView-newClubName" className="block font-bold text-slate-700 mb-1">Club Full Name *</label>
+                  <input id="AdminPortalView-newClubName"
                     type="text"
                     required
                     value={newClubName}
@@ -3097,8 +3137,8 @@ export function AdminPortalView({
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Acronym / Code *</label>
-                  <input
+                  <label htmlFor="AdminPortalView-newClubShortCode" className="block font-bold text-slate-700 mb-1">Acronym / Code *</label>
+                  <input id="AdminPortalView-newClubShortCode"
                     type="text"
                     required
                     value={newClubShortCode}
@@ -3111,8 +3151,8 @@ export function AdminPortalView({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Official Category *</label>
-                  <select
+                  <label htmlFor="AdminPortalView-newClubCategory" className="block font-bold text-slate-700 mb-1">Official Category *</label>
+                  <select id="AdminPortalView-newClubCategory"
                     value={newClubCategory}
                     onChange={(e) => setNewClubCategory(e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium"
@@ -3128,8 +3168,8 @@ export function AdminPortalView({
                   </select>
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Official Contact Email *</label>
-                  <input
+                  <label htmlFor="AdminPortalView-newClubEmail" className="block font-bold text-slate-700 mb-1">Official Contact Email *</label>
+                  <input id="AdminPortalView-newClubEmail"
                     type="email"
                     required
                     value={newClubEmail}
@@ -3141,8 +3181,8 @@ export function AdminPortalView({
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Club Mission &amp; Overview *</label>
-                <textarea
+                <label htmlFor="AdminPortalView-newClubDescription" className="block font-bold text-slate-700 mb-1">Club Mission &amp; Overview *</label>
+                <textarea id="AdminPortalView-newClubDescription"
                   rows={2}
                   required
                   value={newClubDescription}
@@ -3153,8 +3193,8 @@ export function AdminPortalView({
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Who It Welcomes (Optional)</label>
-                <input
+                <label htmlFor="AdminPortalView-newClubWelcomes" className="block font-bold text-slate-700 mb-1">Who It Welcomes (Optional)</label>
+                <input id="AdminPortalView-newClubWelcomes"
                   type="text"
                   value={newClubWelcomes}
                   onChange={(e) => setNewClubWelcomes(e.target.value)}
@@ -3171,21 +3211,21 @@ export function AdminPortalView({
                 </span>
 
                 <div className="space-y-2">
-                  <input
+                  <input aria-label="WhatsApp invite link"
                     type="text"
                     value={newClubWhatsapp}
                     onChange={(e) => setNewClubWhatsapp(e.target.value)}
                     placeholder="WhatsApp invite link (https://chat.whatsapp.com/...)"
                     className="w-full p-2 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-white font-mono"
                   />
-                  <input
+                  <input aria-label="Instagram handle or URL"
                     type="text"
                     value={newClubInstagram}
                     onChange={(e) => setNewClubInstagram(e.target.value)}
                     placeholder="Instagram handle or URL (@club_name)"
                     className="w-full p-2 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-pink-500 focus:outline-none bg-white font-mono"
                   />
-                  <input
+                  <input aria-label="Official website or OpenLab hub"
                     type="url"
                     value={newClubWebsite}
                     onChange={(e) => setNewClubWebsite(e.target.value)}
@@ -3196,7 +3236,7 @@ export function AdminPortalView({
               </div>
 
               {addClubError && (
-                <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 font-medium text-[11px] flex items-center gap-1.5">
+                <div role="alert" className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 font-medium text-[11px] flex items-center gap-1.5">
                   <X className="w-4 h-4 text-red-500 shrink-0" />
                   <span>{addClubError}</span>
                 </div>

@@ -1,3 +1,4 @@
+import { containModalFocus } from '../lib/containModalFocus';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Users,
@@ -123,6 +124,7 @@ export function StudentJoinClubModal({
 
   return (
     <div
+      ref={containModalFocus}
       role="dialog"
       aria-modal="true"
       aria-labelledby="join-modal-title"
@@ -187,7 +189,7 @@ export function StudentJoinClubModal({
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               {errorNotice && (
-                <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-center gap-2">
+                <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 flex-shrink-0" />
                   <span>{errorNotice}</span>
                 </div>

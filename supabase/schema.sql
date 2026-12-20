@@ -61,9 +61,15 @@ CREATE TABLE IF NOT EXISTS public.club_memberships (
         'Faculty Advisor'
     )),
     joined_date DATE DEFAULT CURRENT_DATE,
-    status TEXT DEFAULT 'Active' CHECK (status IN ('Active', 'Alumni', 'Pending')),
+    status TEXT DEFAULT 'Active' CHECK (status IN ('Active', 'Alumni', 'Pending', 'Inactive')),
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+ALTER TABLE public.club_memberships
+    DROP CONSTRAINT IF EXISTS club_memberships_status_check;
+ALTER TABLE public.club_memberships
+    ADD CONSTRAINT club_memberships_status_check
+    CHECK (status IN ('Active', 'Alumni', 'Pending', 'Inactive'));
 
 -- 4. STUDENT JOIN CLUB REQUESTS (Layer 1 -> Layer 2/3)
 CREATE TABLE IF NOT EXISTS public.join_requests (
@@ -240,6 +246,18 @@ ALTER TABLE public.join_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.budget_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.collaboration_requests ENABLE ROW LEVEL SECURITY;
 
+-- Defense in depth: remove table privileges before assigning the minimum required by the policies below.
+REVOKE ALL ON TABLE
+    public.profiles,
+    public.club_memberships,
+    public.join_requests
+FROM PUBLIC, anon, authenticated;
+
+GRANT SELECT ON TABLE public.profiles TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.club_memberships TO authenticated;
+GRANT INSERT ON TABLE public.join_requests TO anon, authenticated;
+GRANT SELECT, UPDATE ON TABLE public.join_requests TO authenticated;
+
 -- Clubs catalog
 DROP POLICY IF EXISTS "Clubs are viewable by everyone" ON public.clubs;
 CREATE POLICY "Clubs are viewable by everyone" ON public.clubs
@@ -287,8 +305,31 @@ CREATE POLICY "Memberships can be deleted" ON public.club_memberships
 -- Join Requests
 DROP POLICY IF EXISTS "Anyone can insert a join request" ON public.join_requests;
 CREATE POLICY "Anyone can insert a join request" ON public.join_requests
-    FOR INSERT TO anon, authenticated
-    WITH CHECK (true);
+    FOR INSERT TO anon
+    WITH CHECK (
+        status = 'Pending'
+        AND reviewed_by IS NULL
+        AND reviewed_at IS NULL
+        AND club_id IS NOT NULL
+        AND length(trim(coalesce(student_email, ''))) > 3
+        AND length(trim(coalesce(student_name, ''))) > 0
+    );
+
+DROP POLICY IF EXISTS "Authenticated officers and admins can insert join requests" ON public.join_requests;
+CREATE POLICY "Authenticated officers and admins can insert join requests" ON public.join_requests
+    FOR INSERT TO authenticated
+    WITH CHECK (
+        public.is_current_user_club_officer_or_admin(club_id)
+        OR (
+            status = 'Pending'
+            AND reviewed_by IS NULL
+            AND reviewed_at IS NULL
+            AND club_id IS NOT NULL
+            AND lower(student_email) = lower(auth.jwt() ->> 'email')
+            AND length(trim(coalesce(student_email, ''))) > 3
+            AND length(trim(coalesce(student_name, ''))) > 0
+        )
+    );
 
 DROP POLICY IF EXISTS "Join requests viewable by all" ON public.join_requests;
 DROP POLICY IF EXISTS "Join requests viewable by applicants, assigned officers, and admins" ON public.join_requests;

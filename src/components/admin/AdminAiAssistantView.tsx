@@ -97,7 +97,7 @@ export function AdminAiAssistantView() {
             <div className="flex flex-col sm:flex-row gap-2.5">
               <div className="relative flex-1">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
+                <input aria-label="Enter a research topic"
                   type="text"
                   required
                   value={searchQuery}
@@ -178,10 +178,10 @@ export function AdminAiAssistantView() {
             </div>
           )}
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label htmlFor="AdminAiAssistantView-transcript" className="block text-xs font-medium text-slate-700 mb-1">
               Editable Transcript Output
             </label>
-            <textarea
+            <textarea id="AdminAiAssistantView-transcript"
               rows={6}
               value={transcript}
               onChange={(e) => setTranscript(e.target.value)}

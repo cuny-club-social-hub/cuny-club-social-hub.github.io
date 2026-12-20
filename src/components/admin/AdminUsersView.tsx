@@ -157,7 +157,7 @@ export function AdminUsersView({ clubs }: AdminUsersViewProps) {
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <select
+            <select aria-label="Club for access preview"
               value={testClubId}
               onChange={(e) => setTestClubId(e.target.value)}
               className="px-3 py-2 text-xs border border-slate-300 rounded-md bg-white"

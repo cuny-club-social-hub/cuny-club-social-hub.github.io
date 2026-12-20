@@ -570,10 +570,10 @@ export function PublicCampusDirectory({
           >
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
               <div>
-                <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                <label htmlFor="PublicCampusDirectory-requestingClub-clubId" className="block text-[11px] font-medium text-slate-700 mb-1">
                   Target Student Club
                 </label>
-                <select
+                <select id="PublicCampusDirectory-requestingClub-clubId"
                   value={requestingClub.clubId}
                   onChange={(e) => setRequestingClubId(e.target.value)}
                   className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-[#0033A1]"
@@ -589,10 +589,10 @@ export function PublicCampusDirectory({
               {!session && (
                 <>
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                    <label htmlFor="PublicCampusDirectory-applicantName" className="block text-[11px] font-medium text-slate-700 mb-1">
                       Student Full Name
                     </label>
-                    <input
+                    <input id="PublicCampusDirectory-applicantName"
                       type="text"
                       required
                       value={applicantName}
@@ -602,10 +602,10 @@ export function PublicCampusDirectory({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                    <label htmlFor="PublicCampusDirectory-applicantEmail" className="block text-[11px] font-medium text-slate-700 mb-1">
                       CUNY Institutional Email
                     </label>
-                    <input
+                    <input id="PublicCampusDirectory-applicantEmail"
                       type="email"
                       required
                       value={applicantEmail}
@@ -615,10 +615,10 @@ export function PublicCampusDirectory({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                    <label htmlFor="PublicCampusDirectory-applicantMajor" className="block text-[11px] font-medium text-slate-700 mb-1">
                       Academic Program / Major
                     </label>
-                    <input
+                    <input id="PublicCampusDirectory-applicantMajor"
                       type="text"
                       required
                       value={applicantMajor}
@@ -630,10 +630,10 @@ export function PublicCampusDirectory({
               )}
 
               <div>
-                <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                <label htmlFor="PublicCampusDirectory-interestInput" className="block text-[11px] font-medium text-slate-700 mb-1">
                   Preferred Involvement / Interest Area
                 </label>
-                <input
+                <input id="PublicCampusDirectory-interestInput"
                   type="text"
                   value={interestInput}
                   onChange={(e) => setInterestInput(e.target.value)}
@@ -643,10 +643,10 @@ export function PublicCampusDirectory({
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="PublicCampusDirectory-reasonInput" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Why would you like to join {requestingClub.name}?
               </label>
-              <textarea
+              <textarea id="PublicCampusDirectory-reasonInput"
                 rows={2}
                 required
                 value={reasonInput}

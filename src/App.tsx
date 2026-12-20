@@ -33,6 +33,13 @@ export default function App() {
     type: 'success' | 'warning';
   } | null>(null);
 
+  useEffect(() => {
+    const page = appMode === 'admin-portal' ? 'Admin portal'
+      : appMode === 'leader-portal' ? 'Club leader workspace'
+      : appMode === 'cuny-login' ? 'Sign in' : null;
+    if (page) document.title = `${page} — CUNY SPS Club Social Hub`;
+  }, [appMode]);
+
   // Auto-dismiss RBAC notice after 7 seconds
   useEffect(() => {
     if (rbacNotice) {
@@ -196,6 +203,7 @@ export default function App() {
     const isSuccess = rbacNotice.type === 'success';
     return (
       <div
+        role={isSuccess ? 'status' : 'alert'}
         className={`fixed top-0 left-0 right-0 z-50 px-4 py-2.5 text-xs font-semibold shadow-lg flex items-center justify-between transition-all duration-300 ${
           isSuccess
             ? 'bg-emerald-700 text-white border-b border-emerald-800'
@@ -225,7 +233,7 @@ export default function App() {
   if (appMode === 'cuny-login') {
     return (
       <>
-        <PilotBanner />
+        <PilotBanner showMobileControls />
         {renderRbacBanner()}
         <CunyLoginPortalView
           initialEmail={cunyLoginEmail}
@@ -268,7 +276,7 @@ export default function App() {
   if (appMode === 'admin-portal' && currentUser?.roleLayer === 'ADMIN') {
     return (
       <>
-        <PilotBanner />
+        <PilotBanner showMobileControls />
         {renderRbacBanner()}
         <AdminPortalView
           currentAdmin={currentUser}
@@ -317,7 +325,7 @@ export default function App() {
   if (appMode === 'leader-portal' && (currentUser?.roleLayer === 'LEADER' || currentUser?.roleLayer === 'ADMIN')) {
     return (
       <>
-        <PilotBanner />
+        <PilotBanner showMobileControls />
         {renderRbacBanner()}
         <ClubLeaderWorkspaceModal
           isOpen={true}

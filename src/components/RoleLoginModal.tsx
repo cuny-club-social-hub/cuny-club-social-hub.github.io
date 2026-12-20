@@ -1,3 +1,4 @@
+import { containModalFocus } from '../lib/containModalFocus';
 import React, { useState, useEffect } from 'react';
 import {
   Shield,
@@ -129,7 +130,7 @@ export function RoleLoginModal({
   const leaderPersonas = DEFAULT_PERSONAS.filter((p) => p.roleLayer === 'LEADER');
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-2.5 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200 font-sans">
+    <div role="dialog" aria-modal="true" aria-label="Institutional access and demo roles" ref={containModalFocus} className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-2.5 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200 font-sans">
       <div className="relative w-full max-w-2xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col my-auto max-h-[calc(100dvh-1.5rem)] sm:max-h-[90vh]">
         {/* Header */}
         <div className="p-3.5 sm:p-5 bg-gradient-to-r from-slate-950 via-[#0033A1] to-slate-900 text-white relative shrink-0">
@@ -349,11 +350,11 @@ export function RoleLoginModal({
                   className="space-y-3 pt-1"
                 >
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                    <label htmlFor="RoleLoginModal-cunyEmail" className="block text-xs font-bold text-slate-700 mb-1">
                       Enter CUNY Email Address:
                     </label>
                     <div className="relative">
-                      <input
+                      <input id="RoleLoginModal-cunyEmail"
                         type="email"
                         required
                         placeholder="e.g. firstname.lastname##@login.cuny.edu"
@@ -371,7 +372,7 @@ export function RoleLoginModal({
                   </div>
 
                   {errorNotice && (
-                    <div className="p-2.5 rounded-lg bg-red-50 text-red-700 border border-red-200 text-xs font-semibold">
+                    <div role="alert" className="p-2.5 rounded-lg bg-red-50 text-red-700 border border-red-200 text-xs font-semibold">
                       {errorNotice}
                     </div>
                   )}

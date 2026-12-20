@@ -179,10 +179,10 @@ export function ClubAnnouncements({
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
         <div className="md:col-span-2">
-          <label className="block text-[11px] font-medium text-slate-700 mb-1">
+          <label htmlFor="ClubAnnouncements-title" className="block text-[11px] font-medium text-slate-700 mb-1">
             Announcement Headline
           </label>
-          <input
+          <input id="ClubAnnouncements-title"
             type="text"
             required
             value={title}
@@ -193,10 +193,10 @@ export function ClubAnnouncements({
         </div>
 
         <div>
-          <label className="block text-[11px] font-medium text-slate-700 mb-1">
+          <label htmlFor="ClubAnnouncements-priority" className="block text-[11px] font-medium text-slate-700 mb-1">
             Priority Level
           </label>
-          <select
+          <select id="ClubAnnouncements-priority"
             value={priority}
             onChange={(e) => setPriority(e.target.value as AnnouncementPriority)}
             className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-[#0033A1]"
@@ -208,10 +208,10 @@ export function ClubAnnouncements({
         </div>
 
         <div>
-          <label className="block text-[11px] font-medium text-slate-700 mb-1">
+          <label htmlFor="ClubAnnouncements-expiresAt" className="block text-[11px] font-medium text-slate-700 mb-1">
             Deadline / Effective Date
           </label>
-          <input
+          <input id="ClubAnnouncements-expiresAt"
             type="date"
             value={expiresAt}
             onChange={(e) => setExpiresAt(e.target.value)}
@@ -220,10 +220,10 @@ export function ClubAnnouncements({
         </div>
 
         <div className="md:col-span-2">
-          <label className="block text-[11px] font-medium text-slate-700 mb-1">
+          <label htmlFor="ClubAnnouncements-audience" className="block text-[11px] font-medium text-slate-700 mb-1">
             Target Audience
           </label>
-          <input
+          <input id="ClubAnnouncements-audience"
             type="text"
             required
             value={audience}
@@ -246,10 +246,10 @@ export function ClubAnnouncements({
         </div>
 
         <div className="md:col-span-4">
-          <label className="block text-[11px] font-medium text-slate-700 mb-1">
+          <label htmlFor="ClubAnnouncements-message" className="block text-[11px] font-medium text-slate-700 mb-1">
             Update Details & Required Club Action
           </label>
-          <textarea
+          <textarea id="ClubAnnouncements-message"
             rows={2}
             required
             value={message}

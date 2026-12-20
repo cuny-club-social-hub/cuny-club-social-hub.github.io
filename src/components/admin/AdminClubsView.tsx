@@ -193,10 +193,10 @@ export function AdminClubsView({ clubs, onRefresh, onOpenClubWorkspace }: AdminC
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="AdminClubsView-name" className="block text-xs font-medium text-slate-700 mb-1">
                 Official Organization Name
               </label>
-              <input
+              <input id="AdminClubsView-name"
                 type="text"
                 required
                 value={name}
@@ -206,10 +206,10 @@ export function AdminClubsView({ clubs, onRefresh, onOpenClubWorkspace }: AdminC
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="AdminClubsView-shortCode" className="block text-xs font-medium text-slate-700 mb-1">
                 Workspace Short Code
               </label>
-              <input
+              <input id="AdminClubsView-shortCode"
                 type="text"
                 required
                 value={shortCode}
@@ -219,8 +219,8 @@ export function AdminClubsView({ clubs, onRefresh, onOpenClubWorkspace }: AdminC
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Category</label>
-              <select
+              <label htmlFor="AdminClubsView-category" className="block text-xs font-medium text-slate-700 mb-1">Category</label>
+              <select id="AdminClubsView-category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0033A1]"
@@ -233,10 +233,10 @@ export function AdminClubsView({ clubs, onRefresh, onOpenClubWorkspace }: AdminC
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="AdminClubsView-facultyAdvisor" className="block text-xs font-medium text-slate-700 mb-1">
                 Faculty / Staff Advisor
               </label>
-              <input
+              <input id="AdminClubsView-facultyAdvisor"
                 type="text"
                 required
                 value={facultyAdvisor}
@@ -247,10 +247,10 @@ export function AdminClubsView({ clubs, onRefresh, onOpenClubWorkspace }: AdminC
             </div>
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label htmlFor="AdminClubsView-description" className="block text-xs font-medium text-slate-700 mb-1">
               Club Mission & Scope
             </label>
-            <textarea
+            <textarea id="AdminClubsView-description"
               rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}

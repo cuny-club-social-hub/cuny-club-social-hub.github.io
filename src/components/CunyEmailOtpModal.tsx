@@ -1,3 +1,4 @@
+import { containModalFocus } from '../lib/containModalFocus';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Mail,
@@ -182,6 +183,7 @@ export function CunyEmailOtpModal({
 
   return (
     <div
+      ref={containModalFocus}
       role="dialog"
       aria-modal="true"
       aria-labelledby="cuny-otp-modal-title"
@@ -284,7 +286,7 @@ export function CunyEmailOtpModal({
                   </div>
 
                   {errorMessage && (
-                    <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-[11px] flex items-start gap-1.5">
+                    <div role="alert" className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-[11px] flex items-start gap-1.5">
                       <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0 mt-0.5" />
                       <span>{errorMessage}</span>
                     </div>
@@ -358,7 +360,7 @@ export function CunyEmailOtpModal({
                     </div>
 
                     {errorMessage && (
-                      <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-[11px] flex items-start gap-1.5">
+                      <div role="alert" className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-[11px] flex items-start gap-1.5">
                         <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0 mt-0.5" />
                         <span>{errorMessage}</span>
                       </div>

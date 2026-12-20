@@ -537,10 +537,10 @@ export function ClubWhatsAppPanel({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubWhatsAppPanel-groupName" className="block text-xs font-medium text-slate-700 mb-1">
                 WhatsApp Group Name
               </label>
-              <input
+              <input id="ClubWhatsAppPanel-groupName"
                 type="text"
                 required
                 value={groupName}
@@ -551,10 +551,10 @@ export function ClubWhatsAppPanel({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubWhatsAppPanel-inviteLink" className="block text-xs font-medium text-slate-700 mb-1">
                 WhatsApp Group Invite Link
               </label>
-              <input
+              <input id="ClubWhatsAppPanel-inviteLink"
                 type="url"
                 required
                 value={inviteLink}
@@ -565,10 +565,10 @@ export function ClubWhatsAppPanel({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubWhatsAppPanel-groupCategory" className="block text-xs font-medium text-slate-700 mb-1">
                 Group Purpose / Category
               </label>
-              <select
+              <select id="ClubWhatsAppPanel-groupCategory"
                 value={groupCategory}
                 onChange={(e) => setGroupCategory(e.target.value as WhatsAppGroupCategory)}
                 className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#0033A1]"
@@ -582,10 +582,10 @@ export function ClubWhatsAppPanel({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubWhatsAppPanel-memberCountEstimate" className="block text-xs font-medium text-slate-700 mb-1">
                 Estimated Group Members (Optional)
               </label>
-              <input
+              <input id="ClubWhatsAppPanel-memberCountEstimate"
                 type="number"
                 min={1}
                 max={2000}
@@ -597,10 +597,10 @@ export function ClubWhatsAppPanel({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubWhatsAppPanel-deliveryMode" className="block text-xs font-medium text-slate-700 mb-1">
                 Alert Delivery Mode
               </label>
-              <select
+              <select id="ClubWhatsAppPanel-deliveryMode"
                 value={deliveryMode}
                 onChange={(e) => setDeliveryMode(e.target.value as WhatsAppDeliveryMode)}
                 className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#0033A1]"
@@ -614,10 +614,10 @@ export function ClubWhatsAppPanel({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubWhatsAppPanel-groupDescription" className="block text-xs font-medium text-slate-700 mb-1">
                 Short Group Description
               </label>
-              <input
+              <input id="ClubWhatsAppPanel-groupDescription"
                 type="text"
                 value={groupDescription}
                 onChange={(e) => setGroupDescription(e.target.value)}
@@ -629,10 +629,10 @@ export function ClubWhatsAppPanel({
 
           {deliveryMode === 'Webhook Relay' && (
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubWhatsAppPanel-webhookUrl" className="block text-xs font-medium text-slate-700 mb-1">
                 Webhook Relay Endpoint URL (POST JSON payload on every sent alert)
               </label>
-              <input
+              <input id="ClubWhatsAppPanel-webhookUrl"
                 type="url"
                 value={webhookUrl}
                 onChange={(e) => setWebhookUrl(e.target.value)}
@@ -645,10 +645,10 @@ export function ClubWhatsAppPanel({
           {deliveryMode === 'WhatsApp Business Cloud API' && (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor="ClubWhatsAppPanel-whatsappPhoneNumberId" className="block text-xs font-medium text-slate-700 mb-1">
                   Meta Phone Number ID
                 </label>
-                <input
+                <input id="ClubWhatsAppPanel-whatsappPhoneNumberId"
                   type="text"
                   value={whatsappPhoneNumberId}
                   onChange={(e) => setWhatsappPhoneNumberId(e.target.value)}
@@ -657,10 +657,10 @@ export function ClubWhatsAppPanel({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor="ClubWhatsAppPanel-whatsappRecipientJid" className="block text-xs font-medium text-slate-700 mb-1">
                   Target Recipient / Broadcast ID
                 </label>
-                <input
+                <input id="ClubWhatsAppPanel-whatsappRecipientJid"
                   type="text"
                   value={whatsappRecipientJid}
                   onChange={(e) => setWhatsappRecipientJid(e.target.value)}
@@ -669,10 +669,10 @@ export function ClubWhatsAppPanel({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor="ClubWhatsAppPanel-apiToken" className="block text-xs font-medium text-slate-700 mb-1">
                   Cloud API Token (Stored Server-Side)
                 </label>
-                <input
+                <input id="ClubWhatsAppPanel-apiToken"
                   type="password"
                   value={apiToken}
                   onChange={(e) => setApiToken(e.target.value)}
@@ -920,10 +920,10 @@ export function ClubWhatsAppPanel({
             <form onSubmit={handleSendAlert} className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                  <label htmlFor="ClubWhatsAppPanel-selectedGroupId" className="block text-xs font-medium text-slate-700 mb-1">
                     Target WhatsApp Group
                   </label>
-                  <select
+                  <select id="ClubWhatsAppPanel-selectedGroupId"
                     value={selectedGroupId}
                     onChange={(e) => setSelectedGroupId(e.target.value)}
                     className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#0033A1]"
@@ -937,10 +937,10 @@ export function ClubWhatsAppPanel({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                  <label htmlFor="ClubWhatsAppPanel-alertCategory" className="block text-xs font-medium text-slate-700 mb-1">
                     Alert Category
                   </label>
-                  <select
+                  <select id="ClubWhatsAppPanel-alertCategory"
                     value={alertCategory}
                     onChange={(e) => setAlertCategory(e.target.value as WhatsAppAlertCategory)}
                     className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#0033A1]"
@@ -956,11 +956,11 @@ export function ClubWhatsAppPanel({
 
               {events.length > 0 && (
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1 flex items-center gap-1.5">
+                  <label htmlFor="ClubWhatsAppPanel-linkedEventId" className="block text-xs font-medium text-slate-700 mb-1 flex items-center gap-1.5">
                     <CalendarPlus className="w-3.5 h-3.5 text-slate-400" />
                     <span>Pre-fill from Upcoming Club Event (Optional)</span>
                   </label>
-                  <select
+                  <select id="ClubWhatsAppPanel-linkedEventId"
                     value={linkedEventId}
                     onChange={(e) => handlePrefillFromEvent(e.target.value)}
                     className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#0033A1]"
@@ -1012,7 +1012,7 @@ export function ClubWhatsAppPanel({
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-medium text-slate-700">Alert Title</label>
+                  <label htmlFor="alert-title" className="block text-xs font-medium text-slate-700">Alert Title</label>
                   <button
                     type="button"
                     disabled={draftingAi}
@@ -1023,7 +1023,7 @@ export function ClubWhatsAppPanel({
                     <span>{draftingAi ? 'Drafting...' : 'AI Draft / Polish'}</span>
                   </button>
                 </div>
-                <input
+                <input id="alert-title"
                   type="text"
                   required
                   value={alertTitle}
@@ -1035,12 +1035,12 @@ export function ClubWhatsAppPanel({
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-medium text-slate-700">Message Body</label>
+                  <label htmlFor="alert-message" className="block text-xs font-medium text-slate-700">Message Body</label>
                   <span className="text-[11px] font-mono-tabular text-slate-400">
                     {alertBody.length} chars
                   </span>
                 </div>
-                <textarea
+                <textarea id="alert-message"
                   rows={4}
                   required
                   value={alertBody}
@@ -1133,7 +1133,7 @@ export function ClubWhatsAppPanel({
             <div className="flex flex-col sm:flex-row gap-2">
               <div className="relative flex-1">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
+                <input aria-label="Search sent alerts"
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -1141,7 +1141,7 @@ export function ClubWhatsAppPanel({
                   className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#0033A1]"
                 />
               </div>
-              <select
+              <select aria-label="Filter alerts by category"
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
                 className="px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-md"

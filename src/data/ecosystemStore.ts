@@ -63,9 +63,17 @@ export interface ClubMemberRecord {
   name: string;
   email: string;
   major?: string;
-  role: 'President / Co-Chair' | 'Vice President' | 'Treasurer' | 'Secretary' | 'Social Media Lead' | 'Active Member' | 'Faculty Advisor';
+  role:
+    | 'President / Co-Chair'
+    | 'Vice President'
+    | 'Treasurer'
+    | 'Secretary'
+    | 'Social Media Lead'
+    | 'Active Member'
+    | 'Member'
+    | 'Faculty Advisor';
   joinedDate?: string;
-  status: 'Active' | 'Alumni' | 'Pending';
+  status: 'Active' | 'Alumni' | 'Pending' | 'Inactive';
 }
 
 export interface JoinClubRequest {
@@ -1431,7 +1439,12 @@ class EcosystemStore {
             associatedClubId: fallbackClub.clubId,
             associatedClubName: fallbackClub.name,
           });
-          this.addClubMember({ clubId: fallbackClub.clubId, name: derived, email: cleanEm, role: 'Club Leader' });
+          this.addClubMember({
+            clubId: fallbackClub.clubId,
+            name: derived,
+            email: cleanEm,
+            role: 'President / Co-Chair',
+          });
           added++;
         }
         continue;
@@ -1559,7 +1572,7 @@ class EcosystemStore {
           clubId: rowClub.clubId,
           name,
           email: cleanEmail,
-          role: resolvedTitle,
+          role: this.classifyCsvRosterRole(resolvedTitle).membershipRole,
         });
       }
 
@@ -1688,25 +1701,39 @@ class EcosystemStore {
 
   private classifyCsvRosterRole(rawRole: string): {
     roleLabel: string;
+    membershipRole: ClubMemberRecord['role'];
     clearance: 'MEMBER' | 'LEADER' | 'ADMIN';
   } {
     const trimmed = (rawRole || '').trim();
-    if (!trimmed) return { roleLabel: 'Member', clearance: 'MEMBER' };
+    if (!trimmed) return { roleLabel: 'Member', membershipRole: 'Member', clearance: 'MEMBER' };
     const low = trimmed.toLowerCase();
     if (low === 'member' || low === 'active member' || low === 'student' || low === 'student member') {
-      return { roleLabel: 'Member', clearance: 'MEMBER' };
+      return { roleLabel: trimmed, membershipRole: 'Member', clearance: 'MEMBER' };
     }
     if (low === 'admin' || low === 'administrator' || low === 'platform admin' || low === 'sa admin') {
-      return { roleLabel: trimmed, clearance: 'ADMIN' };
+      return { roleLabel: trimmed, membershipRole: 'Active Member', clearance: 'ADMIN' };
     }
+    const membershipRole: ClubMemberRecord['role'] = /\b(faculty|advisor)\b/i.test(low)
+      ? 'Faculty Advisor'
+      : /\b(vice\s*president|vp)\b/i.test(low)
+        ? 'Vice President'
+        : /\b(treasurer)\b/i.test(low)
+          ? 'Treasurer'
+          : /\b(secretary)\b/i.test(low)
+            ? 'Secretary'
+            : /\b(leader|president|chair|founder)\b/i.test(low)
+              ? 'President / Co-Chair'
+              : /\b(social|media|marketing|communications?|content)\b/i.test(low)
+                ? 'Social Media Lead'
+                : 'Active Member';
     if (
       /\b(leader|president|vice\s*president|vp|secretary|treasurer|officer|chair|co-chair|coordinator|lead|executive|director|board|captain|founder)\b/i.test(
         low
       )
     ) {
-      return { roleLabel: trimmed, clearance: 'LEADER' };
+      return { roleLabel: trimmed, membershipRole, clearance: 'LEADER' };
     }
-    return { roleLabel: trimmed, clearance: 'MEMBER' };
+    return { roleLabel: trimmed, membershipRole, clearance: 'MEMBER' };
   }
 
   public importClubMembersCsv(
@@ -1866,7 +1893,13 @@ class EcosystemStore {
       const rawStatus = statusColIdx >= 0 ? (cols[statusColIdx] || '').trim().toLowerCase() : '';
       const resolvedStatus: 'Active' | 'Inactive' = rawStatus === 'inactive' ? 'Inactive' : 'Active';
 
-      const res = this.addClubMember({ clubId: rowClub.clubId, name, email, major, role: roleInfo.roleLabel });
+      const res = this.addClubMember({
+        clubId: rowClub.clubId,
+        name,
+        email,
+        major,
+        role: roleInfo.membershipRole,
+      });
       const cleanEmail = email.trim().toLowerCase();
       let rowAccepted = false;
 
@@ -1886,7 +1919,7 @@ class EcosystemStore {
             m.clubId === rowClub.clubId && m.email.toLowerCase() === cleanEmail
               ? {
                   ...m,
-                  role: rawRole.trim() ? roleInfo.roleLabel : m.role,
+                  role: rawRole.trim() ? roleInfo.membershipRole : m.role,
                   major: major.trim() || m.major,
                   status: rawStatus ? resolvedStatus : m.status,
                 }
