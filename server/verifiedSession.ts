@@ -1,89 +1,9 @@
 import { sessionMemberships } from './rbac.ts';
-import { createClient } from '@supabase/supabase-js';
-import type { User, SessionContext, ClubMembership } from '../src/types.ts';
+import { authenticate as resolveSession } from '../supabase/functions/portal-session/verify.ts';
+export { projectVerifier } from '../supabase/functions/portal-session/verify.ts';
 
-type Identity = { id: string; email?: string; email_confirmed_at?: string; is_anonymous?: boolean };
-type Profile = { email: string; name: string; role_layer: string; is_platform_admin?: boolean;
-  associated_club_id?: string; associated_club_ids?: string[]; title?: string; department_or_major?: string };
-type Row = { id: string; email: string; name: string; club_id: string; role: string; status: string; joined_date?: string };
-type Directory = { profiles: Profile[]; roster: Row[]; clubs: {id:string; name:string; short_code?:string; status:string}[] };
-type Provider = {
-  verify: (token: string) => Promise<Identity | null>;
-  directory: (token: string, email: string) => Promise<Directory>;
-};
-
-export function projectVerifier(env: NodeJS.ProcessEnv): Provider | null {
-  const url = env.VITE_SUPABASE_URL?.trim();
-  const key = env.VITE_SUPABASE_ANON_KEY?.trim();
-  if (!url || !/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(url) || !key) return null;
-  const auth = { persistSession:false, autoRefreshToken:false, detectSessionInUrl:false };
-  const verifier = createClient(url, key, { auth });
-  return {
-    async verify(token) {
-      const { data, error } = await verifier.auth.getUser(token);
-      if (error && (!error.status || error.status >= 500)) throw new Error('Auth unavailable');
-      return error ? null : data.user;
-    },
-    async directory(token,email) {
-      // Each request uses the caller's JWT and therefore the caller's RLS policies.
-      const db = createClient(url,key,{ auth, global:{headers:{Authorization:'Bearer '+token}} });
-      const pattern = email.replace(/[\\_%]/g, c => '\\' + c);
-      const [profiles, roster, clubs] = await Promise.all([
-        db.from('profiles').select('email,name,role_layer,is_platform_admin,associated_club_id,associated_club_ids,title,department_or_major').ilike('email',pattern).limit(2).throwOnError(),
-        db.from('club_memberships').select('id,email,name,club_id,role,status,joined_date').ilike('email',pattern).throwOnError(),
-        db.from('clubs').select('id,name,short_code,status').eq('status','Active').throwOnError(),
-      ]);
-      return {profiles:profiles.data,roster:roster.data,clubs:clubs.data};
-    },
-  };
-}
-
-const officerTitles = new Set(['President / Co-Chair','Vice President','Treasurer','Secretary','Social Media Lead','Faculty Advisor']);
-
-export async function authenticate(header: string | undefined, provider: Provider | null) {
-  const token = /^Bearer ([^\s,]+)$/i.exec(header ?? '')?.[1];
-  if (!token) return { status: 401 } as const;
-  if (!provider) return { status: 503 } as const;
-  try {
-    const identity = await provider.verify(token);
-    if (!identity?.id || identity.is_anonymous || !identity.email_confirmed_at) return { status: 401 } as const;
-    const email = identity.email?.trim().toLowerCase();
-    if (!email || !/^[^@\s*]+@(?:[a-z0-9-]+\.)*cuny\.edu$/.test(email)) return { status: 403 } as const;
-    const {profiles,roster,clubs} = await provider.directory(token,email);
-    const profile = profiles[0];
-    if (profiles.length > 1 || (profile && (profile.email.toLowerCase() !== email || profile.role_layer === 'GUEST')))
-      return {status:403} as const;
-    const admin = profile?.is_platform_admin === true || profile?.role_layer === 'ADMIN';
-    const assigned = new Set(profile?.role_layer === 'LEADER' ?
-      [profile.associated_club_id,...(profile.associated_club_ids ?? [])] : []);
-    const memberships: SessionContext['memberships'] = [];
-    const mine = roster.filter(r => r.email.toLowerCase() === email);
-    for (const club of clubs) {
-      if (club.status !== 'Active') continue;
-      const rows = mine.filter(r => r.club_id === club.id);
-      const active = rows.filter(r => r.status === 'Active');
-      if (active.length !== 1) continue;
-      const row = active[0];
-      const title = row.role;
-      const officer = assigned.has(club.id) || officerTitles.has(title);
-      const role: ClubMembership['role'] = title === 'President / Co-Chair' ? 'CLUB_LEAD'
-        : title === 'Social Media Lead' ? 'EDITOR' : 'VIEWER';
-      memberships.push({
-        membershipId:row.id, userId:identity.id, clubId:club.id, role,
-        officerTitle:title, officer, status:'Active', authorizedBy:'Supabase', authorizedAt:row.joined_date ?? '',
-        clubName:club.name, clubShortCode:club.short_code || club.id, clubStatus:'Active',
-      });
-    }
-    if (!admin && !memberships.length) return {status:403} as const;
-    const user: User = {
-      userId:identity.id, identitySubject:identity.id, email, name:profile?.name || mine[0]?.name || email,
-      title:profile?.title || memberships.find(m=>m.officer)?.officerTitle || (admin?'Platform administrator':'Club member'),
-      departmentOrMajor:profile?.department_or_major || '', systemRole:admin?'SL_SUPER_ADMIN':'STANDARD_USER',
-      status:'Active',lastLoginAt:new Date().toISOString(),
-    };
-    sessionMemberships.set(user,memberships);
-    return {status:200,user,memberships} as const;
-  } catch {
-    return {status:503} as const;
-  }
+export async function authenticate(...args: Parameters<typeof resolveSession>) {
+  const result = await resolveSession(...args);
+  if (result.status === 200) sessionMemberships.set(result.user, result.memberships);
+  return result;
 }

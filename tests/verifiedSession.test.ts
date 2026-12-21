@@ -113,3 +113,35 @@ test('verified client queries use the caller token and never sample data', async
     assert.equal(canAccessClub(result.user,'b'),false);
   } finally { globalThis.fetch=original; }
 });
+
+import { sessionHandler } from '../supabase/functions/portal-session/handler.ts';
+
+const origin = 'https://cuny-club-social-hub.github.io';
+function edgeRequest(method='GET',authorization='Bearer valid',source=origin) {
+  return new Request('https://example.invalid/portal-session',{method,headers:{origin:source,authorization}});
+}
+
+test('Edge session allows the pilot preflight and denies other origins and writes',async()=>{
+  const handle = sessionHandler(null);
+  const preflight = await handle(edgeRequest('OPTIONS',''));
+  assert.equal(preflight.status,204);
+  assert.equal(preflight.headers.get('Access-Control-Allow-Origin'),origin);
+  assert.equal((await handle(edgeRequest('GET','Bearer valid','https://other.invalid'))).status,403);
+  assert.equal((await handle(edgeRequest('POST'))).status,405);
+});
+test('Edge session rejects invalid credentials and missing memberships',async()=>{
+  assert.equal((await sessionHandler(provider())(edgeRequest('GET',''))).status,401);
+  assert.equal((await sessionHandler(provider())(edgeRequest('GET','Bearer expired'))).status,401);
+  assert.equal((await sessionHandler(provider([]))(edgeRequest())).status,403);
+  assert.equal((await sessionHandler(null)(edgeRequest())).status,503);
+});
+test('Edge response preserves membership scope without caching tokens',async()=>{
+  const res = await sessionHandler(provider([row('a','Social Media Lead'),row('b')]))(edgeRequest());
+  assert.equal(res.status,200);
+  assert.match(res.headers.get('cache-control')!,/no-store/);
+  const data = await res.json();
+  assert.equal(data.effectiveAdminRole,null);
+  assert.deepEqual(portalUser(data).associatedClubIds,['a']);
+  assert.deepEqual(portalUser(data).verifiedClubIds,['a','b']);
+  assert.equal(JSON.stringify(data).includes('Bearer valid'),false);
+});

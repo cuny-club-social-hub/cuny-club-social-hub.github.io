@@ -1,14 +1,26 @@
-import { getSupabaseClient } from './supabaseClient';
+import { getSupabaseClient, getActiveSupabaseCredentials, verifiedPortal } from './supabaseClient';
 import type { SessionContext } from '../types';
 import type { EcosystemUser } from '../data/ecosystemStore';
 
 export async function sessionFetch(path: string, options: RequestInit = {}) {
   const url = new URL(path, window.location.origin);
   if (url.origin !== window.location.origin || !url.pathname.startsWith('/api/')) throw new Error('Invalid API destination.');
+  const edge = verifiedPortal && import.meta.env?.VITE_EDGE_SESSION === 'true';
+  if (edge && (url.pathname !== '/api/auth/session' || (options.method ?? 'GET') !== 'GET')) {
+    throw new Error('This feature requires the full Express API.');
+  }
   const session = (await getSupabaseClient()?.auth.getSession())?.data.session;
   if (!session) throw new Error('Please sign in again.');
   const headers = new Headers(options.headers);
   headers.set('Authorization', 'Bearer ' + session.access_token);
+  if (edge) {
+    const {url: project, anonKey} = getActiveSupabaseCredentials();
+    if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(project)) throw new Error('Invalid Supabase project.');
+    headers.set('apikey', anonKey);
+    return fetch(project + '/functions/v1/portal-session', {
+      method:'GET', headers, signal:options.signal, credentials:'omit', redirect:'error', cache:'no-store',
+    });
+  }
   return fetch(url, { ...options, headers, redirect: 'error', cache: 'no-store' });
 }
 
