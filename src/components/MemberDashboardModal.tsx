@@ -78,13 +78,14 @@ export function MemberDashboardModal({
   }, [isOpen, isPageMode, onClose]);
 
   const myClubs = useMemo(() => {
+    if (currentUser.verifiedClubIds) return CLUBS_DATA.filter(c => currentUser.verifiedClubIds?.includes(c.clubId));
     const enrolled = ecosystemStore.getUserMemberClubs(currentUser.email);
     if (enrolled.length > 0) return enrolled;
     if (currentUser.userId === 'demo-student-generic') {
       return CLUBS_DATA.filter((c) => c.clubId === 'club-ai');
     }
     return [];
-  }, [currentUser.email, currentUser.userId, isOpen, version]);
+  }, [currentUser.email, currentUser.userId, currentUser.verifiedClubIds, isOpen, version]);
 
   const activeClub = myClubs.find((c) => c.clubId === selectedClubId) || myClubs[0] || null;
 

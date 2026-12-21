@@ -1,38 +1,71 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { authenticate, projectVerifier } from '../server/verifiedSession.ts';
-import type { User } from '../src/types.ts';
+import { portalUser } from '../src/lib/verifiedSession.ts';
+import { canLeaderAccessClub } from '../src/utils/rbac.ts';
+import { canAccessClub, hasClubCapability } from '../server/rbac.ts';
 
-const identity = { id: 'subject', email: 'example@cuny.edu', email_confirmed_at: '2026-01-01' };
-const account = { userId: 'member', email: identity.email, status: 'Active' } as User;
-const verify = async (token: string) => token === 'valid' ? identity : null;
-const links = JSON.stringify({ subject: 'member' });
-const run = (header?: string, users = [account], map = links) => authenticate(header, verify, () => users, map);
+const email = 'example@cuny.edu';
+const identity = {id:'subject',email,email_confirmed_at:'2026-01-01'};
+const club = (id:string) => ({id,name:id,status:'Active'});
+const row = (club_id:string,role='Member') => ({club_id,id:club_id,email,name:'Student',role,status:'Active'});
+const profile = {email,name:'Student',role_layer:'MEMBER'};
+const provider = (roster=[row('a')],profiles=[profile]) => ({
+  verify: async (token:string) => token==='valid'?identity:null,
+  directory: async () => ({roster,profiles,clubs:[club('a'),club('b'),club('c')]}),
+});
+const run = (db=provider()) => authenticate('Bearer valid',db);
 
-test('a browser ID cannot replace a verified token', async () => {
-  for (const value of [undefined, 'member', 'Bearer expired', 'Bearer valid, Bearer valid'])
-    assert.equal((await run(value)).status, 401);
+test('rejects missing, malformed and expired tokens', async () => {
+  for (const header of [undefined,'member','Bearer expired','Bearer valid, Bearer valid'])
+    assert.equal((await authenticate(header,provider())).status,401);
 });
-test('verified, provisioned account resolves to the server role', async () => {
-  const result = await run('Bearer valid');
-  assert.equal(result.user, account);
+test('verification requires confirmed CUNY address', async () => {
+  for (const change of [{email_confirmed_at:''},{is_anonymous:true},{email:'student@cuny.edu.example.org'}])
+    assert.ok([401,403].includes((await authenticate('Bearer valid',{...provider(),verify:async()=>({...identity,...change})})).status));
 });
-test('unmapped, revoked and mismatched identities are refused', async () => {
-  assert.equal((await run('Bearer valid', [account], '{}')).status, 403);
-  for (const users of [[account,account], [{...account, status:'Revoked' as const}], [{...account,email:'other@cuny.edu'}]])
-    assert.equal((await run('Bearer valid', users)).status, 403);
-});
-test('verification requires a confirmed CUNY email', async () => {
-  for (const change of [{email_confirmed_at:''},{is_anonymous:true},{email:'example@cuny.edu.example.org'}]) {
-    const user = {...identity,...change};
-    const result = await authenticate('Bearer valid',async()=>user,()=>[{...account,email:user.email}],links);
-    assert.ok([401,403].includes(result.status));
-  }
-});
-test('configuration errors and service outages fail closed', async () => {
+test('outages fail closed', async () => {
   assert.equal(projectVerifier({}),null);
-  assert.equal((await authenticate('Bearer valid',async()=>{throw Error()},()=>[account],links)).status,503);
-  assert.equal((await run('Bearer valid',[account],'{')).status,503);
+  assert.equal((await run({...provider(),directory:async()=>{throw Error()}})).status,503);
+});
+test('a new club member needs no seed account or profile', async () => {
+  const result=await run(provider([row('b')],[]));
+  assert.equal(result.status,200);
+  assert.equal(portalUser(result).roleLayer,'MEMBER');
+  assert.deepEqual(portalUser(result).verifiedClubIds,['b']);
+});
+test('mixed club roles stay separate and revocation takes effect on next request',async()=>{
+  const rows=[row('a','Social Media Lead'),row('b')];
+  const db=provider(rows);
+  const result=await run(db);
+  assert.equal(result.status,200);
+  const view=portalUser(result);
+  assert.equal(view.roleLayer,'LEADER');
+  assert.deepEqual(view.verifiedClubIds,['a','b']);
+  assert.equal(canLeaderAccessClub(view,'a'),true);
+  assert.equal(canLeaderAccessClub(view,'b'),false);
+  assert.equal(hasClubCapability(result.user,'a','PUBLISH_CONTENT'),true);
+  assert.equal(hasClubCapability(result.user,'b','PUBLISH_CONTENT'),false);
+  assert.equal(canAccessClub(result.user,'c'),false);
+  rows[0].status='Inactive';
+  const next=await run(db);
+  assert.equal(next.status,200);
+  assert.equal(portalUser(next).roleLayer,'MEMBER');
+  rows[1].status='Alumni';
+  assert.equal((await run(db)).status,403);
+});
+test('only a matching platform profile grants administrator access',async()=>{
+  const admin={...profile,role_layer:'ADMIN'};
+  const result=await run(provider([], [admin]));
+  assert.equal(result.status,200);
+  assert.equal(portalUser(result).roleLayer,'ADMIN');
+  assert.equal((await run(provider([], [{...admin,email:'other@cuny.edu'}]))).status,403);
+  assert.equal((await run(provider([], [admin,profile]))).status,403);
+});
+test('another address and inactive clubs cannot supply access',async()=>{
+  assert.equal((await run(provider([{...row('a'),email:'other@cuny.edu'}]))).status,403);
+  assert.equal((await run(provider([row('unknown')]))).status,403);
+  assert.equal((await run(provider([row('a'),row('a')]))).status,403);
 });
 
 import { createInitialDatabase, migrateMsaCoordinator } from '../server/store.ts';
@@ -45,10 +78,6 @@ test('MSA coordinator matches the active frontend roster and remains a scoped ed
   assert.equal(user.email, officer.email);
   assert.equal(user.systemRole, 'STANDARD_USER');
   assert.ok(db.memberships.some(m => m.userId === user.userId && m.clubId === 'club-msa' && m.role === 'EDITOR' && m.status === 'Active'));
-  const check = (email: string) => authenticate('Bearer fixture', async () => ({ ...identity, email }),
-    () => db.users, JSON.stringify({ subject: user.userId }));
-  assert.equal((await check(officer.email)).status, 200);
-  assert.equal((await check('unrelated@cuny.edu')).status, 403);
 });
 
 test('legacy email migration preserves customized records and avoids duplicate addresses', () => {
@@ -59,4 +88,28 @@ test('legacy email migration preserves customized records and avoids duplicate a
   assert.equal(migrateMsaCoordinator([legacy]), true);
   assert.deepEqual(legacy, user);
   assert.equal(migrateMsaCoordinator([legacy]), false);
+});
+
+test('verified client queries use the caller token and never sample data', async () => {
+  const original = globalThis.fetch;
+  const paths: string[] = [];
+  globalThis.fetch = async (input,options) => {
+    const request = new Request(input,options);
+    const path = new URL(request.url).pathname;
+    paths.push(path);
+    assert.equal(request.headers.get('authorization'),'Bearer valid');
+    if (path==='/auth/v1/user') return Response.json(identity);
+    if (path==='/rest/v1/clubs') return Response.json([club('a')]);
+    if (path==='/rest/v1/profiles') return Response.json([profile]);
+    if (path==='/rest/v1/club_memberships') return Response.json([row('a','President / Co-Chair')]);
+    throw Error('Unexpected query');
+  };
+  try {
+    const db=projectVerifier({VITE_SUPABASE_URL:'https://fixture.supabase.co',VITE_SUPABASE_ANON_KEY:'fixture'})!;
+    const result=await authenticate('Bearer valid',db);
+    assert.equal(result.status,200);
+    assert.equal(paths.length,4);
+    assert.equal(hasClubCapability(result.user,'a','ASSIGN_CLUB_ROLES'),true);
+    assert.equal(canAccessClub(result.user,'b'),false);
+  } finally { globalThis.fetch=original; }
 });

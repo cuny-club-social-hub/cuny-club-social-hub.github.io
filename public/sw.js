@@ -1,5 +1,5 @@
 // CUNY SPS Club Social Hub Service Worker (PWA Offline Support)
-const CACHE_NAME = 'cuny-club-social-hub-v69';
+const CACHE_NAME = 'cuny-club-social-hub-v70';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -43,6 +43,10 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   const url = new URL(event.request.url);
+
+  // Never cache authentication, API or cross-origin Supabase responses.
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/') ||
+      event.request.headers.has('Authorization') || event.request.cache === 'no-store') return;
 
   // Skip chrome-extension, external analytics, or streaming video byte-range requests
   if (!url.protocol.startsWith('http') || url.pathname.endsWith('.mp4')) return;

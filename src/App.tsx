@@ -23,6 +23,7 @@ import { verifiedPortal, getSupabaseClient } from './lib/supabaseClient';
 import { loadPortalUser } from './lib/verifiedSession';
 
 export default function App() {
+  const [restoring, setRestoring] = useState(verifiedPortal);
   const [currentUser, setCurrentUser] = useState<EcosystemUser | null>(() => {
     const raw = ecosystemStore.getCurrentUser();
     return raw ? enrichUserWithRbac(raw) : null;
@@ -88,19 +89,23 @@ export default function App() {
   useEffect(() => {
     if (verifiedPortal) {
       const client = getSupabaseClient();
-      if (!client) return;
+      if (!client) { setRestoring(false); return; }
       let version = 0;
       const { data } = client.auth.onAuthStateChange((_event, session) => {
         const id = ++version;
         if (!session) {
           ecosystemStore.setCurrentUser(null);
+          setRestoring(false);
           return;
         }
         // Fetch outside Supabase's auth callback lock.
         setTimeout(async () => {
           if (version !== id) return;
           const user = await loadPortalUser().catch(() => null);
-          if (version === id) ecosystemStore.setCurrentUser(user ? enrichUserWithRbac(user) : null);
+          if (version === id) {
+            ecosystemStore.setCurrentUser(user ? enrichUserWithRbac(user) : null);
+            setRestoring(false);
+          }
         }, 0);
       });
       return () => { version++; data.subscription.unsubscribe(); };
@@ -156,6 +161,7 @@ export default function App() {
    * Redirects unauthorized users to their designated fallback dashboard.
    */
   useEffect(() => {
+    if (restoring) return;
     const handleHash = () => {
       const hash = window.location.hash.toLowerCase();
       if (hash === '#cuny-login' || hash === '#login.cuny.edu' || hash === '#login') {
@@ -188,7 +194,7 @@ export default function App() {
     handleHash();
     window.addEventListener('hashchange', handleHash);
     return () => window.removeEventListener('hashchange', handleHash);
-  }, [currentUser]);
+  }, [currentUser, restoring]);
 
   const openSignIn = () => {
     if (verifiedPortal) handleRedirectToCunyLogin('');

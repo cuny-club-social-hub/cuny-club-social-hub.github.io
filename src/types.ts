@@ -150,6 +150,7 @@ export type ClubOfficerTitle =
   | 'Faculty Advisor';
 
 export interface ClubMembership {
+  officer?: boolean;
   membershipId: string;
   userId: string;
   clubId: string;

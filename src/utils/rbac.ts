@@ -164,7 +164,7 @@ export function resolveDesignatedDashboard(user: EcosystemUser | null): {
 
   return {
     targetRoute: roleDef.designatedDashboard,
-    hash: roleDef.designatedHash,
+    hash: user?.verifiedClubIds && role === 'MEMBER' ? 'member-hub' : roleDef.designatedHash,
     roleTitle: roleDef.title,
     clearanceLevel: roleDef.clearanceLevel,
     label,
@@ -245,6 +245,7 @@ export function canLeaderAccessClub(user: EcosystemUser | null, clubId: string):
   if (user.roleLayer === 'LEADER') {
     if (user.associatedClubId && user.associatedClubId === clubId) return true;
     if (user.associatedClubIds && user.associatedClubIds.includes(clubId)) return true;
+    if (user.verifiedClubIds) return false;
     // Check dynamic executive officer registry in ecosystemStore
     try {
       const activeOfficers = ecosystemStore.getActiveExecutiveOfficers();

@@ -20,7 +20,7 @@ import {
 } from './server/gemini.ts';
 import { buildIcsFeed } from './server/ics.ts';
 import {
-  PERMISSIONS_MATRIX,
+  sessionMemberships, PERMISSIONS_MATRIX,
   canAccessClub,
   canAdminManageClub,
   getUserEffectiveClubRole,
@@ -341,10 +341,10 @@ function isClubFacultyAdvisor(user: User, clubId: string): boolean {
   if (isAdminUser(user) && canAdminManageClub(user, clubId)) return true;
   const db = getDb();
   const club = db.clubs.find((c) => c.clubId === clubId);
-  if (club && club.facultyAdvisor.toLowerCase() === user.name.toLowerCase()) {
+  if (!sessionMemberships.has(user) && club && club.facultyAdvisor.toLowerCase() === user.name.toLowerCase()) {
     return true;
   }
-  const mem = db.memberships.find(
+  const mem = (sessionMemberships.get(user) ?? db.memberships).find(
     (m) => m.clubId === clubId && m.userId === user.userId && m.status === 'Active'
   );
   return Boolean(mem && (mem.officerTitle ?? '').toLowerCase() === 'faculty advisor');
@@ -810,8 +810,7 @@ async function startServer() {
       return;
     }
     res.set('Cache-Control', 'private, no-store');
-    const result = await authenticate(req.header('authorization'), verify,
-      () => getDb().users, process.env.HUB_AUTH_LINKS);
+    const result = await authenticate(req.header('authorization'), verify);
     if (result.status !== 200) {
       res.status(result.status).json({ error: result.status === 401 ? 'Sign in with a verified CUNY account.'
         : result.status === 403 ? 'Account not approved for this portal.' : 'Authentication service unavailable.' });
@@ -831,18 +830,7 @@ async function startServer() {
 
   app.get('/api/auth/session', (req: AuthedRequest, res) => {
     const user = req.currentUser!;
-    const db = getDb();
-    const memberships = db.memberships
-      .filter((m) => m.userId === user.userId && m.status === 'Active')
-      .map((m) => {
-        const club = db.clubs.find((c) => c.clubId === m.clubId);
-        return {
-          ...m,
-          clubName: club?.name ?? m.clubId,
-          clubShortCode: club?.shortCode ?? m.clubId,
-          clubStatus: club?.status ?? 'Active',
-        };
-      });
+    const memberships = sessionMemberships.get(user) ?? [];
     res.json({
       user,
       memberships,

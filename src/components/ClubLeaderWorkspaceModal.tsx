@@ -103,6 +103,7 @@ export function ClubLeaderWorkspaceModal({
     const clubs = new Set<string>();
     if (currentUser.associatedClubId) clubs.add(currentUser.associatedClubId);
     if (currentUser.associatedClubIds) currentUser.associatedClubIds.forEach((id) => clubs.add(id));
+    if (currentUser.verifiedClubIds) return Array.from(clubs);
     try {
       const activeOfficers = ecosystemStore.getActiveExecutiveOfficers();
       const normUser = (currentUser.email || '').trim().toLowerCase();
@@ -275,7 +276,8 @@ export function ClubLeaderWorkspaceModal({
 
   if (!isOpen) return null;
 
-  const currentClub = CLUBS_DATA.find((c) => c.clubId === effectiveClubId) || CLUBS_DATA[0];
+  const currentClub = CLUBS_DATA.find((c) => c.clubId === effectiveClubId);
+  if (!currentClub) return <div role="alert">This club is missing from the site directory. <button onClick={onClose}>Close</button></div>;
 
   const handleApproveJoin = async (id: string, studentName: string) => {
     const saved = await ecosystemStore.reviewJoinRequest(id, 'Approved', currentUser.name);

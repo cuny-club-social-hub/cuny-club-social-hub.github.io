@@ -1,6 +1,9 @@
 import type { ClubMembership, PermissionRow, RoleName, User } from '../src/types.ts';
 import { getDb } from './store.ts';
 
+// Session grants live only as long as the request's user object.
+export const sessionMemberships = new WeakMap<User, ClubMembership[]>();
+
 export type Capability =
   | 'VIEW_CLUB_DIRECTORY'
   | 'CREATE_CLUB_WORKSPACE'
@@ -52,7 +55,7 @@ export function getUserEffectiveClubRole(user: User, clubId: string, memberships
       return 'SL_ADMIN';
     }
   }
-  const membership: ClubMembership | undefined = (memberships ?? getDb().memberships).find(
+  const membership: ClubMembership | undefined = (sessionMemberships.get(user) ?? memberships ?? getDb().memberships).find(
     (m) => m.userId === user.userId && m.clubId === clubId && m.status === 'Active'
   );
   return membership ? membership.role : null;
