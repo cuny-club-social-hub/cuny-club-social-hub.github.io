@@ -64,7 +64,7 @@ const CATEGORY_ORDER: ClubResourceCategory[] = [
   'Financial Reimbursement Forms',
 ];
 
-const STORAGE_KEY = 'cuny_sps_hub_user_id';
+import { sessionFetch } from '../lib/verifiedSession';
 
 function isPdfExportableCategory(category: ClubResourceCategory): boolean {
   return (
@@ -283,10 +283,7 @@ export function ClubResourcesView({ clubs = [], activeClubId }: ClubResourcesVie
     setError('');
     setNotice('');
     try {
-      const userId = session?.user.userId ?? localStorage.getItem(STORAGE_KEY) ?? '';
-      const response = await fetch(`/api/resources/${resource.resourceId}/download`, {
-        headers: userId ? { 'x-cuny-user-id': userId } : {},
-      });
+      const response = await sessionFetch(`/api/resources/${resource.resourceId}/download`);
       if (!response.ok) {
         const errPayload = (await response.json().catch(() => ({}))) as { error?: string };
         throw new Error(errPayload.error || `Download failed (${response.status})`);
@@ -727,10 +724,10 @@ export function ClubResourcesView({ clubs = [], activeClubId }: ClubResourcesVie
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {clubs.length > 0 && (
               <div>
-                <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                <label htmlFor="ClubResourcesView-selectedClubId" className="block text-[11px] font-medium text-slate-700 mb-1">
                   Student Organization
                 </label>
-                <select
+                <select id="ClubResourcesView-selectedClubId"
                   value={selectedClubId}
                   onChange={(e) => setSelectedClubId(e.target.value)}
                   className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
@@ -745,10 +742,10 @@ export function ClubResourcesView({ clubs = [], activeClubId }: ClubResourcesVie
             )}
 
             <div className={clubs.length > 0 ? 'md:col-span-2' : 'md:col-span-3'}>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubResourcesView-propEventTitle" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Proposed Event Title
               </label>
-              <input
+              <input id="ClubResourcesView-propEventTitle"
                 type="text"
                 required
                 value={propEventTitle}
@@ -758,10 +755,10 @@ export function ClubResourcesView({ clubs = [], activeClubId }: ClubResourcesVie
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubResourcesView-propFormat" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Event Format
               </label>
-              <select
+              <select id="ClubResourcesView-propFormat"
                 value={propFormat}
                 onChange={(e) =>
                   setPropFormat(e.target.value as EventProposalPdfInput['eventFormat'])
@@ -775,10 +772,10 @@ export function ClubResourcesView({ clubs = [], activeClubId }: ClubResourcesVie
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubResourcesView-propDateTime" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Proposed Date & Time (ET)
               </label>
-              <input
+              <input id="ClubResourcesView-propDateTime"
                 type="text"
                 required
                 value={propDateTime}
@@ -788,10 +785,10 @@ export function ClubResourcesView({ clubs = [], activeClubId }: ClubResourcesVie
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubResourcesView-propAttendance" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Expected Attendance
               </label>
-              <input
+              <input id="ClubResourcesView-propAttendance"
                 type="text"
                 required
                 value={propAttendance}
@@ -801,10 +798,10 @@ export function ClubResourcesView({ clubs = [], activeClubId }: ClubResourcesVie
             </div>
 
             <div className="md:col-span-2">
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubResourcesView-propMission" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Alignment with Club Mission & Student Engagement Goals
               </label>
-              <textarea
+              <textarea id="ClubResourcesView-propMission"
                 rows={2}
                 required
                 value={propMission}
@@ -814,10 +811,10 @@ export function ClubResourcesView({ clubs = [], activeClubId }: ClubResourcesVie
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubResourcesView-propCaptioning" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Accessibility & Live Captioning Plan
               </label>
-              <textarea
+              <textarea id="ClubResourcesView-propCaptioning"
                 rows={2}
                 required
                 value={propCaptioning}
@@ -827,10 +824,10 @@ export function ClubResourcesView({ clubs = [], activeClubId }: ClubResourcesVie
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubResourcesView-propCost" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Estimated Total Cost ($)
               </label>
-              <input
+              <input id="ClubResourcesView-propCost"
                 type="text"
                 value={propCost}
                 onChange={(e) => setPropCost(e.target.value)}
@@ -839,10 +836,10 @@ export function ClubResourcesView({ clubs = [], activeClubId }: ClubResourcesVie
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubResourcesView-propFunding" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Funding Source
               </label>
-              <select
+              <select id="ClubResourcesView-propFunding"
                 value={propFunding}
                 onChange={(e) =>
                   setPropFunding(e.target.value as EventProposalPdfInput['fundingSource'])
@@ -857,10 +854,10 @@ export function ClubResourcesView({ clubs = [], activeClubId }: ClubResourcesVie
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubResourcesView-propBreakdown" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Itemized Budget Breakdown
               </label>
-              <input
+              <input id="ClubResourcesView-propBreakdown"
                 type="text"
                 value={propBreakdown}
                 onChange={(e) => setPropBreakdown(e.target.value)}
@@ -992,10 +989,10 @@ export function ClubResourcesView({ clubs = [], activeClubId }: ClubResourcesVie
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {clubs.length > 0 && (
               <div>
-                <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                <label htmlFor="ClubResourcesView-selectedClubId-2" className="block text-[11px] font-medium text-slate-700 mb-1">
                   Student Organization
                 </label>
-                <select
+                <select id="ClubResourcesView-selectedClubId-2"
                   value={selectedClubId}
                   onChange={(e) => setSelectedClubId(e.target.value)}
                   className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
@@ -1010,10 +1007,10 @@ export function ClubResourcesView({ clubs = [], activeClubId }: ClubResourcesVie
             )}
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubResourcesView-reimbPayeeName" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Payee Full Name
               </label>
-              <input
+              <input id="ClubResourcesView-reimbPayeeName"
                 type="text"
                 required
                 value={reimbPayeeName}
@@ -1023,10 +1020,10 @@ export function ClubResourcesView({ clubs = [], activeClubId }: ClubResourcesVie
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubResourcesView-reimbEmplidLast4" className="block text-[11px] font-medium text-slate-700 mb-1">
                 EMPLID (Last 4 Digits)
               </label>
-              <input
+              <input id="ClubResourcesView-reimbEmplidLast4"
                 type="text"
                 required
                 maxLength={4}
@@ -1037,10 +1034,10 @@ export function ClubResourcesView({ clubs = [], activeClubId }: ClubResourcesVie
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubResourcesView-reimbPayeeEmail" className="block text-[11px] font-medium text-slate-700 mb-1">
                 CUNY SPS Email
               </label>
-              <input
+              <input id="ClubResourcesView-reimbPayeeEmail"
                 type="email"
                 required
                 value={reimbPayeeEmail}
@@ -1050,10 +1047,10 @@ export function ClubResourcesView({ clubs = [], activeClubId }: ClubResourcesVie
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubResourcesView-reimbEventDate" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Related Event Date
               </label>
-              <input
+              <input id="ClubResourcesView-reimbEventDate"
                 type="date"
                 required
                 value={reimbEventDate}
@@ -1063,10 +1060,10 @@ export function ClubResourcesView({ clubs = [], activeClubId }: ClubResourcesVie
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubResourcesView-reimbProposalId" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Approved Proposal ID
               </label>
-              <input
+              <input id="ClubResourcesView-reimbProposalId"
                 type="text"
                 required
                 value={reimbProposalId}

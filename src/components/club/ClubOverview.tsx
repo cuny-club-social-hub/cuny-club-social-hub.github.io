@@ -570,10 +570,10 @@ export function ClubOverview({
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                    <label htmlFor="ClubOverview-fundingTitle" className="block text-[11px] font-medium text-slate-700 mb-1">
                       Event or Initiative Title
                     </label>
-                    <input
+                    <input id="ClubOverview-fundingTitle"
                       type="text"
                       required
                       value={fundingTitle}
@@ -583,10 +583,10 @@ export function ClubOverview({
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                    <label htmlFor="ClubOverview-fundingAmount" className="block text-[11px] font-medium text-slate-700 mb-1">
                       Additional Funding Needed ($)
                     </label>
-                    <input
+                    <input id="ClubOverview-fundingAmount"
                       type="number"
                       required
                       min={1}
@@ -597,10 +597,10 @@ export function ClubOverview({
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                    <label htmlFor="ClubOverview-fundingBreakdown" className="block text-[11px] font-medium text-slate-700 mb-1">
                       Itemized Expense Breakdown
                     </label>
-                    <input
+                    <input id="ClubOverview-fundingBreakdown"
                       type="text"
                       value={fundingBreakdown}
                       onChange={(e) => setFundingBreakdown(e.target.value)}
@@ -609,10 +609,10 @@ export function ClubOverview({
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                    <label htmlFor="ClubOverview-fundingEventDate" className="block text-[11px] font-medium text-slate-700 mb-1">
                       Target Event Date (Optional)
                     </label>
-                    <input
+                    <input id="ClubOverview-fundingEventDate"
                       type="date"
                       value={fundingEventDate}
                       onChange={(e) => setFundingEventDate(e.target.value)}
@@ -620,10 +620,10 @@ export function ClubOverview({
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                    <label htmlFor="ClubOverview-fundingAttendance" className="block text-[11px] font-medium text-slate-700 mb-1">
                       Expected Attendance (Optional)
                     </label>
-                    <input
+                    <input id="ClubOverview-fundingAttendance"
                       type="number"
                       min={1}
                       value={fundingAttendance}
@@ -634,10 +634,10 @@ export function ClubOverview({
                   </div>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                  <label htmlFor="ClubOverview-fundingReason" className="block text-[11px] font-medium text-slate-700 mb-1">
                     Reason &amp; Student Impact Justification
                   </label>
-                  <textarea
+                  <textarea id="ClubOverview-fundingReason"
                     rows={2}
                     required
                     value={fundingReason}

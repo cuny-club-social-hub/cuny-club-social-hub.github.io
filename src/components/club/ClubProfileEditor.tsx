@@ -214,7 +214,7 @@ export function ClubProfileEditor({
                   Shown in the club workspace header, navigation bar, Student Life directory, and public event listings.
                 </p>
                 <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <input
+                  <input aria-label="Upload club logo"
                     ref={fileInputRef}
                     type="file"
                     accept="image/png,image/jpeg,image/webp,image/svg+xml"
@@ -260,12 +260,12 @@ export function ClubProfileEditor({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-200/80">
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubProfileEditor-logoUrl" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Or Paste Profile Picture URL
               </label>
               <div className="relative">
                 <ImagePlus className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
+                <input id="ClubProfileEditor-logoUrl"
                   type="text"
                   disabled={!canEdit}
                   value={logoUrl === '__none__' ? '' : logoUrl}
@@ -277,7 +277,7 @@ export function ClubProfileEditor({
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubProfileEditor-accentColor" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Badge &amp; Monogram Accent Color
               </label>
               <div className="flex flex-wrap items-center gap-2">
@@ -297,7 +297,7 @@ export function ClubProfileEditor({
                     }`}
                   />
                 ))}
-                <input
+                <input id="ClubProfileEditor-accentColor"
                   type="color"
                   disabled={!canEdit}
                   aria-label="Custom club accent color"
@@ -314,10 +314,10 @@ export function ClubProfileEditor({
         {/* Section 2: Editable Club Identity, Advisor & Schedule Components */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label htmlFor="ClubProfileEditor-name" className="block text-xs font-medium text-slate-700 mb-1">
               Official Organization Name
             </label>
-            <input
+            <input id="ClubProfileEditor-name"
               type="text"
               required
               disabled={!canEdit}
@@ -329,10 +329,10 @@ export function ClubProfileEditor({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubProfileEditor-shortCode" className="block text-xs font-medium text-slate-700 mb-1">
                 Short Code
               </label>
-              <input
+              <input id="ClubProfileEditor-shortCode"
                 type="text"
                 required
                 disabled={!canEdit}
@@ -343,10 +343,10 @@ export function ClubProfileEditor({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubProfileEditor-category" className="block text-xs font-medium text-slate-700 mb-1">
                 Category
               </label>
-              <select
+              <select id="ClubProfileEditor-category"
                 disabled={!canEdit}
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
@@ -362,10 +362,10 @@ export function ClubProfileEditor({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label htmlFor="ClubProfileEditor-tagline" className="block text-xs font-medium text-slate-700 mb-1">
               Tagline / Header Subtitle
             </label>
-            <input
+            <input id="ClubProfileEditor-tagline"
               type="text"
               disabled={!canEdit}
               value={tagline}
@@ -376,10 +376,10 @@ export function ClubProfileEditor({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label htmlFor="ClubProfileEditor-facultyAdvisor" className="block text-xs font-medium text-slate-700 mb-1">
               Faculty / Staff Advisor
             </label>
-            <input
+            <input id="ClubProfileEditor-facultyAdvisor"
               type="text"
               required
               disabled={!canEdit}
@@ -390,10 +390,10 @@ export function ClubProfileEditor({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label htmlFor="ClubProfileEditor-meetingSchedule" className="block text-xs font-medium text-slate-700 mb-1">
               Regular Meeting Schedule &amp; Location
             </label>
-            <input
+            <input id="ClubProfileEditor-meetingSchedule"
               type="text"
               disabled={!canEdit}
               value={meetingSchedule}
@@ -404,10 +404,10 @@ export function ClubProfileEditor({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label htmlFor="ClubProfileEditor-contactEmail" className="block text-xs font-medium text-slate-700 mb-1">
               Club Contact Email
             </label>
-            <input
+            <input id="ClubProfileEditor-contactEmail"
               type="email"
               disabled={!canEdit}
               value={contactEmail}
@@ -418,10 +418,10 @@ export function ClubProfileEditor({
           </div>
 
           <div className={mode === 'admin' ? '' : 'md:col-span-2'}>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label htmlFor="ClubProfileEditor-websiteUrl" className="block text-xs font-medium text-slate-700 mb-1">
               Club Website / Link Hub URL
             </label>
-            <input
+            <input id="ClubProfileEditor-websiteUrl"
               type="url"
               disabled={!canEdit}
               value={websiteUrl}
@@ -433,10 +433,10 @@ export function ClubProfileEditor({
 
           {mode === 'admin' && (
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubProfileEditor-status" className="block text-xs font-medium text-slate-700 mb-1">
                 Workspace Governance Status
               </label>
-              <select
+              <select id="ClubProfileEditor-status"
                 disabled={!canEdit}
                 value={status}
                 onChange={(e) => setStatus(e.target.value as Club['status'])}
@@ -451,10 +451,10 @@ export function ClubProfileEditor({
           )}
 
           <div className="md:col-span-2">
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label htmlFor="ClubProfileEditor-description" className="block text-xs font-medium text-slate-700 mb-1">
               Organization Description &amp; Mission
             </label>
-            <textarea
+            <textarea id="ClubProfileEditor-description"
               rows={3}
               required
               disabled={!canEdit}

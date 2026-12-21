@@ -280,7 +280,7 @@ export function ClubLeaderTasksBoard({
           {/* Search Input */}
           <div className="relative min-w-[200px] sm:min-w-[260px] flex-1 sm:flex-initial">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
+            <input aria-label="Filter tasks or assignees"
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -300,7 +300,7 @@ export function ClubLeaderTasksBoard({
           {/* Category Filter */}
           <div className="flex items-center gap-1.5">
             <Filter className="w-3.5 h-3.5 text-slate-400 hidden sm:inline" />
-            <select
+            <select aria-label="Filter by task category"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
               className="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-400 cursor-pointer"
@@ -547,7 +547,7 @@ export function ClubLeaderTasksBoard({
                               <ChevronLeft className="w-3 h-3" />
                             </button>
 
-                            <select
+                            <select aria-label="Task status"
                               value={task.status}
                               onChange={(e) => {
                                 e.stopPropagation();
@@ -613,10 +613,10 @@ export function ClubLeaderTasksBoard({
 
             <form onSubmit={handleCreateTask} className="p-4 sm:p-5 space-y-3.5">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label htmlFor="ClubLeaderTasksBoard-newTaskTitle" className="block text-xs font-bold text-slate-700 mb-1">
                   Deliverable Title *
                 </label>
-                <input
+                <input id="ClubLeaderTasksBoard-newTaskTitle"
                   type="text"
                   required
                   value={newTaskTitle}
@@ -627,10 +627,10 @@ export function ClubLeaderTasksBoard({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label htmlFor="ClubLeaderTasksBoard-newTaskDescription" className="block text-xs font-bold text-slate-700 mb-1">
                   Description / Action Plan
                 </label>
-                <textarea
+                <textarea id="ClubLeaderTasksBoard-newTaskDescription"
                   rows={2}
                   value={newTaskDescription}
                   onChange={(e) => setNewTaskDescription(e.target.value)}
@@ -641,10 +641,10 @@ export function ClubLeaderTasksBoard({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                  <label htmlFor="ClubLeaderTasksBoard-newTaskAssignee" className="block text-xs font-bold text-slate-700 mb-1">
                     Assignee Officer
                   </label>
-                  <input
+                  <input id="ClubLeaderTasksBoard-newTaskAssignee"
                     type="text"
                     value={newTaskAssignee}
                     onChange={(e) => setNewTaskAssignee(e.target.value)}
@@ -654,10 +654,10 @@ export function ClubLeaderTasksBoard({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                  <label htmlFor="ClubLeaderTasksBoard-newTaskPriority" className="block text-xs font-bold text-slate-700 mb-1">
                     Priority
                   </label>
-                  <select
+                  <select id="ClubLeaderTasksBoard-newTaskPriority"
                     value={newTaskPriority}
                     onChange={(e) => setNewTaskPriority(e.target.value as 'Low' | 'Medium' | 'High')}
                     className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -671,10 +671,10 @@ export function ClubLeaderTasksBoard({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                  <label htmlFor="ClubLeaderTasksBoard-newTaskCategory" className="block text-xs font-bold text-slate-700 mb-1">
                     Category
                   </label>
-                  <select
+                  <select id="ClubLeaderTasksBoard-newTaskCategory"
                     value={newTaskCategory}
                     onChange={(e) => setNewTaskCategory(e.target.value as ClubLeaderTask['category'])}
                     className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -687,10 +687,10 @@ export function ClubLeaderTasksBoard({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                  <label htmlFor="ClubLeaderTasksBoard-newTaskDueDate" className="block text-xs font-bold text-slate-700 mb-1">
                     Target Due Date
                   </label>
-                  <input
+                  <input id="ClubLeaderTasksBoard-newTaskDueDate"
                     type="date"
                     value={newTaskDueDate}
                     onChange={(e) => setNewTaskDueDate(e.target.value)}
@@ -700,10 +700,10 @@ export function ClubLeaderTasksBoard({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label htmlFor="ClubLeaderTasksBoard-newTaskColumn" className="block text-xs font-bold text-slate-700 mb-1">
                   Initial Status Lane
                 </label>
-                <select
+                <select id="ClubLeaderTasksBoard-newTaskColumn"
                   value={newTaskColumn}
                   onChange={(e) => setNewTaskColumn(e.target.value as TaskColumnStatus)}
                   className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"

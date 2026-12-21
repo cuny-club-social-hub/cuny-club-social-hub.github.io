@@ -1,13 +1,15 @@
+import { containModalFocus } from '../lib/containModalFocus';
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, Play, X } from 'lucide-react';
 import { AccessibilityMenu } from './AccessibilityMenu';
 
 interface PilotBannerProps {
+  showMobileControls?: boolean;
   onLearnMore?: () => void;
 }
 
-export function PilotBanner({ onLearnMore }: PilotBannerProps) {
+export function PilotBanner({ onLearnMore, showMobileControls = false }: PilotBannerProps) {
   const [dismissed, setDismissed] = useState(false);
   const [showDemoVideo, setShowDemoVideo] = useState(false);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
@@ -40,6 +42,7 @@ export function PilotBanner({ onLearnMore }: PilotBannerProps) {
         onClick={closeModal}
       >
         <div
+          ref={containModalFocus}
           role="dialog"
           aria-modal="true"
           aria-labelledby="demo-video-modal-title"
@@ -68,12 +71,14 @@ export function PilotBanner({ onLearnMore }: PilotBannerProps) {
           <div className="bg-slate-950 p-2 sm:p-3 flex items-center justify-center">
             <video
               src="./demo-video.mp4"
+              aria-label="Club Social Hub demo walkthrough"
               controls
               autoPlay
               playsInline
               preload="metadata"
               className="w-full max-h-[78vh] rounded-xl bg-black"
             >
+              <track kind="captions" src="./demo-video.en.vtt" srcLang="en" label="English" default />
               Your browser does not support HTML5 video playback.
             </video>
           </div>
@@ -88,6 +93,14 @@ export function PilotBanner({ onLearnMore }: PilotBannerProps) {
   const skipToMainLink = (
     <a
       href="#main-content"
+      onClick={(event) => {
+        const main = document.getElementById('main-content');
+        if (main) {
+          event.preventDefault();
+          main.focus();
+          main.scrollIntoView({ block: 'start' });
+        }
+      }}
       className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[120] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-[#0033A1] focus:text-white focus:text-xs focus:font-extrabold focus:shadow-xl focus:ring-2 focus:ring-[#FFB71B]"
     >
       Skip to main content
@@ -105,14 +118,15 @@ export function PilotBanner({ onLearnMore }: PilotBannerProps) {
             <span className="text-[#011D49] hidden sm:inline">— Sign in with @login.cuny.edu email verification.</span>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0 ml-auto">
-            <div className="hidden md:block">
+            <AccessibilityHelp />
+            <div className={showMobileControls ? 'block' : 'hidden md:block'}>
               <AccessibilityMenu compact />
             </div>
             <button
               ref={triggerBtnRef}
               type="button"
               onClick={() => setShowDemoVideo(true)}
-              aria-label="Watch platform demo walkthrough video"
+              aria-label="Watch Demo — platform walkthrough"
               className="on-dark inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-[#0033A1] hover:bg-[#011D49] text-white text-[10px] font-bold transition-colors cursor-pointer shadow-2xs"
             >
               <Play className="w-2.5 h-2.5 text-[#FFB71B] fill-[#FFB71B]" />
@@ -168,14 +182,15 @@ export function PilotBanner({ onLearnMore }: PilotBannerProps) {
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-2 shrink-0 sm:ml-auto">
-            <div className="hidden md:block">
+            <AccessibilityHelp />
+            <div className={showMobileControls ? 'block' : 'hidden md:block'}>
               <AccessibilityMenu />
             </div>
             <button
               ref={triggerBtnRef}
               type="button"
               onClick={() => setShowDemoVideo(true)}
-              aria-label="Watch platform demo walkthrough video"
+              aria-label="Watch Demo — platform walkthrough"
               className="on-dark inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#0033A1] hover:bg-[#011D49] text-white text-[11px] sm:text-xs font-bold transition-colors cursor-pointer shadow-xs"
               title="Watch platform demo video"
             >
@@ -196,6 +211,34 @@ export function PilotBanner({ onLearnMore }: PilotBannerProps) {
         </div>
       </aside>
       {renderVideoModal()}
+    </>
+  );
+}
+
+function AccessibilityHelp() {
+  const panel = useRef<HTMLDialogElement>(null);
+  const title = React.useId();
+  return (
+    <>
+      <button type="button" aria-haspopup="dialog" onClick={() => panel.current?.showModal()}
+        className="min-h-7 text-xs font-bold underline underline-offset-2 cursor-pointer">
+        Accessibility help
+      </button>
+      <dialog ref={panel} aria-labelledby={title}
+        className="m-auto w-[min(30rem,92vw)] max-h-[88dvh] overflow-y-auto rounded-2xl bg-white text-slate-900 p-6 shadow-xl backdrop:bg-slate-950/70">
+        <h2 id={title} className="text-xl font-bold">Accessibility statement</h2>
+        <div className="mt-4 space-y-3 text-sm leading-relaxed">
+          <p>Club Social Hub is a student prototype. We aim to meet WCAG 2.2 Level AA. Testing is ongoing, including keyboard and screen reader checks.</p>
+          <p>Use Tab and Shift+Tab to move between controls. Press Escape to close this window. English captions are available in the demo player.</p>
+          <h3 className="font-bold">Report a barrier or request another format</h3>
+          <p>Tell Student Life which page you were using and what you were trying to do. Please leave out passwords, sign-in codes and private student records.</p>
+          <a className="block break-all font-bold text-[#0033A1] underline"
+            href="mailto:studentlife@sps.cuny.edu?subject=Club%20Social%20Hub%20accessibility">studentlife@sps.cuny.edu</a>
+        </div>
+        <form method="dialog" className="mt-5">
+          <button className="on-dark rounded-lg bg-[#0033A1] text-white px-5 py-2 font-bold cursor-pointer">Close</button>
+        </form>
+      </dialog>
     </>
   );
 }

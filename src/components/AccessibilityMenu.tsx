@@ -1,9 +1,10 @@
+import { containModalFocus } from '../lib/containModalFocus';
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Eye, Type, Sun, Sparkles, RotateCcw, Check, X } from 'lucide-react';
 
 export type ContrastMode = 'standard' | 'high' | 'warm';
-export type FontScaleMode = 'normal' | 'large' | 'xlarge';
+export type FontScaleMode = 'normal' | 'large' | 'xlarge' | 'xxlarge' | 'maximum';
 export type BrightnessLevel = 100 | 90 | 80 | 70;
 export type SpacingMode = 'normal' | 'relaxed';
 
@@ -40,7 +41,9 @@ export function loadAccessibilityPrefs(): AccessibilityPreferences {
     const parsed = JSON.parse(raw);
     return {
       contrast: ['standard', 'high', 'warm'].includes(parsed.contrast) ? parsed.contrast : 'standard',
-      fontSize: ['normal', 'large', 'xlarge'].includes(parsed.fontSize) ? parsed.fontSize : 'normal',
+      fontSize: ['normal', 'large', 'xlarge', 'xxlarge', 'maximum'].includes(parsed.fontSize)
+        ? parsed.fontSize
+        : 'normal',
       brightness: [100, 90, 80, 70].includes(Number(parsed.brightness))
         ? (Number(parsed.brightness) as BrightnessLevel)
         : 100,
@@ -235,6 +238,7 @@ export function AccessibilityMenu({ compact = false, disableDimmer = false }: Ac
             onClick={closeDialog}
           >
             <div
+              ref={containModalFocus}
               role="dialog"
               aria-modal="true"
               aria-labelledby="a11y-dialog-title"
@@ -242,6 +246,7 @@ export function AccessibilityMenu({ compact = false, disableDimmer = false }: Ac
               className="a11y-dialog-panel bg-white text-slate-900 rounded-2xl border-2 border-slate-300 shadow-2xl w-full max-w-lg flex flex-col overflow-hidden my-auto"
               onClick={(e) => e.stopPropagation()}
             >
+              <div role="status" className="sr-only" aria-atomic="true">{liveAnnouncement}</div>
               {/* Header (always visible, never scrolled off-screen) */}
               <div className="on-dark bg-[#0033A1] text-white px-4 sm:px-5 py-3.5 sm:py-4 flex items-center justify-between gap-3 shrink-0">
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -329,12 +334,14 @@ export function AccessibilityMenu({ compact = false, disableDimmer = false }: Ac
                   <Type className="w-4 h-4 text-[#0033A1]" />
                   <span>Text &amp; Interface Size</span>
                 </legend>
-                <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 sm:gap-2">
                   {(
                     [
                       { id: 'normal', label: 'Default (100%)' },
                       { id: 'large', label: 'Large (112%)' },
                       { id: 'xlarge', label: 'Extra Large (125%)' },
+                      { id: 'xxlarge', label: 'Very Large (150%)' },
+                      { id: 'maximum', label: 'Maximum (200%)' },
                     ] as const
                   ).map((opt) => {
                     const active = prefs.fontSize === opt.id;
@@ -365,7 +372,7 @@ export function AccessibilityMenu({ compact = false, disableDimmer = false }: Ac
                   <Sun className="w-4 h-4 text-[#0033A1]" />
                   <span>Screen Brightness &amp; Light Sensitivity</span>
                 </legend>
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   {(
                     [
                       { level: 100, label: '100%' },
@@ -383,7 +390,7 @@ export function AccessibilityMenu({ compact = false, disableDimmer = false }: Ac
                         onClick={() =>
                           updatePref('brightness', opt.level, `Screen brightness set to ${opt.label}.`)
                         }
-                        className={`px-2.5 py-2.5 rounded-xl border-2 font-bold text-center transition-colors cursor-pointer ${
+                        className={`min-w-0 whitespace-nowrap flex items-center justify-center px-2.5 py-2.5 rounded-xl border-2 font-bold text-center transition-colors cursor-pointer ${
                           active
                             ? 'border-[#0033A1] bg-blue-50/70 text-[#011D49]'
                             : 'border-slate-200 bg-white hover:border-slate-300 text-slate-800'

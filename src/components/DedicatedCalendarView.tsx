@@ -415,7 +415,7 @@ export function DedicatedCalendarView({
                       href={getGoogleCalendarUrl(ev)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      aria-label={`Add ${ev.title} to Google Calendar`}
+                      aria-label={`Google Cal — add ${ev.title} to calendar`}
                       className="px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-medium text-[11px] transition-colors"
                     >
                       Google Cal

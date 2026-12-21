@@ -73,9 +73,23 @@ export function formatCampusDateAndTime(dtStartLine) {
   };
 }
 
+/**
+ * @typedef {{
+ *   uid?: string,
+ *   dtStart?: string,
+ *   summary?: string,
+ *   description?: string,
+ *   location?: string,
+ *   url?: string
+ * }} OpenLabIcsEvent
+ */
+
+/** @param {string} icsText @returns {OpenLabIcsEvent[]} */
 export function parseOpenLabIcs(icsText) {
   const lines = unfoldIcsLines(icsText);
+  /** @type {OpenLabIcsEvent[]} */
   const events = [];
+  /** @type {OpenLabIcsEvent | null} */
   let current = null;
 
   for (const line of lines) {

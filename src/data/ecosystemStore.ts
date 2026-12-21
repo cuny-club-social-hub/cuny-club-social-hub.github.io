@@ -7,9 +7,9 @@
  */
 
 import {
-  isSupabaseConfigured,
+  verifiedPortal, getSupabaseClient, isSupabaseConfigured,
   fetchJoinRequestsFromSupabase,
-  upsertJoinRequestToSupabase,
+  insertJoinRequest, decideJoinRequest,
   fetchBudgetRequestsFromSupabase,
   insertBudgetRequestToSupabase,
   updateBudgetRequestReviewInSupabase,
@@ -63,9 +63,17 @@ export interface ClubMemberRecord {
   name: string;
   email: string;
   major?: string;
-  role: 'President / Co-Chair' | 'Vice President' | 'Treasurer' | 'Secretary' | 'Social Media Lead' | 'Active Member' | 'Faculty Advisor';
+  role:
+    | 'President / Co-Chair'
+    | 'Vice President'
+    | 'Treasurer'
+    | 'Secretary'
+    | 'Social Media Lead'
+    | 'Active Member'
+    | 'Member'
+    | 'Faculty Advisor';
   joinedDate?: string;
-  status: 'Active' | 'Alumni' | 'Pending';
+  status: 'Active' | 'Alumni' | 'Pending' | 'Inactive';
 }
 
 export interface JoinClubRequest {
@@ -813,7 +821,24 @@ class EcosystemStore {
   private isSyncingWithCloud = false;
   private cloudSyncConnected = false;
 
+  private sessionVersion = 0;
+
+  private clearSessionData() {
+    this.sessionVersion++;
+    this.realtimeUnsubscribe?.();
+    this.realtimeUnsubscribe = null;
+    this.cloudSyncConnected = false;
+    this.members = [];
+    this.joinRequests = [];
+    this.budgetRequests = [];
+    this.collabRequests = [];
+  }
+
   constructor() {
+    if (verifiedPortal) {
+      this.clearSessionData();
+      return;
+    }
     this.loadFromStorage();
     if (typeof window !== 'undefined' && isSupabaseConfigured) {
       this.initSupabaseSync();
@@ -829,20 +854,23 @@ class EcosystemStore {
   }
 
   private async initSupabaseSync() {
+    const version = this.sessionVersion;
     await this.syncFromSupabase();
+    if (version !== this.sessionVersion) return;
 
     if (this.realtimeUnsubscribe) {
       this.realtimeUnsubscribe();
     }
 
-    this.realtimeUnsubscribe = subscribeToRealtimeEcosystem((table, eventType, payload) => {
-      console.log(`[Cloud Sync] Change on ${table} (${eventType}):`, payload);
+    this.realtimeUnsubscribe = subscribeToRealtimeEcosystem(() => {
+      if (version !== this.sessionVersion) return;
       this.syncFromSupabase();
     });
   }
 
   public async syncFromSupabase() {
-    if (!isSupabaseConfigured) {
+    const version = this.sessionVersion;
+    if (!isSupabaseConfigured || (verifiedPortal && !this.currentUser)) {
       this.cloudSyncConnected = false;
       return;
     }
@@ -857,6 +885,7 @@ class EcosystemStore {
         fetchMembersFromSupabase(),
       ]);
 
+      if (version !== this.sessionVersion) return;
       const anySuccess =
         remoteJoins !== null ||
         remoteBudgets !== null ||
@@ -874,7 +903,7 @@ class EcosystemStore {
       if (remoteCollabs !== null) {
         this.collabRequests = remoteCollabs.filter((c) => !/\bqa\s*test\b/i.test(c.eventTitle || '') && !/\bqa\s*test\b/i.test(c.submittedBy || ''));
       }
-      if (remoteMembers && remoteMembers.length > 0) {
+      if (remoteMembers && (verifiedPortal || remoteMembers.length > 0)) {
         this.members = remoteMembers;
       }
 
@@ -892,7 +921,7 @@ class EcosystemStore {
     if (typeof window === 'undefined') return;
     try {
       const savedUser = localStorage.getItem(STORAGE_KEYS.CURRENT_USER);
-      if (savedUser) {
+      if (!verifiedPortal && savedUser) {
         this.currentUser = JSON.parse(savedUser);
         if (this.currentUser?.departmentOrMajor === 'Information Systems, B.S.') {
           this.currentUser = { ...this.currentUser, departmentOrMajor: '' };
@@ -1155,9 +1184,10 @@ class EcosystemStore {
   }
 
   private saveToStorage() {
+    if (verifiedPortal) { this.notify(); return; }
     if (typeof window === 'undefined') return;
     try {
-      if (this.currentUser) {
+      if (!verifiedPortal && this.currentUser) {
         localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(this.currentUser));
       } else {
         localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
@@ -1213,13 +1243,17 @@ class EcosystemStore {
   }
 
   public setCurrentUser(user: EcosystemUser | null) {
+    const changed = this.currentUser?.userId !== user?.userId || this.currentUser?.roleLayer !== user?.roleLayer
+      || JSON.stringify(this.currentUser?.associatedClubIds) !== JSON.stringify(user?.associatedClubIds);
+    if (verifiedPortal && changed) this.clearSessionData();
     this.currentUser = user;
     this.saveToStorage();
+    if (verifiedPortal && changed && user) void this.initSupabaseSync();
   }
 
   public logout() {
-    this.currentUser = null;
-    this.saveToStorage();
+    if (verifiedPortal) void getSupabaseClient()?.auth.signOut({ scope: 'local' });
+    this.setCurrentUser(null);
   }
 
   // ==============================================================================
@@ -1431,7 +1465,12 @@ class EcosystemStore {
             associatedClubId: fallbackClub.clubId,
             associatedClubName: fallbackClub.name,
           });
-          this.addClubMember({ clubId: fallbackClub.clubId, name: derived, email: cleanEm, role: 'Club Leader' });
+          this.addClubMember({
+            clubId: fallbackClub.clubId,
+            name: derived,
+            email: cleanEm,
+            role: 'President / Co-Chair',
+          });
           added++;
         }
         continue;
@@ -1559,7 +1598,7 @@ class EcosystemStore {
           clubId: rowClub.clubId,
           name,
           email: cleanEmail,
-          role: resolvedTitle,
+          role: this.classifyCsvRosterRole(resolvedTitle).membershipRole,
         });
       }
 
@@ -1688,25 +1727,39 @@ class EcosystemStore {
 
   private classifyCsvRosterRole(rawRole: string): {
     roleLabel: string;
+    membershipRole: ClubMemberRecord['role'];
     clearance: 'MEMBER' | 'LEADER' | 'ADMIN';
   } {
     const trimmed = (rawRole || '').trim();
-    if (!trimmed) return { roleLabel: 'Member', clearance: 'MEMBER' };
+    if (!trimmed) return { roleLabel: 'Member', membershipRole: 'Member', clearance: 'MEMBER' };
     const low = trimmed.toLowerCase();
     if (low === 'member' || low === 'active member' || low === 'student' || low === 'student member') {
-      return { roleLabel: 'Member', clearance: 'MEMBER' };
+      return { roleLabel: trimmed, membershipRole: 'Member', clearance: 'MEMBER' };
     }
     if (low === 'admin' || low === 'administrator' || low === 'platform admin' || low === 'sa admin') {
-      return { roleLabel: trimmed, clearance: 'ADMIN' };
+      return { roleLabel: trimmed, membershipRole: 'Active Member', clearance: 'ADMIN' };
     }
+    const membershipRole: ClubMemberRecord['role'] = /\b(faculty|advisor)\b/i.test(low)
+      ? 'Faculty Advisor'
+      : /\b(vice\s*president|vp)\b/i.test(low)
+        ? 'Vice President'
+        : /\b(treasurer)\b/i.test(low)
+          ? 'Treasurer'
+          : /\b(secretary)\b/i.test(low)
+            ? 'Secretary'
+            : /\b(leader|president|chair|founder)\b/i.test(low)
+              ? 'President / Co-Chair'
+              : /\b(social|media|marketing|communications?|content)\b/i.test(low)
+                ? 'Social Media Lead'
+                : 'Active Member';
     if (
       /\b(leader|president|vice\s*president|vp|secretary|treasurer|officer|chair|co-chair|coordinator|lead|executive|director|board|captain|founder)\b/i.test(
         low
       )
     ) {
-      return { roleLabel: trimmed, clearance: 'LEADER' };
+      return { roleLabel: trimmed, membershipRole, clearance: 'LEADER' };
     }
-    return { roleLabel: trimmed, clearance: 'MEMBER' };
+    return { roleLabel: trimmed, membershipRole, clearance: 'MEMBER' };
   }
 
   public importClubMembersCsv(
@@ -1866,7 +1919,13 @@ class EcosystemStore {
       const rawStatus = statusColIdx >= 0 ? (cols[statusColIdx] || '').trim().toLowerCase() : '';
       const resolvedStatus: 'Active' | 'Inactive' = rawStatus === 'inactive' ? 'Inactive' : 'Active';
 
-      const res = this.addClubMember({ clubId: rowClub.clubId, name, email, major, role: roleInfo.roleLabel });
+      const res = this.addClubMember({
+        clubId: rowClub.clubId,
+        name,
+        email,
+        major,
+        role: roleInfo.membershipRole,
+      });
       const cleanEmail = email.trim().toLowerCase();
       let rowAccepted = false;
 
@@ -1886,7 +1945,7 @@ class EcosystemStore {
             m.clubId === rowClub.clubId && m.email.toLowerCase() === cleanEmail
               ? {
                   ...m,
-                  role: rawRole.trim() ? roleInfo.roleLabel : m.role,
+                  role: rawRole.trim() ? roleInfo.membershipRole : m.role,
                   major: major.trim() || m.major,
                   status: rawStatus ? resolvedStatus : m.status,
                 }
@@ -1953,34 +2012,42 @@ class EcosystemStore {
     return this.joinRequests;
   }
 
-  public submitJoinRequest(req: Omit<JoinClubRequest, 'id' | 'submittedAt' | 'status'>): JoinClubRequest {
+  public async submitJoinRequest(req: Omit<JoinClubRequest, 'id' | 'submittedAt' | 'status' | 'reviewedBy' | 'reviewedAt'>) {
+    if (this.currentUser && this.currentUser.email.trim().toLowerCase() !== req.studentEmail.trim().toLowerCase()) return false;
     const newReq: JoinClubRequest = {
       ...req,
       id: `req-join-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       submittedAt: new Date().toISOString(),
       status: 'Pending',
     };
-    this.joinRequests = [newReq, ...this.joinRequests];
-    this.saveToStorage();
+    const version = this.sessionVersion;
     if (isSupabaseConfigured) {
-      upsertJoinRequestToSupabase(newReq);
-    }
-    return newReq;
+      if (!(await insertJoinRequest(newReq, Boolean(this.currentUser)))) return false;
+      if (version !== this.sessionVersion || !this.currentUser) return true;
+    } else if (verifiedPortal) return false;
+    this.joinRequests = [newReq, ...this.joinRequests.filter(r => r.id !== newReq.id)];
+    this.saveToStorage();
+    return true;
   }
 
-  public reviewJoinRequest(id: string, status: 'Approved' | 'Rejected', reviewerName: string) {
-    let targetUpdated: JoinClubRequest | undefined;
-    let newlyCreatedMember: ClubMemberRecord | undefined;
-
+  public async reviewJoinRequest(id: string, status: 'Approved' | 'Rejected', reviewerName: string) {
+    const pending = this.joinRequests.find(r => r.id === id && r.status === 'Pending');
+    if (!pending) return false;
+    if (isSupabaseConfigured) {
+      const saved = await decideJoinRequest(id, pending.clubId, status);
+      await this.syncFromSupabase();
+      return saved;
+    }
+    if (verifiedPortal) return false;
+    // Offline demo only. Connected approvals are handled atomically in PostgreSQL.
     this.joinRequests = this.joinRequests.map((r) => {
       if (r.id === id) {
-        targetUpdated = {
+        return {
           ...r,
           status,
           reviewedBy: reviewerName,
           reviewedAt: new Date().toISOString(),
         };
-        return targetUpdated;
       }
       return r;
     });
@@ -1989,7 +2056,7 @@ class EcosystemStore {
     if (status === 'Approved') {
       const targetReq = this.joinRequests.find((r) => r.id === id);
       if (targetReq && !this.members.some((m) => m.email.toLowerCase() === targetReq.studentEmail.toLowerCase() && m.clubId === targetReq.clubId)) {
-        newlyCreatedMember = {
+        const newlyCreatedMember: ClubMemberRecord = {
           memberId: `mem-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           clubId: targetReq.clubId,
           clubName: targetReq.clubName,
@@ -2006,10 +2073,7 @@ class EcosystemStore {
 
     this.saveToStorage();
 
-    if (isSupabaseConfigured) {
-      if (targetUpdated) upsertJoinRequestToSupabase(targetUpdated);
-      if (newlyCreatedMember) upsertMemberToSupabase(newlyCreatedMember);
-    }
+    return true;
   }
 
   // Club Leader -> Admin Budget Requests

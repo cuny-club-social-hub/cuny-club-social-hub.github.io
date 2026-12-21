@@ -411,10 +411,10 @@ export function EventRemindersView({ onRefreshParent }: EventRemindersViewProps)
               <form onSubmit={handleSaveSmtpConfig} className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                    <label htmlFor="EventRemindersView-smtpHost" className="block text-[11px] font-medium text-slate-700 mb-1">
                       SMTP Relay Host
                     </label>
-                    <input
+                    <input id="EventRemindersView-smtpHost"
                       type="text"
                       value={smtpHost}
                       onChange={(e) => setSmtpHost(e.target.value)}
@@ -423,11 +423,11 @@ export function EventRemindersView({ onRefreshParent }: EventRemindersViewProps)
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                    <label htmlFor="smtp-port" className="block text-[11px] font-medium text-slate-700 mb-1">
                       Port &amp; TLS Mode
                     </label>
                     <div className="flex items-center gap-2">
-                      <input
+                      <input id="smtp-port"
                         type="number"
                         value={smtpPort}
                         onChange={(e) => setSmtpPort(e.target.value)}
@@ -445,10 +445,10 @@ export function EventRemindersView({ onRefreshParent }: EventRemindersViewProps)
                     </div>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                    <label htmlFor="EventRemindersView-smtpProviderLabel" className="block text-[11px] font-medium text-slate-700 mb-1">
                       Provider Label
                     </label>
-                    <input
+                    <input id="EventRemindersView-smtpProviderLabel"
                       type="text"
                       value={smtpProviderLabel}
                       onChange={(e) => setSmtpProviderLabel(e.target.value)}
@@ -456,10 +456,10 @@ export function EventRemindersView({ onRefreshParent }: EventRemindersViewProps)
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                    <label htmlFor="EventRemindersView-smtpUser" className="block text-[11px] font-medium text-slate-700 mb-1">
                       SMTP Auth Username
                     </label>
-                    <input
+                    <input id="EventRemindersView-smtpUser"
                       type="text"
                       value={smtpUser}
                       onChange={(e) => setSmtpUser(e.target.value)}
@@ -468,10 +468,10 @@ export function EventRemindersView({ onRefreshParent }: EventRemindersViewProps)
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                    <label htmlFor="EventRemindersView-smtpPass" className="block text-[11px] font-medium text-slate-700 mb-1">
                       SMTP App Password / Token {data?.smtpConfig?.hasPassword ? '(Stored)' : ''}
                     </label>
-                    <input
+                    <input id="EventRemindersView-smtpPass"
                       type="password"
                       value={smtpPass}
                       onChange={(e) => setSmtpPass(e.target.value)}
@@ -480,10 +480,10 @@ export function EventRemindersView({ onRefreshParent }: EventRemindersViewProps)
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                    <label htmlFor="EventRemindersView-smtpFrom" className="block text-[11px] font-medium text-slate-700 mb-1">
                       From Email Address
                     </label>
-                    <input
+                    <input id="EventRemindersView-smtpFrom"
                       type="text"
                       value={smtpFrom}
                       onChange={(e) => setSmtpFrom(e.target.value)}
@@ -491,10 +491,10 @@ export function EventRemindersView({ onRefreshParent }: EventRemindersViewProps)
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                    <label htmlFor="EventRemindersView-smtpAppUrl" className="block text-[11px] font-medium text-slate-700 mb-1">
                       Public Portal URL (Used in Email Links)
                     </label>
-                    <input
+                    <input id="EventRemindersView-smtpAppUrl"
                       type="url"
                       value={smtpAppUrl}
                       onChange={(e) => setSmtpAppUrl(e.target.value)}
@@ -502,11 +502,11 @@ export function EventRemindersView({ onRefreshParent }: EventRemindersViewProps)
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                    <label htmlFor="EventRemindersView-smtpWebhookSecret" className="block text-[11px] font-medium text-slate-700 mb-1">
                       Delivery Webhook Signing Secret{' '}
                       {data?.smtpConfig?.webhookSecretConfigured ? '(Configured)' : ''}
                     </label>
-                    <input
+                    <input id="EventRemindersView-smtpWebhookSecret"
                       type="password"
                       value={smtpWebhookSecret}
                       onChange={(e) => setSmtpWebhookSecret(e.target.value)}
@@ -515,10 +515,10 @@ export function EventRemindersView({ onRefreshParent }: EventRemindersViewProps)
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                    <label htmlFor="EventRemindersView-testRecipient" className="block text-[11px] font-medium text-slate-700 mb-1">
                       Test Dispatch Recipient
                     </label>
-                    <input
+                    <input id="EventRemindersView-testRecipient"
                       type="email"
                       value={testRecipient}
                       onChange={(e) => setTestRecipient(e.target.value)}

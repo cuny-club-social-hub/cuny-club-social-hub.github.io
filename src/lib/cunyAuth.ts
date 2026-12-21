@@ -7,8 +7,10 @@
  */
 
 import { EcosystemUser, ecosystemStore, DEFAULT_PERSONAS, findPersonasByEmail } from '../data/ecosystemStore';
+import { loadPortalUser } from './verifiedSession';
 import { enrichUserWithRbac, RbacRoleDefinition, RBAC_ROLE_MATRIX } from '../utils/rbac';
 import {
+  verifiedPortal, getSupabaseClient,
   getActiveSupabaseCredentials,
   sendSupabaseEmailOtp,
   verifySupabaseEmailOtp,
@@ -362,12 +364,15 @@ export async function requestCunyEmailOtp(email: string): Promise<{
     };
   }
 
+  if (verifiedPortal && !getSupabaseClient()) {
+    return { success: false, message: 'Email verification is unavailable.', isRealEmailDispatched: false, expiresInMinutes: 0 };
+  }
   // Strict Roster Security Policy:
   // Only active executive officers or approved club members on a roster can receive a verification code.
   // Unlisted @login.cuny.edu accounts (e.g. students from other CUNY campuses) are blocked.
   const isAuthorizedExec = ecosystemStore.isEmailAuthorizedForExecutive(normalized);
   const isAuthorizedMember = ecosystemStore.isEmailAuthorizedForMember(normalized);
-  if (!isAuthorizedExec && !isAuthorizedMember) {
+  if (!verifiedPortal && !isAuthorizedExec && !isAuthorizedMember) {
     return {
       success: false,
       message:
@@ -393,7 +398,7 @@ export async function requestCunyEmailOtp(email: string): Promise<{
       success: true,
       message: `A 6-digit confirmation code has been sent to ${normalized}. Please check your CUNY SPS inbox (and junk folder).`,
       isRealEmailDispatched: true,
-      expiresInMinutes: 10,
+      expiresInMinutes: 60,
     };
   }
 
@@ -445,6 +450,20 @@ export async function verifyCunyEmailOtp(
   const normalizedEmail = email.trim().toLowerCase();
   const cleanedCode = enteredCode.trim();
 
+  if (verifiedPortal) {
+    const client = getSupabaseClient();
+    if (!client || !isValidCunyEmail(normalizedEmail)) return { success: false, error: 'CUNY verification required.' };
+    const result = await verifySupabaseEmailOtp(normalizedEmail, cleanedCode);
+    if (!result.success) return result;
+    try {
+      const user = await loadPortalUser();
+      if (user.email.toLowerCase() !== normalizedEmail) throw new Error();
+      return { success: true, user: enrichUserWithRbac(user) };
+    } catch {
+      await client.auth.signOut({ scope: 'local' });
+      return { success: false, error: 'Could not confirm an approved portal account. Contact Student Life.' };
+    }
+  }
   // 1. Check with Supabase Auth if configured
   const { isConfigured } = getActiveSupabaseCredentials();
   if (isConfigured) {
@@ -495,7 +514,7 @@ export async function verifyCunyEmailOtp(
   // Strict Roster Security Policy (Executives + Approved Club Members):
   const isAuthorizedExec = ecosystemStore.isEmailAuthorizedForExecutive(normalizedEmail);
   const isAuthorizedMember = ecosystemStore.isEmailAuthorizedForMember(normalizedEmail);
-  if (!isAuthorizedExec && !isAuthorizedMember) {
+  if (!verifiedPortal && !isAuthorizedExec && !isAuthorizedMember) {
     return {
       success: false,
       error:

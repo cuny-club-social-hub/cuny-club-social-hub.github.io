@@ -303,6 +303,12 @@ html[data-a11y-font="large"] {
 html[data-a11y-font="xlarge"] {
   font-size: 125%;
 }
+html[data-a11y-font="xxlarge"] {
+  font-size: 150%;
+}
+html[data-a11y-font="maximum"] {
+  font-size: 200%;
+}
 
 /* 2. High Contrast Mode (WCAG AAA crisp borders, deep ink, prominent focus ring) */
 html[data-a11y-contrast="high"] {
@@ -390,4 +396,15 @@ html[data-a11y-motion="reduce"] *::after {
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Keep keyboard focus clear of the sticky header and bottom navigation. */
+:where(a, button, input, select, textarea, [tabindex]) {
+  scroll-margin-block: 6rem;
+}
+:where(input:not([type="checkbox"], [type="radio"], [type="hidden"]), textarea, select):not(:disabled).border {
+  border-color: #64748b;
+}
+@media (forced-colors: active) {
+  :focus-visible { outline: 3px solid Highlight !important; }
 }

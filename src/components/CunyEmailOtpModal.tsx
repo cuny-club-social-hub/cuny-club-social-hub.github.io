@@ -1,3 +1,5 @@
+import { verifiedPortal } from '../lib/supabaseClient';
+import { containModalFocus } from '../lib/containModalFocus';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Mail,
@@ -182,6 +184,7 @@ export function CunyEmailOtpModal({
 
   return (
     <div
+      ref={containModalFocus}
       role="dialog"
       aria-modal="true"
       aria-labelledby="cuny-otp-modal-title"
@@ -239,7 +242,7 @@ export function CunyEmailOtpModal({
 
           <button
             type="button"
-            onClick={() => setActiveTab('demo_roles')}
+            hidden={verifiedPortal} onClick={() => setActiveTab('demo_roles')}
             className={`shrink-0 py-2.5 px-3 border-b-2 transition-all flex items-center gap-1.5 rounded-t-lg cursor-pointer ${
               activeTab === 'demo_roles'
                 ? 'border-indigo-600 text-indigo-700 bg-white font-bold shadow-2xs'
@@ -284,7 +287,7 @@ export function CunyEmailOtpModal({
                   </div>
 
                   {errorMessage && (
-                    <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-[11px] flex items-start gap-1.5">
+                    <div role="alert" className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-[11px] flex items-start gap-1.5">
                       <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0 mt-0.5" />
                       <span>{errorMessage}</span>
                     </div>
@@ -358,7 +361,7 @@ export function CunyEmailOtpModal({
                     </div>
 
                     {errorMessage && (
-                      <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-[11px] flex items-start gap-1.5">
+                      <div role="alert" className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-[11px] flex items-start gap-1.5">
                         <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0 mt-0.5" />
                         <span>{errorMessage}</span>
                       </div>

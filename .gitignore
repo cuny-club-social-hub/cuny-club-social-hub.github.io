@@ -7,5 +7,7 @@ coverage/
 .env*
 !.env.example
 work/
+.data/
+/sample-club-members-test.csv
 
 .netlify/

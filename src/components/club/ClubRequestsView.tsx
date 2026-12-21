@@ -121,8 +121,8 @@ export function ClubRequestsView({
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Request Type</label>
-              <select
+              <label htmlFor="ClubRequestsView-requestType" className="block text-xs font-medium text-slate-700 mb-1">Request Type</label>
+              <select id="ClubRequestsView-requestType"
                 value={requestType}
                 onChange={(e) => setRequestType(e.target.value as AccountRequestType)}
                 className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white"
@@ -134,8 +134,8 @@ export function ClubRequestsView({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Platform</label>
-              <select
+              <label htmlFor="ClubRequestsView-platform" className="block text-xs font-medium text-slate-700 mb-1">Platform</label>
+              <select id="ClubRequestsView-platform"
                 value={platform}
                 onChange={(e) => setPlatform(e.target.value as SocialPlatform)}
                 className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white"
@@ -149,12 +149,12 @@ export function ClubRequestsView({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubRequestsView-proposedAccountName" className="block text-xs font-medium text-slate-700 mb-1">
                 {requestType === 'New Official Account'
                   ? 'Proposed Account Name / Handle'
                   : 'Target Account Handle'}
               </label>
-              <input
+              <input id="ClubRequestsView-proposedAccountName"
                 type="text"
                 required
                 value={proposedAccountName}
@@ -167,10 +167,10 @@ export function ClubRequestsView({
 
           {requestType !== 'New Official Account' && accounts.length > 0 && (
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubRequestsView-targetAccountId" className="block text-xs font-medium text-slate-700 mb-1">
                 Select Existing Official Account
               </label>
-              <select
+              <select id="ClubRequestsView-targetAccountId"
                 value={targetAccountId}
                 onChange={(e) => setTargetAccountId(e.target.value)}
                 className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white"
@@ -186,10 +186,10 @@ export function ClubRequestsView({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubRequestsView-intendedAudience" className="block text-xs font-medium text-slate-700 mb-1">
                 Intended Audience
               </label>
-              <input
+              <input id="ClubRequestsView-intendedAudience"
                 type="text"
                 required
                 value={intendedAudience}
@@ -199,10 +199,10 @@ export function ClubRequestsView({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubRequestsView-responsibleRepresentatives" className="block text-xs font-medium text-slate-700 mb-1">
                 Responsible Club Representatives & Advisor
               </label>
-              <input
+              <input id="ClubRequestsView-responsibleRepresentatives"
                 type="text"
                 required
                 value={responsibleRepresentatives}
@@ -214,10 +214,10 @@ export function ClubRequestsView({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label htmlFor="ClubRequestsView-businessPurpose" className="block text-xs font-medium text-slate-700 mb-1">
               Business Purpose & Justification
             </label>
-            <textarea
+            <textarea id="ClubRequestsView-businessPurpose"
               rows={2}
               required
               value={businessPurpose}

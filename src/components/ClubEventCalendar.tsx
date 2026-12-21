@@ -580,10 +580,10 @@ export function ClubEventCalendar({
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubEventCalendar-targetClubId-defaultClubId" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Student Organization
               </label>
-              <select
+              <select id="ClubEventCalendar-targetClubId-defaultClubId"
                 value={targetClubId || defaultClubId}
                 onChange={(e) => setTargetClubId(e.target.value)}
                 className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-md"
@@ -596,10 +596,10 @@ export function ClubEventCalendar({
               </select>
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubEventCalendar-eventType" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Category
               </label>
-              <select
+              <select id="ClubEventCalendar-eventType"
                 value={eventType}
                 onChange={(e) => setEventType(e.target.value as ClubEventType)}
                 className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-md"
@@ -611,10 +611,10 @@ export function ClubEventCalendar({
               </select>
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubEventCalendar-title" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Event / Meeting Title
               </label>
-              <input
+              <input id="ClubEventCalendar-title"
                 type="text"
                 required
                 value={title}
@@ -624,8 +624,8 @@ export function ClubEventCalendar({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">Date</label>
-              <input
+              <label htmlFor="ClubEventCalendar-date" className="block text-[11px] font-medium text-slate-700 mb-1">Date</label>
+              <input id="ClubEventCalendar-date"
                 type="date"
                 required
                 value={date}
@@ -634,8 +634,8 @@ export function ClubEventCalendar({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">Time</label>
-              <input
+              <label htmlFor="ClubEventCalendar-time" className="block text-[11px] font-medium text-slate-700 mb-1">Time</label>
+              <input id="ClubEventCalendar-time"
                 type="time"
                 required
                 value={time}
@@ -644,10 +644,10 @@ export function ClubEventCalendar({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubEventCalendar-location" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Location / Virtual Room
               </label>
-              <input
+              <input id="ClubEventCalendar-location"
                 type="text"
                 required
                 value={location}
@@ -656,10 +656,10 @@ export function ClubEventCalendar({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubEventCalendar-recurrence" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Meeting Recurrence
               </label>
-              <select
+              <select id="ClubEventCalendar-recurrence"
                 value={recurrence}
                 onChange={(e) => setRecurrence(e.target.value as EventRecurrence)}
                 className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-md"
@@ -671,10 +671,10 @@ export function ClubEventCalendar({
             </div>
             {recurrence !== 'None' && (
               <div>
-                <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                <label htmlFor="ClubEventCalendar-recurrenceCount" className="block text-[11px] font-medium text-slate-700 mb-1">
                   Occurrences (2–8)
                 </label>
-                <input
+                <input id="ClubEventCalendar-recurrenceCount"
                   type="number"
                   min={2}
                   max={8}
@@ -687,10 +687,10 @@ export function ClubEventCalendar({
               </div>
             )}
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubEventCalendar-inPersonCapacityInput" className="block text-[11px] font-medium text-slate-700 mb-1">
                 In-Person Room Cap (Optional)
               </label>
-              <input
+              <input id="ClubEventCalendar-inPersonCapacityInput"
                 type="number"
                 min={0}
                 max={500}
@@ -745,10 +745,10 @@ export function ClubEventCalendar({
               </div>
             )}
             <div className="md:col-span-3">
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubEventCalendar-description" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Event Details & Agenda
               </label>
-              <textarea
+              <textarea id="ClubEventCalendar-description"
                 rows={2}
                 required
                 value={description}
@@ -875,11 +875,7 @@ export function ClubEventCalendar({
                 return (
                   <div
                     key={cell.key}
-                    onClick={() => {
-                      setSelectedDate(cell.dateStr!);
-                      setSelectedEventId(cell.dayEvents[0]?.eventId ?? null);
-                    }}
-                    className={`min-h-[116px] p-2 border-b border-slate-200 flex flex-col gap-1.5 cursor-pointer transition-colors ${
+                    className={`relative min-h-[116px] p-2 border-b border-slate-200 flex flex-col gap-1.5 cursor-pointer transition-colors ${
                       isLastCol ? '' : 'border-r'
                     } ${
                       isSelected
@@ -887,6 +883,16 @@ export function ClubEventCalendar({
                         : 'bg-white hover:bg-slate-50/70'
                     }`}
                   >
+                    <button
+                      type="button"
+                      aria-label={`Select date ${cell.dateStr}`}
+                      aria-pressed={isSelected}
+                      className="absolute inset-0 w-full cursor-pointer focus-visible:-outline-offset-4"
+                      onClick={() => {
+                        setSelectedDate(cell.dateStr!);
+                        setSelectedEventId(cell.dayEvents[0]?.eventId ?? null);
+                      }}
+                    />
                     <div className="flex items-center justify-between gap-1">
                       <span
                         className={`text-xs font-mono-tabular font-semibold ${
@@ -917,7 +923,7 @@ export function ClubEventCalendar({
                               setSelectedDate(cell.dateStr!);
                               setSelectedEventId(ev.eventId);
                             }}
-                            className={`w-full text-left p-1.5 rounded border text-[11px] leading-snug transition-colors cursor-pointer ${
+                            className={`relative w-full text-left p-1.5 rounded border text-[11px] leading-snug transition-colors cursor-pointer ${
                               isPicked
                                 ? 'bg-[#0033A1] border-[#0033A1] text-white'
                                 : 'bg-sky-50/80 border-sky-200 text-slate-900 hover:border-[#0033A1]'

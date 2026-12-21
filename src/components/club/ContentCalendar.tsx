@@ -188,13 +188,19 @@ export function ContentCalendar({
               return (
                 <div
                   key={dateStr}
-                  onClick={() => {
-                    setSelectedDay(dateStr);
-                  }}
-                  className={`min-h-[112px] p-2 border-b border-r border-slate-200 flex flex-col gap-1.5 ${
+                  className={`relative min-h-[112px] p-2 border-b border-r border-slate-200 flex flex-col gap-1.5 ${
                     selectedDay === dateStr ? 'bg-sky-50/40' : 'bg-white'
                   }`}
                 >
+                  <button
+                    type="button"
+                    aria-label={`Select date ${dateStr}`}
+                    aria-pressed={selectedDay === dateStr}
+                    className="absolute inset-0 w-full cursor-pointer focus-visible:-outline-offset-4"
+                    onClick={() => {
+                      setSelectedDay(dateStr);
+                    }}
+                  />
                   <div className="text-xs font-mono-tabular font-semibold text-slate-500">
                     {dayNum}
                   </div>
@@ -210,7 +216,7 @@ export function ContentCalendar({
                           setViewMode('Daily');
                         }
                       }}
-                      className={`text-left p-1.5 rounded border text-[11px] leading-tight cursor-pointer ${
+                      className={`relative text-left p-1.5 rounded border text-[11px] leading-tight cursor-pointer ${
                         item.kind === 'Club Event'
                           ? 'bg-slate-100 border-slate-300 text-slate-800'
                           : 'bg-sky-50 border-sky-200 text-slate-900 hover:border-[#0033A1]'

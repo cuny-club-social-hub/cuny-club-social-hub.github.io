@@ -1,3 +1,4 @@
+import { verifiedPortal } from '../lib/supabaseClient';
 import React, { useState } from 'react';
 import {
   ExternalLink,
@@ -114,7 +115,7 @@ export function CunyLoginPortalView({ onLoginSuccess, onCancel, initialEmail = '
   };
 
   return (
-    <div className="on-dark min-h-screen bg-slate-900 text-white flex flex-col items-center justify-center p-4 sm:p-6 text-center font-sans">
+    <div role="main" id="main-content" tabIndex={-1} className="on-dark min-h-screen bg-slate-900 text-white flex flex-col items-center justify-center p-4 sm:p-6 text-center font-sans">
       <div className="on-dark w-full max-w-lg bg-slate-950 border border-slate-800 rounded-3xl p-5 sm:p-8 shadow-2xl space-y-5">
         {/* CUNY Crest Badge */}
         <div className="on-dark mx-auto w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#0033A1] border-2 border-blue-400/30 flex items-center justify-center font-black text-xl sm:text-2xl text-white shadow-lg">
@@ -154,7 +155,7 @@ export function CunyLoginPortalView({ onLoginSuccess, onCancel, initialEmail = '
           ) : !otpSent ? (
             <div className="space-y-2.5">
               <div className="flex gap-2">
-                <input
+                <input aria-label="CUNY email address" autoComplete="email"
                   type="email"
                   value={email}
                   onChange={(e) => {
@@ -212,7 +213,7 @@ export function CunyLoginPortalView({ onLoginSuccess, onCancel, initialEmail = '
 
               <form onSubmit={handleVerifyCode} className="space-y-2">
                 <div className="flex gap-2">
-                  <input
+                  <input aria-label="Enter 6-digit code" autoComplete="one-time-code"
                     type="text"
                     inputMode="numeric"
                     maxLength={6}
@@ -247,7 +248,7 @@ export function CunyLoginPortalView({ onLoginSuccess, onCancel, initialEmail = '
         </div>
 
         {/* 1-Click Demo Personas */}
-        <div className="space-y-1.5 text-left">
+        <div hidden={verifiedPortal} className="space-y-1.5 text-left">
           <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
             Explore with Preloaded Personas (Demo Mode):
           </span>

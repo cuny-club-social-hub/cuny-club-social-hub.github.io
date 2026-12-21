@@ -511,10 +511,10 @@ export function ClubMessagingCenter({
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div className="md:col-span-2">
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubMessagingCenter-title" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Announcement Subject / Title
               </label>
-              <input
+              <input id="ClubMessagingCenter-title"
                 type="text"
                 required
                 value={title}
@@ -525,10 +525,10 @@ export function ClubMessagingCenter({
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubMessagingCenter-priority" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Priority Level
               </label>
-              <select
+              <select id="ClubMessagingCenter-priority"
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as BroadcastPriority)}
                 className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-[#0033A1]"
@@ -543,11 +543,11 @@ export function ClubMessagingCenter({
           {(channel === 'whatsapp' || channel === 'both') && (
             <div className="p-3 bg-white border border-slate-200 rounded-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex-1 min-w-0">
-                <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                <label htmlFor="ClubMessagingCenter-whatsappGroupId" className="block text-[11px] font-medium text-slate-700 mb-1">
                   Linked WhatsApp Group Target
                 </label>
                 {whatsappGroups.length > 0 ? (
-                  <select
+                  <select id="ClubMessagingCenter-whatsappGroupId"
                     value={whatsappGroupId}
                     onChange={(e) => setWhatsappGroupId(e.target.value)}
                     className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-[#0033A1]"
@@ -599,10 +599,10 @@ export function ClubMessagingCenter({
           )}
 
           <div>
-            <label className="block text-[11px] font-medium text-slate-700 mb-1">
+            <label htmlFor="ClubMessagingCenter-body" className="block text-[11px] font-medium text-slate-700 mb-1">
               Broadcast Message
             </label>
-            <textarea
+            <textarea id="ClubMessagingCenter-body"
               rows={3}
               required
               value={body}
@@ -655,7 +655,7 @@ export function ClubMessagingCenter({
         <div className="px-5 py-3 border-b border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="relative flex-1 max-w-md">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
+            <input aria-label="Search club broadcasts"
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -886,7 +886,7 @@ export function ClubMessagingCenter({
                       onSubmit={(e) => void handlePostReply(e, b.broadcastId)}
                       className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1"
                     >
-                      <input
+                      <input aria-label="Reply to broadcast"
                         type="text"
                         value={replyValue}
                         onChange={(e) =>

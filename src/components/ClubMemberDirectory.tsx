@@ -585,10 +585,10 @@ export function ClubMemberDirectory({
 
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubMemberDirectory-targetClubId" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Student Club
               </label>
-              <select
+              <select id="ClubMemberDirectory-targetClubId"
                 value={targetClubId}
                 onChange={(e) => setTargetClubId(e.target.value)}
                 className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-md"
@@ -603,10 +603,10 @@ export function ClubMemberDirectory({
 
             {addMode === 'existing' ? (
               <div className="md:col-span-1">
-                <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                <label htmlFor="ClubMemberDirectory-selectedUserId" className="block text-[11px] font-medium text-slate-700 mb-1">
                   Select Verified Student
                 </label>
-                <select
+                <select id="ClubMemberDirectory-selectedUserId"
                   value={selectedUserId}
                   onChange={(e) => setSelectedUserId(e.target.value)}
                   className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-md"
@@ -621,10 +621,10 @@ export function ClubMemberDirectory({
             ) : (
               <>
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                  <label htmlFor="ClubMemberDirectory-newName" className="block text-[11px] font-medium text-slate-700 mb-1">
                     Student Full Name
                   </label>
-                  <input
+                  <input id="ClubMemberDirectory-newName"
                     type="text"
                     required
                     value={newName}
@@ -634,10 +634,10 @@ export function ClubMemberDirectory({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                  <label htmlFor="ClubMemberDirectory-newEmail" className="block text-[11px] font-medium text-slate-700 mb-1">
                     CUNY SPS Email
                   </label>
-                  <input
+                  <input id="ClubMemberDirectory-newEmail"
                     type="email"
                     required
                     value={newEmail}
@@ -647,10 +647,10 @@ export function ClubMemberDirectory({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                  <label htmlFor="ClubMemberDirectory-newMajor" className="block text-[11px] font-medium text-slate-700 mb-1">
                     Program / Major
                   </label>
-                  <input
+                  <input id="ClubMemberDirectory-newMajor"
                     type="text"
                     value={newMajor}
                     onChange={(e) => setNewMajor(e.target.value)}
@@ -661,10 +661,10 @@ export function ClubMemberDirectory({
             )}
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubMemberDirectory-newOfficerTitle" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Club Officer Title
               </label>
-              <select
+              <select id="ClubMemberDirectory-newOfficerTitle"
                 value={newOfficerTitle}
                 onChange={(e) => setNewOfficerTitle(e.target.value as ClubOfficerTitle)}
                 className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-md"
@@ -678,10 +678,10 @@ export function ClubMemberDirectory({
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-700 mb-1">
+              <label htmlFor="ClubMemberDirectory-newPlatformRole" className="block text-[11px] font-medium text-slate-700 mb-1">
                 Hub Permission Role
               </label>
-              <select
+              <select id="ClubMemberDirectory-newPlatformRole"
                 value={newPlatformRole}
                 onChange={(e) => setNewPlatformRole(e.target.value as ClubMembership['role'])}
                 className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-md"

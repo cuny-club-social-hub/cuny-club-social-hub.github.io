@@ -192,10 +192,10 @@ export function AdminRequestsView({ requests, onRefresh }: AdminRequestsViewProp
               )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                  <label htmlFor="AdminRequestsView-nextStatus" className="block text-xs font-medium text-slate-700 mb-1">
                     Transition Status To
                   </label>
-                  <select
+                  <select id="AdminRequestsView-nextStatus"
                     value={nextStatus}
                     onChange={(e) => setNextStatus(e.target.value as AccountRequestStatus)}
                     className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0033A1]"
@@ -208,10 +208,10 @@ export function AdminRequestsView({ requests, onRefresh }: AdminRequestsViewProp
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                  <label htmlFor="AdminRequestsView-authority" className="block text-xs font-medium text-slate-700 mb-1">
                     Recording Authority
                   </label>
-                  <select
+                  <select id="AdminRequestsView-authority"
                     value={authority}
                     onChange={(e) => setAuthority(e.target.value)}
                     className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0033A1]"
@@ -223,10 +223,10 @@ export function AdminRequestsView({ requests, onRefresh }: AdminRequestsViewProp
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor="AdminRequestsView-notes" className="block text-xs font-medium text-slate-700 mb-1">
                   Decision Notes & Compliance Rationale
                 </label>
-                <textarea
+                <textarea id="AdminRequestsView-notes"
                   rows={2}
                   required
                   value={notes}

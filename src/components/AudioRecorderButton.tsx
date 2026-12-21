@@ -203,7 +203,7 @@ export function AudioRecorderButton({
 
         {allowUpload && (
           <>
-            <input
+            <input aria-label="Upload audio recording"
               ref={fileInputRef}
               type="file"
               accept="audio/*"

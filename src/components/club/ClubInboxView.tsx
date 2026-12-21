@@ -335,7 +335,7 @@ export function ClubInboxView({
                     </button>
                   </div>
                   <div className="flex items-center gap-2">
-                    <input
+                    <input aria-label="Official club reply"
                       type="text"
                       value={replyDrafts[msg.messageId] ?? ''}
                       onChange={(e) =>

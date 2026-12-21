@@ -1,3 +1,4 @@
+import { containModalFocus } from '../lib/containModalFocus';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Users,
@@ -70,11 +71,11 @@ export function MemberDashboardModal({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) onClose();
+      if (e.key === 'Escape' && isOpen && !isPageMode) onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, onClose]);
+  }, [isOpen, isPageMode, onClose]);
 
   const myClubs = useMemo(() => {
     const enrolled = ecosystemStore.getUserMemberClubs(currentUser.email);
@@ -144,12 +145,12 @@ export function MemberDashboardModal({
     showToast('RSVP cancelled.');
   };
 
-  const handleQuickJoin = (club: ClubDiscoveryItem) => {
+  const handleQuickJoin = async (club: ClubDiscoveryItem) => {
     if (onOpenJoinClub) {
       onOpenJoinClub(club);
       return;
     }
-    ecosystemStore.submitJoinRequest({
+    const saved = await ecosystemStore.submitJoinRequest({
       clubId: club.clubId,
       clubName: club.name,
       studentName: currentUser.name,
@@ -157,14 +158,18 @@ export function MemberDashboardModal({
       major: currentUser.departmentOrMajor || 'CUNY SPS Student',
       interestReason: 'Applying directly from Member Hub.',
     });
+    if (!saved) return showToast('Could not submit the request. Check your sign-in and CUNY email, then try again.');
     showToast(`Membership request submitted for ${club.name}!`);
   };
 
   return (
     <div
-      role={isPageMode ? undefined : 'dialog'}
-      aria-modal={isPageMode ? undefined : 'true'}
       aria-label="Member Dashboard"
+      ref={isPageMode ? undefined : containModalFocus}
+      role={isPageMode ? 'main' : 'dialog'}
+      id={isPageMode ? 'main-content' : undefined}
+      tabIndex={-1}
+      aria-modal={isPageMode ? undefined : true}
       onClick={(e) => {
         if (!isPageMode && e.target === e.currentTarget) onClose();
       }}
@@ -251,6 +256,7 @@ export function MemberDashboardModal({
           </div>
         )}
 
+        <div className="sr-only" role="status" aria-atomic="true">{notice}</div>
         {notice && (
           <div className="bg-emerald-600 text-white text-xs font-semibold px-6 py-2.5 flex items-center gap-2 shrink-0">
             <CheckCircle2 className="w-4 h-4" />
@@ -417,7 +423,7 @@ export function MemberDashboardModal({
                                   href={getGoogleCalendarUrl(ev)}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  aria-label={`Add ${ev.title} to Google Calendar`}
+                                  aria-label={`Google Cal — add ${ev.title} to calendar`}
                                   className="text-[11px] font-semibold text-slate-600 hover:underline"
                                 >
                                   Google Cal
@@ -593,7 +599,7 @@ export function MemberDashboardModal({
               <div className="space-y-3 pt-4 border-t border-slate-200">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <h4 className="text-sm font-bold text-slate-900">All Recognized Campus Clubs ({allActiveClubs.length})</h4>
-                  <input
+                  <input aria-label="Filter clubs"
                     type="text"
                     placeholder="Filter clubs..."
                     value={dirSearch}

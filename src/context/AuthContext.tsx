@@ -28,7 +28,8 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
-const STORAGE_KEY = 'cuny_sps_hub_user_id';
+import { sessionFetch } from '../lib/verifiedSession';
+import { getSupabaseClient } from '../lib/supabaseClient';
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<SessionContext | null>(null);
@@ -39,15 +40,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const apiFetch = useCallback(
     async <T,>(url: string, options: RequestInit = {}): Promise<T> => {
-      const storedUserId = session?.user.userId ?? localStorage.getItem(STORAGE_KEY) ?? '';
       const headers = new Headers(options.headers);
       if (!headers.has('Content-Type') && options.body) {
         headers.set('Content-Type', 'application/json');
       }
-      if (storedUserId) {
-        headers.set('x-cuny-user-id', storedUserId);
-      }
-      const res = await fetch(url, { ...options, headers });
+      const res = await sessionFetch(url, { ...options, headers });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error((data as { error?: string }).error || `Request failed (${res.status})`);
@@ -59,7 +56,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const applySession = useCallback((nextSession: SessionContext) => {
     setSession(nextSession);
-    localStorage.setItem(STORAGE_KEY, nextSession.user.userId);
     if (nextSession.effectiveAdminRole) {
       setPortalMode('ADMIN');
     } else {
@@ -78,17 +74,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshSession = useCallback(async () => {
-    const savedId = localStorage.getItem(STORAGE_KEY);
-    if (!savedId) {
-      setLoading(false);
-      return;
-    }
     try {
-      const res = await fetch('/api/auth/session', {
-        headers: { 'x-cuny-user-id': savedId },
-      });
+      const res = await sessionFetch('/api/auth/session');
       if (!res.ok) {
-        localStorage.removeItem(STORAGE_KEY);
         setSession(null);
       } else {
         const data = (await res.json()) as SessionContext;
@@ -107,11 +95,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const loginAs = useCallback(
     async (payload: { userId?: string; email?: string }) => {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
+      const res = await sessionFetch('/api/auth/session');
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error((data as { error?: string }).error || 'Institutional authentication failed.');
@@ -122,7 +106,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const logout = useCallback(() => {
-    localStorage.removeItem(STORAGE_KEY);
+    void getSupabaseClient()?.auth.signOut({ scope: 'local' });
     setSession(null);
     setActiveClubId(null);
     setDraftHandoff(null);

@@ -167,7 +167,7 @@ export function ClubCommunityToolsPanel({
         {!isOfficer && (
           <form onSubmit={handleSubmitQuestion} className="p-4 rounded-xl border border-indigo-200 bg-indigo-50/50 space-y-3">
             <h5 className="text-xs font-bold text-indigo-950">Ask a New Question</h5>
-            <input
+            <input aria-label="Subject"
               type="text"
               required
               placeholder="Subject (e.g., Prerequisite check or upcoming meeting link)"
@@ -175,7 +175,7 @@ export function ClubCommunityToolsPanel({
               onChange={(e) => setQSubject(e.target.value)}
               className="w-full p-2.5 rounded-lg border border-slate-300 bg-white text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none"
             />
-            <textarea
+            <textarea aria-label="Write your question for the club"
               rows={2}
               required
               placeholder="Write your question for the club officers..."
@@ -233,7 +233,7 @@ export function ClubCommunityToolsPanel({
 
                 {isOfficer && (
                   <div className="flex items-center gap-2 pt-1">
-                    <input
+                    <input aria-label="Reply to question"
                       type="text"
                       placeholder={q.reply ? 'Update your reply...' : 'Type officer reply...'}
                       value={replyDrafts[q.id] ?? ''}
@@ -333,7 +333,7 @@ export function ClubCommunityToolsPanel({
         {isOfficer && showBlogComposer && (
           <form onSubmit={handleSavePost} className="p-4 rounded-xl border border-indigo-200 bg-indigo-50/40 space-y-3 text-xs">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <input
+              <input aria-label="Article Title"
                 type="text"
                 required
                 placeholder="Article Title *"
@@ -341,7 +341,7 @@ export function ClubCommunityToolsPanel({
                 onChange={(e) => setBlogTitle(e.target.value)}
                 className="sm:col-span-2 p-2 rounded-lg border border-slate-300 bg-white text-xs"
               />
-              <select
+              <select aria-label="Article status"
                 value={blogStatus}
                 onChange={(e) => setBlogStatus(e.target.value as 'Draft' | 'Published')}
                 className="p-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold"
@@ -350,7 +350,7 @@ export function ClubCommunityToolsPanel({
                 <option value="Draft">Save as Draft</option>
               </select>
             </div>
-            <textarea
+            <textarea aria-label="Write your article or event recap"
               rows={3}
               required
               placeholder="Write your article or event recap..."
@@ -359,21 +359,21 @@ export function ClubCommunityToolsPanel({
               className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
             />
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <input
+              <input aria-label="Cover Image URL (optional)"
                 type="url"
                 placeholder="Cover Image URL (optional)"
                 value={blogCoverUrl}
                 onChange={(e) => setBlogCoverUrl(e.target.value)}
                 className="p-2 rounded-lg border border-slate-300 bg-white text-xs"
               />
-              <input
+              <input aria-label="Cover Alt Text"
                 type="text"
                 placeholder="Cover Alt Text (for accessibility)"
                 value={blogCoverAlt}
                 onChange={(e) => setBlogCoverAlt(e.target.value)}
                 className="p-2 rounded-lg border border-slate-300 bg-white text-xs"
               />
-              <input
+              <input aria-label="Tags (comma separated)"
                 type="text"
                 placeholder="Tags (comma separated)"
                 value={blogTags}
@@ -493,7 +493,7 @@ export function ClubCommunityToolsPanel({
                   ))}
                   {post.status === 'Published' && (
                     <div className="flex items-center gap-2 pt-1">
-                      <input
+                      <input aria-label="Add a comment"
                         type="text"
                         placeholder="Add a comment..."
                         value={commentDrafts[post.id] ?? ''}
@@ -596,7 +596,7 @@ export function ClubCommunityToolsPanel({
         {showNewThread && (
           <form onSubmit={handleCreateThread} className="p-4 rounded-xl border border-indigo-200 bg-indigo-50/40 space-y-3 text-xs">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <input
+              <input aria-label="Thread Title"
                 type="text"
                 required
                 placeholder="Thread Title *"
@@ -604,7 +604,7 @@ export function ClubCommunityToolsPanel({
                 onChange={(e) => setThreadTitle(e.target.value)}
                 className="sm:col-span-2 p-2 rounded-lg border border-slate-300 bg-white text-xs"
               />
-              <select
+              <select aria-label="Thread topic"
                 value={threadTopic}
                 onChange={(e) => setThreadTopic(e.target.value as ForumThread['topic'])}
                 className="p-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold"
@@ -615,7 +615,7 @@ export function ClubCommunityToolsPanel({
                 <option value="Event Ideas">Event Ideas</option>
               </select>
             </div>
-            <textarea
+            <textarea aria-label="Write your message"
               rows={2}
               required
               placeholder="Write your message..."
@@ -735,7 +735,7 @@ export function ClubCommunityToolsPanel({
 
                   {!thread.locked && (
                     <div className="flex items-center gap-2 pt-1">
-                      <input
+                      <input aria-label="Write a reply"
                         type="text"
                         placeholder="Write a reply..."
                         value={forumReplyDrafts[thread.id] ?? ''}
@@ -813,7 +813,7 @@ export function ClubCommunityToolsPanel({
         {isOfficer && showAddResource && (
           <form onSubmit={handleAddResource} className="p-4 rounded-xl border border-indigo-200 bg-indigo-50/40 space-y-3 text-xs">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <input
+              <input aria-label="Resource Title"
                 type="text"
                 required
                 placeholder="Resource Title *"
@@ -821,7 +821,7 @@ export function ClubCommunityToolsPanel({
                 onChange={(e) => setResTitle(e.target.value)}
                 className="sm:col-span-2 p-2 rounded-lg border border-slate-300 bg-white text-xs"
               />
-              <select
+              <select aria-label="Resource type"
                 value={resType}
                 onChange={(e) => setResType(e.target.value as 'Link' | 'Document')}
                 className="p-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold"
@@ -830,7 +830,7 @@ export function ClubCommunityToolsPanel({
                 <option value="Document">Document / Deck Reference</option>
               </select>
             </div>
-            <input
+            <input aria-label="URL"
               type="url"
               required
               placeholder="URL (e.g. https://openlab.sps.cuny.edu/... or Google Drive link)"
@@ -838,7 +838,7 @@ export function ClubCommunityToolsPanel({
               onChange={(e) => setResUrl(e.target.value)}
               className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs"
             />
-            <input
+            <input aria-label="Brief description for members"
               type="text"
               placeholder="Brief description for members..."
               value={resDesc}
@@ -1095,7 +1095,7 @@ export function ClubCommunityToolsPanel({
       {isOfficer && (
         <form onSubmit={handleSendBroadcast} className="p-4 rounded-xl border border-indigo-200 bg-indigo-50/40 space-y-3 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <input
+            <input aria-label="Broadcast Subject"
               type="text"
               required
               placeholder="Broadcast Subject *"
@@ -1103,7 +1103,7 @@ export function ClubCommunityToolsPanel({
               onChange={(e) => setBcSubject(e.target.value)}
               className="sm:col-span-2 p-2 rounded-lg border border-slate-300 bg-white text-xs"
             />
-            <select
+            <select aria-label="Broadcast priority"
               value={bcPriority}
               onChange={(e) => setBcPriority(e.target.value as 'Normal' | 'Important')}
               className="p-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold"
@@ -1112,7 +1112,7 @@ export function ClubCommunityToolsPanel({
               <option value="Important">Important Alert</option>
             </select>
           </div>
-          <textarea
+          <textarea aria-label="Write announcement for all club members"
             rows={2}
             required
             placeholder="Write announcement for all club members..."

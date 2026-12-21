@@ -332,10 +332,10 @@ export function OfficerHandoverPanel({ clubId, onRefreshParent }: OfficerHandove
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                <label htmlFor="OfficerHandoverPanel-officerTitle" className="block text-[11px] font-medium text-slate-700 mb-1">
                   Officer Role to Rotate
                 </label>
-                <select
+                <select id="OfficerHandoverPanel-officerTitle"
                   value={officerTitle}
                   onChange={(e) => setOfficerTitle(e.target.value)}
                   className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
@@ -349,10 +349,10 @@ export function OfficerHandoverPanel({ clubId, onRefreshParent }: OfficerHandove
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                <label htmlFor="OfficerHandoverPanel-outgoingUserId" className="block text-[11px] font-medium text-slate-700 mb-1">
                   Outgoing Officer
                 </label>
-                <select
+                <select id="OfficerHandoverPanel-outgoingUserId"
                   value={outgoingUserId}
                   onChange={(e) => setOutgoingUserId(e.target.value)}
                   className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
@@ -366,10 +366,10 @@ export function OfficerHandoverPanel({ clubId, onRefreshParent }: OfficerHandove
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                <label htmlFor="OfficerHandoverPanel-incomingUserId" className="block text-[11px] font-medium text-slate-700 mb-1">
                   Incoming Successor
                 </label>
-                <select
+                <select id="OfficerHandoverPanel-incomingUserId"
                   value={incomingUserId}
                   onChange={(e) => setIncomingUserId(e.target.value)}
                   className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-md"

@@ -19,6 +19,9 @@ import {
 } from './utils/rbac';
 import { Shield, AlertCircle, CheckCircle2, X } from 'lucide-react';
 
+import { verifiedPortal, getSupabaseClient } from './lib/supabaseClient';
+import { loadPortalUser } from './lib/verifiedSession';
+
 export default function App() {
   const [currentUser, setCurrentUser] = useState<EcosystemUser | null>(() => {
     const raw = ecosystemStore.getCurrentUser();
@@ -32,6 +35,13 @@ export default function App() {
     message: string;
     type: 'success' | 'warning';
   } | null>(null);
+
+  useEffect(() => {
+    const page = appMode === 'admin-portal' ? 'Admin portal'
+      : appMode === 'leader-portal' ? 'Club leader workspace'
+      : appMode === 'cuny-login' ? 'Sign in' : null;
+    if (page) document.title = `${page} — CUNY SPS Club Social Hub`;
+  }, [appMode]);
 
   // Auto-dismiss RBAC notice after 7 seconds
   useEffect(() => {
@@ -76,6 +86,25 @@ export default function App() {
   };
 
   useEffect(() => {
+    if (verifiedPortal) {
+      const client = getSupabaseClient();
+      if (!client) return;
+      let version = 0;
+      const { data } = client.auth.onAuthStateChange((_event, session) => {
+        const id = ++version;
+        if (!session) {
+          ecosystemStore.setCurrentUser(null);
+          return;
+        }
+        // Fetch outside Supabase's auth callback lock.
+        setTimeout(async () => {
+          if (version !== id) return;
+          const user = await loadPortalUser().catch(() => null);
+          if (version === id) ecosystemStore.setCurrentUser(user ? enrichUserWithRbac(user) : null);
+        }, 0);
+      });
+      return () => { version++; data.subscription.unsubscribe(); };
+    }
     checkPendingSso();
 
     const handlePageShow = () => {
@@ -161,12 +190,17 @@ export default function App() {
     return () => window.removeEventListener('hashchange', handleHash);
   }, [currentUser]);
 
+  const openSignIn = () => {
+    if (verifiedPortal) handleRedirectToCunyLogin('');
+    else setShowRoleModal(true);
+  };
+
   const handleOpenAdminPortal = () => {
     if (currentUser?.roleLayer === 'ADMIN') {
       window.location.hash = 'admin-portal';
       setAppMode('admin-portal');
     } else {
-      setShowRoleModal(true);
+      openSignIn();
     }
   };
 
@@ -196,6 +230,7 @@ export default function App() {
     const isSuccess = rbacNotice.type === 'success';
     return (
       <div
+        role={isSuccess ? 'status' : 'alert'}
         className={`fixed top-0 left-0 right-0 z-50 px-4 py-2.5 text-xs font-semibold shadow-lg flex items-center justify-between transition-all duration-300 ${
           isSuccess
             ? 'bg-emerald-700 text-white border-b border-emerald-800'
@@ -225,7 +260,7 @@ export default function App() {
   if (appMode === 'cuny-login') {
     return (
       <>
-        <PilotBanner />
+        <PilotBanner showMobileControls />
         {renderRbacBanner()}
         <CunyLoginPortalView
           initialEmail={cunyLoginEmail}
@@ -258,7 +293,7 @@ export default function App() {
             window.location.hash = designated.hash;
             setAppMode(designated.targetRoute);
           }}
-          onOpenRoleSwitcher={() => setShowRoleModal(true)}
+          onOpenRoleSwitcher={openSignIn}
         />
       </>
     );
@@ -268,7 +303,7 @@ export default function App() {
   if (appMode === 'admin-portal' && currentUser?.roleLayer === 'ADMIN') {
     return (
       <>
-        <PilotBanner />
+        <PilotBanner showMobileControls />
         {renderRbacBanner()}
         <AdminPortalView
           currentAdmin={currentUser}
@@ -307,7 +342,7 @@ export default function App() {
             window.location.hash = designated.hash;
             setAppMode(designated.targetRoute);
           }}
-          onOpenRoleSwitcher={() => setShowRoleModal(true)}
+          onOpenRoleSwitcher={openSignIn}
         />
       </>
     );
@@ -317,7 +352,7 @@ export default function App() {
   if (appMode === 'leader-portal' && (currentUser?.roleLayer === 'LEADER' || currentUser?.roleLayer === 'ADMIN')) {
     return (
       <>
-        <PilotBanner />
+        <PilotBanner showMobileControls />
         {renderRbacBanner()}
         <ClubLeaderWorkspaceModal
           isOpen={true}
@@ -361,7 +396,7 @@ export default function App() {
             window.location.hash = designated.hash;
             setAppMode(designated.targetRoute);
           }}
-          onOpenRoleSwitcher={() => setShowRoleModal(true)}
+          onOpenRoleSwitcher={openSignIn}
         />
       </>
     );
@@ -374,7 +409,7 @@ export default function App() {
       {renderRbacBanner()}
       <StudentDiscoveryApp
         currentUser={currentUser}
-        onOpenRoleModal={() => setShowRoleModal(true)}
+        onOpenRoleModal={openSignIn}
         onOpenAdminPortal={handleOpenAdminPortal}
         onOpenLeaderPortal={handleOpenLeaderPortal}
         onOpenCunyLogin={() => handleRedirectToCunyLogin('')}
@@ -412,7 +447,7 @@ export default function App() {
           window.location.hash = designated.hash;
           setAppMode(designated.targetRoute);
         }}
-        onOpenRoleSwitcher={() => setShowRoleModal(true)}
+        onOpenRoleSwitcher={openSignIn}
       />
     </>
   );

@@ -298,10 +298,10 @@ export function ClubSocialAccounts({
                     </p>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                       <div>
-                        <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                        <label htmlFor={`facebook-${acc.accountId}`} className="block text-[11px] font-medium text-slate-700 mb-1">
                           Facebook Page ID
                         </label>
-                        <input
+                        <input id={`facebook-${acc.accountId}`}
                           type="text"
                           value={metaPageId}
                           onChange={(e) => setMetaPageId(e.target.value)}
@@ -310,10 +310,10 @@ export function ClubSocialAccounts({
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                        <label htmlFor={`instagram-${acc.accountId}`} className="block text-[11px] font-medium text-slate-700 mb-1">
                           IG Business Account ID
                         </label>
-                        <input
+                        <input id={`instagram-${acc.accountId}`}
                           type="text"
                           value={igBusinessAccountId}
                           onChange={(e) => setIgBusinessAccountId(e.target.value)}
@@ -322,10 +322,10 @@ export function ClubSocialAccounts({
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                        <label htmlFor={`token-${acc.accountId}`} className="block text-[11px] font-medium text-slate-700 mb-1">
                           Access Token (Write-Only Server Vault)
                         </label>
-                        <input
+                        <input id={`token-${acc.accountId}`}
                           type="password"
                           value={metaAccessToken}
                           onChange={(e) => setMetaAccessToken(e.target.value)}
