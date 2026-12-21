@@ -14,6 +14,11 @@ export function PilotBanner({ onLearnMore, showMobileControls = false }: PilotBa
   const [showDemoVideo, setShowDemoVideo] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const openDemo = () => {
+    // Chrome on iPhone can open the MP4 even when its inline player fails.
+    if (/iPhone/i.test(navigator.userAgent) && /CriOS\//i.test(navigator.userAgent)) {
+      window.location.assign(new URL('./demo-video.mp4', document.baseURI).href);
+      return;
+    }
     // Start playback within the tap gesture. Keep native controls if autoplay is blocked.
     flushSync(() => setShowDemoVideo(true));
     void videoRef.current?.play().catch(() => {});
