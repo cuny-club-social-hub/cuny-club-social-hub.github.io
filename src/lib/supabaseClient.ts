@@ -422,12 +422,13 @@ export async function updateCollabRequestReviewInSupabase(
 // 4. MEMBERSHIP ROSTERS SYNC
 // ==============================================================================
 
-export async function fetchMembersFromSupabase(): Promise<ClubMemberRecord[] | null> {
+export async function fetchMembersFromSupabase(clubId?: string): Promise<ClubMemberRecord[] | null> {
   if (!supabaseClient) return null;
   try {
-    const { data, error } = await supabaseClient
-      .from('club_memberships')
-      .select('*')
+    const query = supabaseClient.from('club_memberships')
+      .select('id,club_id,club_name,name,email,major,role,joined_date,status');
+    if (clubId) query.eq('club_id',clubId);
+    const { data, error } = await query
       .order('name', { ascending: true });
 
     if (error) {
@@ -503,11 +504,6 @@ export function subscribeToRealtimeEcosystem(
       'postgres_changes',
       { event: '*', schema: 'public', table: 'collaboration_requests' },
       (payload) => onUpdate('collaboration_requests', payload.eventType, payload)
-    )
-    .on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'club_memberships' },
-      (payload) => onUpdate('club_memberships', payload.eventType, payload)
     )
     .subscribe();
 

@@ -71,11 +71,11 @@ test('another address and inactive clubs cannot supply access',async()=>{
 import { createInitialDatabase, migrateMsaCoordinator } from '../server/store.ts';
 import { INITIAL_EXECUTIVE_OFFICERS } from '../src/data/ecosystemStore.ts';
 
-test('MSA coordinator matches the active frontend roster and remains a scoped editor', async () => {
+test('MSA coordinator stays out of public fixtures and remains a scoped editor', async () => {
   const db = createInitialDatabase();
   const user = db.users.find(u => u.userId === 'usr-lead-msa-asma')!;
   const officer = INITIAL_EXECUTIVE_OFFICERS.find(o => o.id === 'exec-msa-asma')!;
-  assert.equal(user.email, officer.email);
+  assert.notEqual(user.email, officer.email);
   assert.equal(user.systemRole, 'STANDARD_USER');
   assert.ok(db.memberships.some(m => m.userId === user.userId && m.clubId === 'club-msa' && m.role === 'EDITOR' && m.status === 'Active'));
 });

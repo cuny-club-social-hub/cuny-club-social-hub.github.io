@@ -227,6 +227,10 @@ export function ClubLeaderWorkspaceModal({
 
   const isAccessDenied = !canLeaderAccessClub(currentUser, effectiveClubId);
 
+  useEffect(() => {
+    if (isOpen && !isAccessDenied && activeTab === 'roster') return ecosystemStore.openRoster(effectiveClubId);
+  }, [activeTab, effectiveClubId, isOpen, isAccessDenied]);
+
   const refreshData = () => {
     setMembers(ecosystemStore.getMembers(effectiveClubId));
     setJoinRequests(ecosystemStore.getJoinRequests(effectiveClubId));

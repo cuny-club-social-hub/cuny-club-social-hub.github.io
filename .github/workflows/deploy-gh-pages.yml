@@ -34,7 +34,7 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || secrets.VITE_SUPABASE_ANON_KEY }}
-        run: npm run build
+        run: npm run build -- --mode edge
 
       - name: Auto-bump service worker cache version
         run: sed -i "s/cuny-club-social-hub-v[0-9]*/cuny-club-social-hub-run-${GITHUB_RUN_NUMBER}/" dist/sw.js

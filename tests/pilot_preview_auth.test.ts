@@ -151,7 +151,7 @@ test('Requirement: Draggable Tasks Board enables Kanban workflow and touch liste
     clubId: 'club-ai',
     title: 'Automated Test Deliverable',
     description: 'Verifying Kanban drag-and-drop store mechanics',
-    assigneeName: 'Abdul Rahman',
+    assigneeName: 'Sample Person 3',
     priority: 'High',
     category: 'Event Operations',
     dueDate: '2026-12-15',
@@ -171,8 +171,8 @@ test('Requirement: Draggable Tasks Board enables Kanban workflow and touch liste
   // Test React rendering of ClubLeaderTasksBoard while card is present
   const mockUser: EcosystemUser = {
     userId: 'user-abdul-ai',
-    name: 'Abdul Rahman',
-    email: 'abdul.rahman@login.cuny.edu',
+    name: 'Sample Person 3',
+    email: 'pilot.fixturec@login.cuny.edu',
     title: 'AI Club President',
     roleLayer: 'LEADER',
     departmentOrMajor: 'CUNY SPS Student',
@@ -207,8 +207,8 @@ test('Requirement: Draggable Tasks Board enables Kanban workflow and touch liste
 test('Strict Executive Level Access: Single-club and multi-club leaders have strictly scoped club workspace access', () => {
   const msaLeader: EcosystemUser = {
     userId: 'user-vasilah-msa',
-    name: 'Vasilah Siddiqui',
-    email: 'vasilah.siddiqui42@login.cuny.edu',
+    name: 'Sample Person 6',
+    email: 'pilot.fixturef@login.cuny.edu',
     title: 'MSA Vice President',
     roleLayer: 'LEADER',
     departmentOrMajor: 'CUNY SPS Student',
@@ -220,8 +220,8 @@ test('Strict Executive Level Access: Single-club and multi-club leaders have str
 
   const aiLeaderOnly: EcosystemUser = {
     userId: 'user-alina-ai',
-    name: 'Alina Repin',
-    email: 'alina.repin79@login.cuny.edu',
+    name: 'Sample Person 5',
+    email: 'pilot.fixturee@login.cuny.edu',
     title: 'AI Club Treasurer',
     roleLayer: 'LEADER',
     departmentOrMajor: 'CUNY SPS Student',
@@ -233,8 +233,8 @@ test('Strict Executive Level Access: Single-club and multi-club leaders have str
 
   const multiClubPresident: EcosystemUser = {
     userId: 'user-abdul-multi',
-    name: 'Abdul Rahman',
-    email: 'abdul.rahman45@login.cuny.edu',
+    name: 'Sample Person 3',
+    email: 'pilot.fixturec@login.cuny.edu',
     title: 'AI Club President & MSA President',
     roleLayer: 'LEADER',
     departmentOrMajor: 'CUNY SPS Student',
@@ -246,8 +246,8 @@ test('Strict Executive Level Access: Single-club and multi-club leaders have str
 
   const multiClubMehreen: EcosystemUser = {
     userId: 'user-mehreen-multi',
-    name: 'Mehreen Gillani',
-    email: 'mehreen.gillani42@login.cuny.edu',
+    name: 'Sample Person 4',
+    email: 'pilot.fixtured@login.cuny.edu',
     title: 'AI Club Secretary & MSA Treasurer',
     roleLayer: 'LEADER',
     departmentOrMajor: 'CUNY SPS Student',
@@ -259,8 +259,8 @@ test('Strict Executive Level Access: Single-club and multi-club leaders have str
 
   const platformAdmin: EcosystemUser = {
     userId: 'user-parsh-admin',
-    name: 'Parshotam Lal (Parsh)',
-    email: 'parshotam.lal@login.cuny.edu',
+    name: 'Sample Person 1',
+    email: 'pilot.fixturea@login.cuny.edu',
     title: 'Student Association Co-Chair',
     roleLayer: 'ADMIN',
     departmentOrMajor: 'Student Association Executive Board',
@@ -277,16 +277,16 @@ test('Strict Executive Level Access: Single-club and multi-club leaders have str
   assert.equal(canLeaderAccessClub(aiLeaderOnly, 'club-msa'), false, 'AI-only Leader MUST NOT access MSA workspace');
   assert.equal(canLeaderAccessClub(aiLeaderOnly, 'club-gaming'), false, 'AI-only Leader MUST NOT access Gaming Club workspace');
 
-  // 3. Multi-club President Abdul Rahman can access BOTH AI Club AND MSA
-  assert.equal(canLeaderAccessClub(multiClubPresident, 'club-ai'), true, 'Abdul Rahman must have access to AI Club');
-  assert.equal(canLeaderAccessClub(multiClubPresident, 'club-msa'), true, 'Abdul Rahman must have access to MSA as President');
-  assert.equal(canLeaderAccessClub(multiClubPresident, 'club-gaming'), false, 'Abdul Rahman MUST NOT access Gaming Club');
-  assert.equal(canLeaderAccessClub(multiClubPresident, 'club-finance'), false, 'Abdul Rahman MUST NOT access Finance Club');
+  // 3. Multi-club President Sample Person 3 can access BOTH AI Club AND MSA
+  assert.equal(canLeaderAccessClub(multiClubPresident, 'club-ai'), true, 'Sample Person 3 must have access to AI Club');
+  assert.equal(canLeaderAccessClub(multiClubPresident, 'club-msa'), true, 'Sample Person 3 must have access to MSA as President');
+  assert.equal(canLeaderAccessClub(multiClubPresident, 'club-gaming'), false, 'Sample Person 3 MUST NOT access Gaming Club');
+  assert.equal(canLeaderAccessClub(multiClubPresident, 'club-finance'), false, 'Sample Person 3 MUST NOT access Finance Club');
 
-  // 4. Multi-club Executive Mehreen Gillani can access BOTH AI Club (Secretary) AND MSA (Treasurer)
-  assert.equal(canLeaderAccessClub(multiClubMehreen, 'club-ai'), true, 'Mehreen Gillani must have access to AI Club');
-  assert.equal(canLeaderAccessClub(multiClubMehreen, 'club-msa'), true, 'Mehreen Gillani must have access to MSA as Treasurer');
-  assert.equal(canLeaderAccessClub(multiClubMehreen, 'club-gaming'), false, 'Mehreen Gillani MUST NOT access Gaming Club');
+  // 4. Multi-club Executive Sample Person 4 can access BOTH AI Club (Secretary) AND MSA (Treasurer)
+  assert.equal(canLeaderAccessClub(multiClubMehreen, 'club-ai'), true, 'Sample Person 4 must have access to AI Club');
+  assert.equal(canLeaderAccessClub(multiClubMehreen, 'club-msa'), true, 'Sample Person 4 must have access to MSA as Treasurer');
+  assert.equal(canLeaderAccessClub(multiClubMehreen, 'club-gaming'), false, 'Sample Person 4 MUST NOT access Gaming Club');
 
   // 5. Leaders CANNOT access Admin Portal (#admin-portal)
   const msaAdminAccess = verifyRouteAccess('#admin-portal', msaLeader);
@@ -301,23 +301,23 @@ test('Strict Executive Level Access: Single-club and multi-club leaders have str
   assert.equal(canLeaderAccessClub(platformAdmin, 'club-ai'), true, 'Admin can oversee AI Club');
 
   // 7. Verify dynamic @login.cuny.edu executive officers roster resolution
-  const resolvedMsa = ecosystemStore.findPersonasByEmail('vasilah.siddiqui42@login.cuny.edu');
+  const resolvedMsa = ecosystemStore.findPersonasByEmail('pilot.fixturef@login.cuny.edu');
   assert.ok(resolvedMsa.length > 0, 'Must find Vasilah with @login.cuny.edu');
   assert.equal(resolvedMsa[0].associatedClubId, 'club-msa');
 
-  const resolvedAbdul = ecosystemStore.findPersonasByEmail('abdul.rahman45@login.cuny.edu');
-  assert.ok(resolvedAbdul.length >= 2, 'Abdul Rahman must have executive officer records for AI Club and MSA');
+  const resolvedAbdul = ecosystemStore.findPersonasByEmail('pilot.fixturec@login.cuny.edu');
+  assert.ok(resolvedAbdul.length >= 2, 'Sample Person 3 must have executive officer records for AI Club and MSA');
   const abdulClubs = resolvedAbdul.map((a) => a.associatedClubId);
   assert.ok(abdulClubs.includes('club-ai'), 'Must include club-ai');
   assert.ok(abdulClubs.includes('club-msa'), 'Must include club-msa');
 
-  const resolvedMehreen = ecosystemStore.findPersonasByEmail('mehreen.gillani42@login.cuny.edu');
-  assert.ok(resolvedMehreen.length >= 2, 'Mehreen Gillani must have executive officer records for AI Club and MSA');
+  const resolvedMehreen = ecosystemStore.findPersonasByEmail('pilot.fixtured@login.cuny.edu');
+  assert.ok(resolvedMehreen.length >= 2, 'Sample Person 4 must have executive officer records for AI Club and MSA');
   const mehreenClubs = resolvedMehreen.map((m) => m.associatedClubId);
   assert.ok(mehreenClubs.includes('club-ai'), 'Must include club-ai');
   assert.ok(mehreenClubs.includes('club-msa'), 'Must include club-msa');
 
-  const resolvedAdmin = ecosystemStore.findPersonasByEmail('parshotam.lal@login.cuny.edu');
+  const resolvedAdmin = ecosystemStore.findPersonasByEmail('pilot.fixturea@login.cuny.edu');
   assert.ok(resolvedAdmin.length > 0, 'Must find Parsh with @login.cuny.edu');
   assert.equal(resolvedAdmin[0].roleLayer, 'ADMIN');
 });
@@ -358,7 +358,7 @@ test('Privacy: Student and officer emails are NOT visibly printed on login modal
       currentUser: {
         userId: 'admin-parsh',
         name: 'Parsh',
-        email: 'parshotam.lal@login.cuny.edu',
+        email: 'pilot.fixturea@login.cuny.edu',
         roleLayer: 'ADMIN',
         title: 'Platform Admin',
         departmentOrMajor: 'Student Life',
@@ -377,8 +377,8 @@ test('Privacy: Student and officer emails are NOT visibly printed on login modal
 test('Requirement: Phone view responsiveness prevents horizontal cutoff', () => {
   const aiLeader: EcosystemUser = {
     userId: 'user-abdul-ai',
-    name: 'Abdul Rahman',
-    email: 'abdul.rahman@login.cuny.edu',
+    name: 'Sample Person 3',
+    email: 'pilot.fixturec@login.cuny.edu',
     title: 'AI Club President',
     roleLayer: 'LEADER',
     departmentOrMajor: 'CUNY SPS Student',
@@ -412,7 +412,7 @@ test('Plan B: CUNY institutional email domain validation restricts access to aut
   assert.equal(isValidCunyEmail('student.name@stu-mail.sps.cuny.edu'), true, 'Must accept @stu-mail.sps.cuny.edu');
   assert.equal(isValidCunyEmail('faculty@sps.cuny.edu'), true, 'Must accept @sps.cuny.edu');
   assert.equal(isValidCunyEmail('admin@login.cuny.edu'), true, 'Must accept @login.cuny.edu');
-  assert.equal(isValidCunyEmail('parshotam.lal@cuny.edu'), true, 'Must accept @cuny.edu');
+  assert.equal(isValidCunyEmail('pilot.fixturea@cuny.edu'), true, 'Must accept @cuny.edu');
   assert.equal(isValidCunyEmail('student@baruch.cuny.edu'), true, 'Must accept CUNY college subdomains');
   assert.equal(isValidCunyEmail('alumni.test@alumni.cuny.edu'), true, 'Must accept @alumni.cuny.edu');
 
@@ -433,7 +433,7 @@ test('Plan B: requestCunyEmailOtp generates a 6-digit verification code with 10-
   assert.match(rejectRes.message, /Institutional Email Required/i);
 
   // Valid CUNY student email succeeds
-  const testEmail = 'abdul.rahman45@login.cuny.edu';
+  const testEmail = 'pilot.fixturec@login.cuny.edu';
   const res = await requestCunyEmailOtp(testEmail);
 
   assert.equal(res.success, true);
@@ -450,7 +450,7 @@ test('Plan B: requestCunyEmailOtp generates a 6-digit verification code with 10-
 test('Plan B: verifyCunyEmailOtp authenticates student and assigns RBAC clearance strictly based on dynamic executive roster', async () => {
   clearPendingEmailOtp();
 
-  const testEmail = 'abdul.rahman45@login.cuny.edu';
+  const testEmail = 'pilot.fixturec@login.cuny.edu';
   await requestCunyEmailOtp(testEmail);
   const correctCode = getPendingEmailOtp()!.code;
 
@@ -464,12 +464,12 @@ test('Plan B: verifyCunyEmailOtp authenticates student and assigns RBAC clearanc
   assert.equal(wrongEmailRes.success, false);
   assert.match(wrongEmailRes.error!, /email mismatch/i);
 
-  // 3. Validates correct code and resolves known leader persona (Abdul Rahman)
+  // 3. Validates correct code and resolves known leader persona (Sample Person 3)
   const successRes = await verifyCunyEmailOtp(testEmail, correctCode);
   assert.equal(successRes.success, true);
   assert.ok(successRes.user);
   assert.equal(successRes.user.email, testEmail);
-  assert.equal(successRes.user.name, 'Abdul Rahman');
+  assert.equal(successRes.user.name, 'Sample Person 3');
   assert.equal(successRes.user.roleLayer, 'LEADER');
   assert.equal(successRes.user.clearanceLevel, 2);
   assert.equal(successRes.user.associatedClubId, 'club-ai');
@@ -549,9 +549,9 @@ test('Security & Handover: Admin can add, remove, and replace executive officers
   assert.equal(deletedOutgoing, true, 'Admin can clean up archived/graduated entries');
 });
 
-test('RBAC Isolation & Level 2 Access: Asma Essaedi is strictly Level 2 MSA Marketing Lead & Social Media Coordinator', () => {
-  const asmaPersonas = ecosystemStore.findPersonasByEmail('asma.essaedi89@login.cuny.edu');
-  assert.ok(asmaPersonas.length >= 1, 'Asma Essaedi must have records for Leader');
+test('RBAC Isolation & Level 2 Access: Sample Person 8 is strictly Level 2 MSA Marketing Lead & Social Media Coordinator', () => {
+  const asmaPersonas = ecosystemStore.findPersonasByEmail('pilot.fixtureh@login.cuny.edu');
+  assert.ok(asmaPersonas.length >= 1, 'Sample Person 8 must have records for Leader');
   const roles = asmaPersonas.map((p) => p.roleLayer);
   assert.equal(roles.includes('ADMIN'), false, 'Must NOT be in Reviewer/Admin Level 3');
   assert.ok(roles.includes('LEADER'), 'Must be in Level 2 Leader');
@@ -633,7 +633,7 @@ test('Clean Production UI: Modals do not contain Plan B artifacts or hardcoded p
   );
 
   assert.doesNotMatch(roleModalHtml, /Persona:\s*Taylor Jordan/i, 'Must not display persona name next to clearance level');
-  assert.doesNotMatch(roleModalHtml, /Persona:\s*Abdul Rahman/i, 'Must not display persona name next to clearance level');
+  assert.doesNotMatch(roleModalHtml, /Persona:\s*Sample Person 3/i, 'Must not display persona name next to clearance level');
   assert.doesNotMatch(roleModalHtml, /Persona:\s*Parshotam Lal/i, 'Must not display persona name next to clearance level');
 });
 
@@ -760,8 +760,8 @@ test('Leader Proposed Audit Features: Space bookings, Announcements, Member Hub 
   const bgt = ecosystemStore.submitBudgetRequest({
     clubId: 'club-ai',
     clubName: 'Artificial Intelligence Club',
-    submittedBy: 'Abdul Rahman',
-    submitterEmail: 'abdul.rahman45@login.cuny.edu',
+    submittedBy: 'Sample Person 3',
+    submitterEmail: 'pilot.fixturec@login.cuny.edu',
     title: 'Test Grant',
     amount: 100,
     category: 'Event Supplies & Refreshments',
@@ -784,8 +784,8 @@ test('Leader Proposed Audit Features: Space bookings, Announcements, Member Hub 
     expectedAttendance: 30,
     setupNeeds: 'Projector',
     estimatedCost: 0,
-    submittedBy: 'Abdul Rahman',
-    submitterEmail: 'abdul.rahman45@login.cuny.edu',
+    submittedBy: 'Sample Person 3',
+    submitterEmail: 'pilot.fixturec@login.cuny.edu',
   });
   const sp2 = ecosystemStore.submitSpaceRequest({
     clubId: 'club-msa',
@@ -798,8 +798,8 @@ test('Leader Proposed Audit Features: Space bookings, Announcements, Member Hub 
     expectedAttendance: 40,
     setupNeeds: 'Chairs',
     estimatedCost: 0,
-    submittedBy: 'Vasilah Siddiqui',
-    submitterEmail: 'vasilah.siddiqui42@login.cuny.edu',
+    submittedBy: 'Sample Person 6',
+    submitterEmail: 'pilot.fixturef@login.cuny.edu',
   });
   assert.equal(ecosystemStore.reviewSpaceRequest(sp1.id, 'Approved', 'Parsh', 'Approved').success, true);
   const overlapRes = ecosystemStore.reviewSpaceRequest(sp2.id, 'Approved', 'Parsh', 'Approve conflict');
@@ -826,7 +826,7 @@ test('Leader Proposed Audit Features: Space bookings, Announcements, Member Hub 
     question: 'Do I need Python first?',
   });
   assert.equal(q.status, 'Waiting for reply');
-  assert.equal(ecosystemStore.replyToQuestion(q.id, 'No prerequisites needed!', 'Abdul Rahman'), true);
+  assert.equal(ecosystemStore.replyToQuestion(q.id, 'No prerequisites needed!', 'Sample Person 3'), true);
   assert.equal(ecosystemStore.getQuestions('club-ai', 'jordan.student@spsmail.cuny.edu')[0].status, 'Answered');
 
   const post = ecosystemStore.saveBlogPost({
@@ -836,7 +836,7 @@ test('Leader Proposed Audit Features: Space bookings, Announcements, Member Hub 
     content: 'Recap of December builds.',
     tags: ['Demo'],
     status: 'Published',
-    authorName: 'Abdul Rahman',
+    authorName: 'Sample Person 3',
   });
   const draftPost = ecosystemStore.saveBlogPost({
     clubId: 'club-ai',
@@ -845,7 +845,7 @@ test('Leader Proposed Audit Features: Space bookings, Announcements, Member Hub 
     content: 'Should not appear publicly.',
     tags: [],
     status: 'Draft',
-    authorName: 'Abdul Rahman',
+    authorName: 'Sample Person 3',
   });
   const publishedHomeHtml = renderToString(React.createElement(StudentDiscoveryApp));
   assert.match(publishedHomeHtml, /December Demo Day/, 'Published blog post must appear on Home stories feed');
@@ -875,8 +875,8 @@ test('Leader Proposed Audit Features: Space bookings, Announcements, Member Hub 
   });
   assert.equal(
     ecosystemStore.addForumReply(thread.id, {
-      authorName: 'Abdul Rahman',
-      authorEmail: 'abdul.rahman45@login.cuny.edu',
+      authorName: 'Sample Person 3',
+      authorEmail: 'pilot.fixturec@login.cuny.edu',
       message: 'Thursdays at 7 PM!',
     }).success,
     true
@@ -901,7 +901,7 @@ test('Leader Proposed Audit Features: Space bookings, Announcements, Member Hub 
     priority: 'Important',
     message: 'Zoom link posted inside portal.',
     shareToWhatsapp: true,
-    sentBy: 'Abdul Rahman',
+    sentBy: 'Sample Person 3',
   });
   assert.ok(ecosystemStore.getBroadcasts('club-ai').some((b) => b.id === bc.id));
 
@@ -1232,7 +1232,7 @@ test('Requirement 27: Virtual events hide In-Person RSVP while Hybrid and In-Per
   );
   assert.match(leaderWorkspaceHtml, /Club Executive Board/);
   assert.match(leaderWorkspaceHtml, /Regular Club Members/);
-  assert.match(leaderWorkspaceHtml, /Abdul Rahman/);
+  assert.match(leaderWorkspaceHtml, /Sample Person 3/);
   assert.match(leaderWorkspaceHtml, /CUNY Student Member/);
 
   // Strict $500 Semester Budget Cap enforcement
@@ -1246,7 +1246,7 @@ test('Requirement 27: Virtual events hide In-Person RSVP while Hybrid and In-Per
     category: 'Event Supplies & Refreshments',
     justification: 'Supplies for screening night.',
   });
-  const approve350 = ecosystemStore.reviewBudgetRequest(bgt350.id, 'Approved', 'Parshotam Lal (Parsh)', 'Approved in full by Parshotam Lal (Parsh).');
+  const approve350 = ecosystemStore.reviewBudgetRequest(bgt350.id, 'Approved', 'Sample Person 1', 'Approved in full by Sample Person 1.');
   assert.equal(approve350.success, true);
   const animeGov = ecosystemStore.getClubGovernance('club-anime');
   assert.equal(animeGov.budgetCap, 500, 'Semester budget cap must stay $500');
@@ -1262,16 +1262,16 @@ test('Requirement 27: Virtual events hide In-Person RSVP while Hybrid and In-Per
     category: 'Marketing & Merchandise',
     justification: 'Overflow request.',
   });
-  const overCapRes = ecosystemStore.reviewBudgetRequest(bgt200.id, 'Approved', 'Parshotam Lal (Parsh)', 'Try over cap');
+  const overCapRes = ecosystemStore.reviewBudgetRequest(bgt200.id, 'Approved', 'Sample Person 1', 'Try over cap');
   assert.equal(overCapRes.success, false, 'Must block approvals exceeding $500 semester cap');
   assert.match(overCapRes.error || '', /\$500\.00 semester budget cap/);
 
   // Parsh and Anthony are pre-authorized as Level 3 Admins from the start across CUNY domains
   for (const adminEmail of [
-    'parshotam.lal@login.cuny.edu',
-    'parshotam.lal@stu-mail.sps.cuny.edu',
-    'anthony.sweeney@login.cuny.edu',
-    'anthony.sweeney@sps.cuny.edu',
+    'pilot.fixturea@login.cuny.edu',
+    'pilot.fixturea@stu-mail.sps.cuny.edu',
+    'pilot.fixtureb@login.cuny.edu',
+    'pilot.fixtureb@sps.cuny.edu',
   ]) {
     clearPendingEmailOtp();
     assert.equal(ecosystemStore.isEmailAuthorizedForExecutive(adminEmail), true, `${adminEmail} must be pre-authorized`);

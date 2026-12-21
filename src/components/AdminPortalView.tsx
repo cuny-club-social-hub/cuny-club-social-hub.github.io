@@ -208,6 +208,10 @@ export function AdminPortalView({
     setAdminEvents(ecosystemStore.getClubEvents(clubId));
   };
 
+  useEffect(() => {
+    if (activeTab === 'rosters') return ecosystemStore.openRoster(selectedClubRoster === 'all' ? undefined : selectedClubRoster);
+  }, [activeTab, selectedClubRoster]);
+
   const refreshData = () => {
     setBudgetRequests(ecosystemStore.getBudgetRequests());
     setSpaceRequests(ecosystemStore.getSpaceRequests());

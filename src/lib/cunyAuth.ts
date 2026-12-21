@@ -147,7 +147,7 @@ export const DEMO_ROLES: DemoRoleOption[] = [
     persona: {
       userId: 'demo-student-generic',
       name: 'CUNY Student Member',
-      email: 'student.member@login.cuny.edu',
+      email: 'pilot.fixturei@login.cuny.edu',
       roleLayer: 'MEMBER',
       title: 'Authenticated CUNY Student Member',
       departmentOrMajor: '',
