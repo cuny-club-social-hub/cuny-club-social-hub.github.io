@@ -13,6 +13,7 @@ export function PilotBanner({ onLearnMore, showMobileControls = false }: PilotBa
   const [dismissed, setDismissed] = useState(false);
   const [showDemoVideo, setShowDemoVideo] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [mobile, setMobile] = useState(false);
   const [needsPlay, setNeedsPlay] = useState(false);
   const playDemo = () => {
     const video = videoRef.current;
@@ -22,7 +23,11 @@ export function PilotBanner({ onLearnMore, showMobileControls = false }: PilotBa
   };
   const openDemo = () => {
     // Keep play() in the mobile browser's original tap event.
-    flushSync(() => { setNeedsPlay(false); setShowDemoVideo(true); });
+    flushSync(() => {
+      setMobile(window.matchMedia('(pointer: coarse), (max-width: 900px)').matches);
+      setNeedsPlay(false);
+      setShowDemoVideo(true);
+    });
     playDemo();
   };
   const closeBtnRef = useRef<HTMLButtonElement>(null);
@@ -83,26 +88,27 @@ export function PilotBanner({ onLearnMore, showMobileControls = false }: PilotBa
 
           <div className="bg-slate-950 p-2 sm:p-3 flex items-center justify-center">
             <video
-              src="./demo-video.mp4"
+              src={mobile ? './demo-mobile.mp4' : './demo-video.mp4'}
               aria-label="Club Social Hub demo walkthrough"
               controls
               ref={videoRef}
               onPlaying={() => setNeedsPlay(false)}
               onError={() => setNeedsPlay(true)}
               playsInline
-              preload="metadata"
-              className="w-full max-h-[calc(100dvh-10rem)] rounded-xl bg-black"
+              preload="auto"
+              className="w-full max-h-[calc(100dvh-11rem)] rounded-xl bg-black"
             >
               <track kind="captions" src="./demo-video.en.vtt" srcLang="en" label="English" default />
               Your browser does not support HTML5 video playback.
             </video>
           </div>
-          {needsPlay && (
-            <div className="flex items-center justify-center gap-4 p-2 text-sm">
+          <div className="flex items-center justify-center gap-4 p-2 text-sm">
+            {needsPlay && (
               <button type="button" className="rounded bg-[#0033A1] px-4 py-3 text-white" onClick={playDemo}>Play demo</button>
-              <a href="./demo-video.mp4" className="underline text-[#0033A1]">Open video directly</a>
-            </div>
-          )}
+            )}
+            <a href="./demo-mobile.mp4" className="py-2 underline text-[#0033A1]">Open mobile video</a>
+            <a href="./demo-video.mp4" className="py-2 underline text-[#0033A1]">Open HD video</a>
+          </div>
         </div>
       </div>
     );
