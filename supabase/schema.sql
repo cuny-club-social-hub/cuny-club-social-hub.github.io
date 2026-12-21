@@ -319,15 +319,15 @@ DROP POLICY IF EXISTS "Authenticated officers and admins can insert join request
 CREATE POLICY "Authenticated officers and admins can insert join requests" ON public.join_requests
     FOR INSERT TO authenticated
     WITH CHECK (
-        public.is_current_user_club_officer_or_admin(club_id)
-        OR (
-            status = 'Pending'
-            AND reviewed_by IS NULL
-            AND reviewed_at IS NULL
-            AND club_id IS NOT NULL
-            AND lower(student_email) = lower(auth.jwt() ->> 'email')
-            AND length(trim(coalesce(student_email, ''))) > 3
-            AND length(trim(coalesce(student_name, ''))) > 0
+        status = 'Pending'
+        AND reviewed_by IS NULL
+        AND reviewed_at IS NULL
+        AND club_id IS NOT NULL
+        AND length(trim(coalesce(student_email, ''))) > 3
+        AND length(trim(coalesce(student_name, ''))) > 0
+        AND (
+            lower(student_email) = lower(auth.jwt() ->> 'email')
+            OR public.is_current_user_club_officer_or_admin(club_id)
         )
     );
 
