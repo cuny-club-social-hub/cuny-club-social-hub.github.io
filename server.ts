@@ -802,7 +802,7 @@ async function startServer() {
       req.path === '/health' ||
       req.path === '/public/campus' ||
       req.path === '/public/campus.ics' ||
-      /^\/public\/clubs\/[^/]+\/join-requests$/.test(req.path) ||
+      (!req.header('authorization') && /^\/public\/clubs\/[^/]+\/join-requests$/.test(req.path)) ||
       /^\/clubs\/[^/]+\/calendar\.ics$/.test(req.path) ||
       req.path === '/webhooks/email-delivery'
     ) {
@@ -934,7 +934,11 @@ async function startServer() {
   });
 
   // Public Unauthenticated Non-Member Student "Request to Join" Endpoint
-  app.post('/api/public/clubs/:id/join-requests', (req: Request, res: Response) => {
+  app.post('/api/public/clubs/:id/join-requests', (req: AuthedRequest, res: Response) => {
+    if (req.currentUser) {
+      res.status(403).json({ error: 'Use the signed-in application form to submit for yourself.' });
+      return;
+    }
     const clubId = String(req.params.id);
     const db = getDb();
     const club = db.clubs.find((c) => c.clubId === clubId && c.status === 'Active');
@@ -2582,6 +2586,15 @@ async function startServer() {
     );
     if (!joinReq) {
       res.status(404).json({ error: 'Club join request not found.' });
+      return;
+    }
+
+    if (joinReq.status !== 'Pending') {
+      res.status(409).json({ error: 'This application has already been reviewed.' });
+      return;
+    }
+    if (joinReq.userId === user.userId || joinReq.studentEmail.toLowerCase() === user.email.toLowerCase()) {
+      res.status(403).json({ error: 'Another authorized reviewer must decide your application.' });
       return;
     }
 

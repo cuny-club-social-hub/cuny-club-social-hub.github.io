@@ -13,3 +13,12 @@ The static pilot uses demo screens. The verified portal requires Express on the 
 5. For a hosted verified build set VITE_VERIFIED_PORTAL=true when running npm run build. Provide the same project URL and public key plus the private mapping to Express at runtime. Set NODE_ENV=production and serve via HTTPS.
 
 The mapping governs Express. Database requests use Supabase RLS independently. Compare both sets of roles before rollout. Run npm test and npm run lint. Test real email delivery and multiple accounts before production use.
+
+## Join request rollout
+
+1. Run `bash tests/check-join-requests.sh` from the repository root with PostgreSQL tools installed. This creates an isolated local database and uses synthetic accounts. Run `npm test` and `npm run lint` as well.
+2. Deploy the client with separate insert and decision operations. Verify the deployed revision and have reviewers refresh their tabs. Pause reviews during the switch. Older clients use upsert, while the new client depends on the database for roster creation.
+3. After deployment, apply `supabase/migrations/20261221000100_separate_join_reviews.sql` as one transaction in the target Supabase project. Pushing this branch does not run SQL. Do not apply the previous insert-only proposal.
+4. Verify with controlled accounts that pending submissions work, reviewers cannot change applicant details or review their own requests, other clubs remain inaccessible, and one approval creates a roster entry. Verify the reviewer and time, then resume reviews.
+
+Signed-out applications use a typed, unverified email. Check ownership before approving membership. Authenticated submissions must match the session email, including when submitted by an officer or administrator. Officers decide pending requests in assigned clubs and platform admins can review across clubs. The trigger executes with the caller's privileges. Existing roster entries visible to that reviewer are preserved. Check for duplicate roster entries when reviewers have limited roster visibility.

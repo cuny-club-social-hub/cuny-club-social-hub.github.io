@@ -33,6 +33,7 @@ export function StudentJoinClubModal({
   const [studentEmail, setStudentEmail] = useState('');
   const [major, setMajor] = useState('');
   const [interestReason, setInterestReason] = useState('');
+  const [sending, setSending] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [errorNotice, setErrorNotice] = useState('');
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -84,7 +85,7 @@ export function StudentJoinClubModal({
 
   const currentSelectedClub = CLUBS_DATA.find((c) => c.clubId === (club?.clubId || selectedClubId)) || CLUBS_DATA[0];
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorNotice('');
 
@@ -104,7 +105,9 @@ export function StudentJoinClubModal({
       return;
     }
 
-    ecosystemStore.submitJoinRequest({
+    if (sending) return;
+    setSending(true);
+    const saved = await ecosystemStore.submitJoinRequest({
       clubId: currentSelectedClub.clubId,
       clubName: currentSelectedClub.name,
       studentName: resolvedName,
@@ -112,6 +115,8 @@ export function StudentJoinClubModal({
       major: major.trim(),
       interestReason: interestReason.trim() || 'Excited to participate in club meetings and community events.',
     });
+    setSending(false);
+    if (!saved) return setErrorNotice('Could not submit the request. Check your sign-in and CUNY email, then try again.');
 
     setSubmitted(true);
   };
@@ -288,7 +293,7 @@ export function StudentJoinClubModal({
                   Cancel
                 </button>
                 <button
-                  type="submit"
+                  type="submit" disabled={sending}
                   className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition-colors flex items-center gap-1.5"
                 >
                   <Send className="w-3.5 h-3.5" />

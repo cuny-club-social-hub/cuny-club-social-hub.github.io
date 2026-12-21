@@ -187,30 +187,34 @@ export async function fetchJoinRequestsFromSupabase(): Promise<JoinClubRequest[]
   }
 }
 
-export async function upsertJoinRequestToSupabase(req: JoinClubRequest): Promise<boolean> {
+export async function insertJoinRequest(req: JoinClubRequest, signedIn: boolean): Promise<boolean> {
   if (!supabaseClient) return false;
   try {
-    const { error } = await supabaseClient.from('join_requests').upsert({
-      id: req.id,
-      club_id: req.clubId,
-      club_name: req.clubName,
-      student_name: req.studentName,
-      student_email: req.studentEmail,
-      major: req.major,
-      interest_reason: req.interestReason,
-      submitted_at: req.submittedAt,
-      status: req.status,
-      reviewed_by: req.reviewedBy || null,
-      reviewed_at: req.reviewedAt || null,
-    });
-
-    if (error) {
-      console.warn('[Supabase] Error upserting join request:', error.message);
-      return false;
+    if (signedIn) {
+      const { data, error } = await supabaseClient.auth.getSession();
+      if (error || !data.session || data.session.user.email?.toLowerCase() !== req.studentEmail.toLowerCase()) return false;
     }
-    return true;
-  } catch (err) {
-    console.warn('[Supabase] Exception upserting join request:', err);
+    // Public callers have INSERT only. Never request the inserted row back.
+    const { error } = await supabaseClient.from('join_requests').insert({
+      id: req.id, club_id: req.clubId, club_name: req.clubName,
+      student_name: req.studentName, student_email: req.studentEmail,
+      major: req.major, interest_reason: req.interestReason, status: 'Pending',
+    });
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+export async function decideJoinRequest(id: string, clubId: string, status: 'Approved' | 'Rejected') {
+  if (!supabaseClient) return false;
+  try {
+    // PostgreSQL supplies the reviewer, timestamp and approved roster entry.
+    const { data, error } = await supabaseClient.from('join_requests')
+      .update({ status }).eq('id', id).eq('club_id', clubId).eq('status', 'Pending')
+      .select('id').maybeSingle();
+    return !error && data?.id === id;
+  } catch {
     return false;
   }
 }

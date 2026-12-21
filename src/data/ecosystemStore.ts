@@ -9,7 +9,7 @@
 import {
   verifiedPortal, getSupabaseClient, isSupabaseConfigured,
   fetchJoinRequestsFromSupabase,
-  upsertJoinRequestToSupabase,
+  insertJoinRequest, decideJoinRequest,
   fetchBudgetRequestsFromSupabase,
   insertBudgetRequestToSupabase,
   updateBudgetRequestReviewInSupabase,
@@ -2012,34 +2012,42 @@ class EcosystemStore {
     return this.joinRequests;
   }
 
-  public submitJoinRequest(req: Omit<JoinClubRequest, 'id' | 'submittedAt' | 'status'>): JoinClubRequest {
+  public async submitJoinRequest(req: Omit<JoinClubRequest, 'id' | 'submittedAt' | 'status' | 'reviewedBy' | 'reviewedAt'>) {
+    if (this.currentUser && this.currentUser.email.trim().toLowerCase() !== req.studentEmail.trim().toLowerCase()) return false;
     const newReq: JoinClubRequest = {
       ...req,
       id: `req-join-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       submittedAt: new Date().toISOString(),
       status: 'Pending',
     };
-    this.joinRequests = [newReq, ...this.joinRequests];
-    this.saveToStorage();
+    const version = this.sessionVersion;
     if (isSupabaseConfigured) {
-      upsertJoinRequestToSupabase(newReq);
-    }
-    return newReq;
+      if (!(await insertJoinRequest(newReq, Boolean(this.currentUser)))) return false;
+      if (version !== this.sessionVersion || !this.currentUser) return true;
+    } else if (verifiedPortal) return false;
+    this.joinRequests = [newReq, ...this.joinRequests.filter(r => r.id !== newReq.id)];
+    this.saveToStorage();
+    return true;
   }
 
-  public reviewJoinRequest(id: string, status: 'Approved' | 'Rejected', reviewerName: string) {
-    let targetUpdated: JoinClubRequest | undefined;
-    let newlyCreatedMember: ClubMemberRecord | undefined;
-
+  public async reviewJoinRequest(id: string, status: 'Approved' | 'Rejected', reviewerName: string) {
+    const pending = this.joinRequests.find(r => r.id === id && r.status === 'Pending');
+    if (!pending) return false;
+    if (isSupabaseConfigured) {
+      const saved = await decideJoinRequest(id, pending.clubId, status);
+      await this.syncFromSupabase();
+      return saved;
+    }
+    if (verifiedPortal) return false;
+    // Offline demo only. Connected approvals are handled atomically in PostgreSQL.
     this.joinRequests = this.joinRequests.map((r) => {
       if (r.id === id) {
-        targetUpdated = {
+        return {
           ...r,
           status,
           reviewedBy: reviewerName,
           reviewedAt: new Date().toISOString(),
         };
-        return targetUpdated;
       }
       return r;
     });
@@ -2048,7 +2056,7 @@ class EcosystemStore {
     if (status === 'Approved') {
       const targetReq = this.joinRequests.find((r) => r.id === id);
       if (targetReq && !this.members.some((m) => m.email.toLowerCase() === targetReq.studentEmail.toLowerCase() && m.clubId === targetReq.clubId)) {
-        newlyCreatedMember = {
+        const newlyCreatedMember: ClubMemberRecord = {
           memberId: `mem-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           clubId: targetReq.clubId,
           clubName: targetReq.clubName,
@@ -2065,10 +2073,7 @@ class EcosystemStore {
 
     this.saveToStorage();
 
-    if (isSupabaseConfigured) {
-      if (targetUpdated) upsertJoinRequestToSupabase(targetUpdated);
-      if (newlyCreatedMember) upsertMemberToSupabase(newlyCreatedMember);
-    }
+    return true;
   }
 
   // Club Leader -> Admin Budget Requests

@@ -277,14 +277,16 @@ export function ClubLeaderWorkspaceModal({
 
   const currentClub = CLUBS_DATA.find((c) => c.clubId === effectiveClubId) || CLUBS_DATA[0];
 
-  const handleApproveJoin = (id: string, studentName: string) => {
-    ecosystemStore.reviewJoinRequest(id, 'Approved', currentUser.name);
+  const handleApproveJoin = async (id: string, studentName: string) => {
+    const saved = await ecosystemStore.reviewJoinRequest(id, 'Approved', currentUser.name);
+    if (!saved) return setActionSuccessNotice('Could not save this decision. Refresh and check your club access and the request status.');
     setActionSuccessNotice(`Approved ${studentName} for official club membership.`);
     setTimeout(() => setActionSuccessNotice(null), 3000);
   };
 
-  const handleRejectJoin = (id: string, studentName: string) => {
-    ecosystemStore.reviewJoinRequest(id, 'Rejected', currentUser.name);
+  const handleRejectJoin = async (id: string, studentName: string) => {
+    const saved = await ecosystemStore.reviewJoinRequest(id, 'Rejected', currentUser.name);
+    if (!saved) return setActionSuccessNotice('Could not save this decision. Refresh and check your club access and the request status.');
     setActionSuccessNotice(`Declined join application for ${studentName}.`);
     setTimeout(() => setActionSuccessNotice(null), 3000);
   };

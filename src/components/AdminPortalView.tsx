@@ -295,10 +295,11 @@ export function AdminPortalView({
   };
 
   // Join Request Decision Handler
-  const handleJoinDecision = (id: string, status: 'Approved' | 'Rejected', studentName: string) => {
+  const handleJoinDecision = async (id: string, status: 'Approved' | 'Rejected', studentName: string) => {
     const actor = getAdminActor();
     if (!actor) return;
-    ecosystemStore.reviewJoinRequest(id, status, `${actor.name} (Platform Admin)`);
+    const saved = await ecosystemStore.reviewJoinRequest(id, status, `${actor.name} (Platform Admin)`);
+    if (!saved) return showToast('Could not save this decision. Refresh and check your club access and the request status.');
     showToast(`Join request for ${studentName} ${status.toLowerCase()}.`);
   };
 

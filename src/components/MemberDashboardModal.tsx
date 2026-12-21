@@ -145,12 +145,12 @@ export function MemberDashboardModal({
     showToast('RSVP cancelled.');
   };
 
-  const handleQuickJoin = (club: ClubDiscoveryItem) => {
+  const handleQuickJoin = async (club: ClubDiscoveryItem) => {
     if (onOpenJoinClub) {
       onOpenJoinClub(club);
       return;
     }
-    ecosystemStore.submitJoinRequest({
+    const saved = await ecosystemStore.submitJoinRequest({
       clubId: club.clubId,
       clubName: club.name,
       studentName: currentUser.name,
@@ -158,6 +158,7 @@ export function MemberDashboardModal({
       major: currentUser.departmentOrMajor || 'CUNY SPS Student',
       interestReason: 'Applying directly from Member Hub.',
     });
+    if (!saved) return showToast('Could not submit the request. Check your sign-in and CUNY email, then try again.');
     showToast(`Membership request submitted for ${club.name}!`);
   };
 
