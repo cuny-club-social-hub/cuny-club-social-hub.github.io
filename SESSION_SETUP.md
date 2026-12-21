@@ -22,3 +22,13 @@ The mapping governs Express. Database requests use Supabase RLS independently. C
 4. Verify with controlled accounts that pending submissions work, reviewers cannot change applicant details or review their own requests, other clubs remain inaccessible, and one approval creates a roster entry. Verify the reviewer and time, then resume reviews.
 
 Signed-out applications use a typed, unverified email. Check ownership before approving membership. Authenticated submissions must match the session email, including when submitted by an officer or administrator. Officers decide pending requests in assigned clubs and platform admins can review across clubs. The trigger executes with the caller's privileges. Existing roster entries visible to that reviewer are preserved. Check for duplicate roster entries when reviewers have limited roster visibility.
+
+## MSA session verification record
+
+The local preview returned HTTP 200 for health and 401 for a signed-out session. Supabase recorded a successful sign-in during the first attempt. The portal did not establish access. The Express record used an older email domain and the server lacked an account link.
+
+The temporary preview was corrected. With simulated identities the matching account returned 200 and a mismatched email returned 403. Automated checks cover the roster address, MSA editor assignment, mismatched email and safe migration of the original seed. All 57 tests passed, along with TypeScript and the pilot build.
+
+**Pending manual retest** — Use a fresh code on the verified portal. Confirm the session endpoint returns 200, check MSA access and absence of global admin controls, reload, sign out and confirm the session is gone. Do not record codes, tokens or personal identifiers in test reports.
+
+The repository Actions secret HUB_AUTH_LINKS is reserved for server deployment. The Pages workflow does not consume it. Configure it separately at Express runtime through the backend host's secret store. Never include the mapping in a static frontend build.

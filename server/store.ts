@@ -1291,7 +1291,16 @@ function createCatalogClubs(): Club[] {
   ];
 }
 
-function createInitialDatabase(): HubDatabase {
+export function migrateMsaCoordinator(users: User[]): boolean {
+  const coordinator = users.find(u => u.userId === 'usr-lead-msa-asma' &&
+    u.identitySubject === 'cuny-sso|aessaedi-89' &&
+    u.email.toLowerCase() === 'asma.essaedi89@stu-mail.sps.cuny.edu');
+  if (!coordinator || users.some(u => u.email.toLowerCase() === 'asma.essaedi89@login.cuny.edu')) return false;
+  coordinator.email = 'asma.essaedi89@login.cuny.edu';
+  return true;
+}
+
+export function createInitialDatabase(): HubDatabase {
   const users: User[] = [
     {
       userId: 'usr-sl-super',
@@ -1429,7 +1438,7 @@ function createInitialDatabase(): HubDatabase {
     {
       userId: 'usr-lead-msa-asma',
       name: 'Asma Essaedi',
-      email: 'ASMA.ESSAEDI89@stu-mail.sps.cuny.edu',
+      email: 'asma.essaedi89@login.cuny.edu',
       identitySubject: 'cuny-sso|aessaedi-89',
       title: 'Marketing Lead & Social Media Coordinator',
       departmentOrMajor: 'B.S. in Information Systems',
@@ -2616,7 +2625,7 @@ export function getDb(): HubDatabase {
     if (fs.existsSync(STORE_PATH)) {
       const raw = fs.readFileSync(STORE_PATH, 'utf-8');
       cachedDb = JSON.parse(raw) as HubDatabase;
-      let migrated = false;
+      let migrated = migrateMsaCoordinator(cachedDb.users);
       if (!Array.isArray(cachedDb.announcements)) {
         cachedDb.announcements = createInitialAnnouncements();
         migrated = true;

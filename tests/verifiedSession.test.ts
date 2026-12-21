@@ -34,3 +34,29 @@ test('configuration errors and service outages fail closed', async () => {
   assert.equal((await authenticate('Bearer valid',async()=>{throw Error()},()=>[account],links)).status,503);
   assert.equal((await run('Bearer valid',[account],'{')).status,503);
 });
+
+import { createInitialDatabase, migrateMsaCoordinator } from '../server/store.ts';
+import { INITIAL_EXECUTIVE_OFFICERS } from '../src/data/ecosystemStore.ts';
+
+test('MSA coordinator matches the active frontend roster and remains a scoped editor', async () => {
+  const db = createInitialDatabase();
+  const user = db.users.find(u => u.userId === 'usr-lead-msa-asma')!;
+  const officer = INITIAL_EXECUTIVE_OFFICERS.find(o => o.id === 'exec-msa-asma')!;
+  assert.equal(user.email, officer.email);
+  assert.equal(user.systemRole, 'STANDARD_USER');
+  assert.ok(db.memberships.some(m => m.userId === user.userId && m.clubId === 'club-msa' && m.role === 'EDITOR' && m.status === 'Active'));
+  const check = (email: string) => authenticate('Bearer fixture', async () => ({ ...identity, email }),
+    () => db.users, JSON.stringify({ subject: user.userId }));
+  assert.equal((await check(officer.email)).status, 200);
+  assert.equal((await check('unrelated@cuny.edu')).status, 403);
+});
+
+test('legacy email migration preserves customized records and avoids duplicate addresses', () => {
+  const user = createInitialDatabase().users.find(u => u.userId === 'usr-lead-msa-asma')!;
+  const legacy = { ...user, email: user.email.replace('@login.', '@stu-mail.sps.') };
+  assert.equal(migrateMsaCoordinator([legacy, { ...user, userId: 'other' }]), false);
+  assert.equal(migrateMsaCoordinator([{ ...legacy, email: 'custom@cuny.edu' }]), false);
+  assert.equal(migrateMsaCoordinator([legacy]), true);
+  assert.deepEqual(legacy, user);
+  assert.equal(migrateMsaCoordinator([legacy]), false);
+});
