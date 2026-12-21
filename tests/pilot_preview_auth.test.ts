@@ -1439,11 +1439,12 @@ test('VoiceOver Screen Reader Labels, Native Calendar Day Buttons, Wrapped Pilot
   );
 });
 
-test('Pilot banner provides an accessibility statement and a contact without signing in', () => {
+test('Pilot banner provides keyboard and caption guidance without the contact section', () => {
   const html = renderToString(React.createElement(PilotBanner));
   assert.match(html, /aria-haspopup="dialog"[^>]*>Accessibility help</);
   assert.match(html, /<dialog[^>]+aria-labelledby="([^"]+)"[^>]*><h2 id="\1"[^>]*>Accessibility statement/);
-  assert.match(html, /href="mailto:studentlife@sps\.cuny\.edu\?subject=/);
+  assert.match(html, /English captions are available/);
+  assert.doesNotMatch(html, /Report a barrier|href="mailto:studentlife@sps\.cuny\.edu\?subject=/);
 });
 
 test('Demo captions have ordered, non-overlapping cues covering the walkthrough', async () => {
