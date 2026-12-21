@@ -1,3 +1,4 @@
+import { authenticate, projectVerifier } from './server/verifiedSession.ts';
 import 'dotenv/config';
 import { DraftUpdateError, updateDraft } from './server/draftUpdates.ts';
 import express, { type NextFunction, type Request, type Response } from 'express';
@@ -795,10 +796,9 @@ async function startServer() {
   reminderInterval.unref();
 
   // Auth middleware resolving verified CUNY identity
-  app.use('/api', (req: AuthedRequest, res: Response, next: NextFunction) => {
+  const verify = projectVerifier(process.env);
+  app.use('/api', async (req: AuthedRequest, res: Response, next: NextFunction) => {
     if (
-      req.path === '/auth/personas' ||
-      req.path === '/auth/login' ||
       req.path === '/health' ||
       req.path === '/public/campus' ||
       req.path === '/public/campus.ics' ||
@@ -809,18 +809,15 @@ async function startServer() {
       next();
       return;
     }
-    const userId = req.header('x-cuny-user-id');
-    if (!userId) {
-      res.status(401).json({ error: 'Institutional authentication required. Sign in via CUNY SSO.' });
+    res.set('Cache-Control', 'private, no-store');
+    const result = await authenticate(req.header('authorization'), verify,
+      () => getDb().users, process.env.HUB_AUTH_LINKS);
+    if (result.status !== 200) {
+      res.status(result.status).json({ error: result.status === 401 ? 'Sign in with a verified CUNY account.'
+        : result.status === 403 ? 'Account not approved for this portal.' : 'Authentication service unavailable.' });
       return;
     }
-    const db = getDb();
-    const user = db.users.find((u) => u.userId === userId);
-    if (!user || user.status !== 'Active') {
-      res.status(403).json({ error: 'Institutional account is inactive or access has been revoked.' });
-      return;
-    }
-    req.currentUser = user;
+    req.currentUser = result.user;
     next();
   });
 
@@ -828,65 +825,8 @@ async function startServer() {
     res.json({ status: 'ok', service: 'cuny-sps-club-social-hub' });
   });
 
-  app.get('/api/auth/personas', (_req, res) => {
-    const db = getDb();
-    const personas = db.users.map((user) => {
-      const memberships = db.memberships
-        .filter((m) => m.userId === user.userId && m.status === 'Active')
-        .map((m) => {
-          const club = db.clubs.find((c) => c.clubId === m.clubId);
-          return {
-            ...m,
-            clubName: club?.name ?? m.clubId,
-            clubShortCode: club?.shortCode ?? m.clubId,
-            clubStatus: club?.status ?? 'Active',
-          };
-        });
-      return { user, memberships };
-    });
-    res.json({ personas });
-  });
-
-  app.post('/api/auth/login', (req, res) => {
-    const { userId, email } = req.body as { userId?: string; email?: string };
-    const db = getDb();
-    const user = db.users.find(
-      (u) => (userId && u.userId === userId) || (email && u.email.toLowerCase() === email.toLowerCase())
-    );
-    if (!user) {
-      res.status(404).json({ error: 'No verified CUNY SPS institutional identity matched those credentials.' });
-      return;
-    }
-    if (user.status !== 'Active') {
-      res.status(403).json({ error: 'Platform access for this institutional account has been revoked by Student Life.' });
-      return;
-    }
-    user.lastLoginAt = new Date().toISOString();
-    recordAudit({
-      actorId: user.userId,
-      actorName: user.name,
-      actorRole: user.systemRole,
-      action: 'DEMO_PERSONA_LOGIN',
-      category: 'Authentication',
-      target: user.identitySubject,
-      details: `Demo persona selected (${user.email}); institutional identity was not verified.`,
-    });
-    const memberships = db.memberships
-      .filter((m) => m.userId === user.userId && m.status === 'Active')
-      .map((m) => {
-        const club = db.clubs.find((c) => c.clubId === m.clubId);
-        return {
-          ...m,
-          clubName: club?.name ?? m.clubId,
-          clubShortCode: club?.shortCode ?? m.clubId,
-          clubStatus: club?.status ?? 'Active',
-        };
-      });
-    res.json({
-      user,
-      memberships,
-      effectiveAdminRole: user.systemRole === 'STANDARD_USER' ? null : user.systemRole,
-    });
+  app.all(['/api/auth/login', '/api/auth/personas'], (_req, res) => {
+    res.status(410).json({ error: 'Use Supabase email verification.' });
   });
 
   app.get('/api/auth/session', (req: AuthedRequest, res) => {
@@ -8531,8 +8471,9 @@ async function startServer() {
   }
 
   const PORT = Number(process.env.PORT || 3000);
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`CUNY SPS Club Social Hub server running on http://0.0.0.0:${PORT}`);
+  const host = process.env.VITE_VERIFIED_PORTAL === 'true' && process.env.NODE_ENV !== 'production' ? '127.0.0.1' : '0.0.0.0';
+  app.listen(PORT, host, () => {
+    console.log(`CUNY SPS Club Social Hub server running on http://${host}:${PORT}`);
   });
 }
 

@@ -19,6 +19,9 @@ import {
 } from './utils/rbac';
 import { Shield, AlertCircle, CheckCircle2, X } from 'lucide-react';
 
+import { verifiedPortal, getSupabaseClient } from './lib/supabaseClient';
+import { loadPortalUser } from './lib/verifiedSession';
+
 export default function App() {
   const [currentUser, setCurrentUser] = useState<EcosystemUser | null>(() => {
     const raw = ecosystemStore.getCurrentUser();
@@ -83,6 +86,25 @@ export default function App() {
   };
 
   useEffect(() => {
+    if (verifiedPortal) {
+      const client = getSupabaseClient();
+      if (!client) return;
+      let version = 0;
+      const { data } = client.auth.onAuthStateChange((_event, session) => {
+        const id = ++version;
+        if (!session) {
+          ecosystemStore.setCurrentUser(null);
+          return;
+        }
+        // Fetch outside Supabase's auth callback lock.
+        setTimeout(async () => {
+          if (version !== id) return;
+          const user = await loadPortalUser().catch(() => null);
+          if (version === id) ecosystemStore.setCurrentUser(user ? enrichUserWithRbac(user) : null);
+        }, 0);
+      });
+      return () => { version++; data.subscription.unsubscribe(); };
+    }
     checkPendingSso();
 
     const handlePageShow = () => {
@@ -168,12 +190,17 @@ export default function App() {
     return () => window.removeEventListener('hashchange', handleHash);
   }, [currentUser]);
 
+  const openSignIn = () => {
+    if (verifiedPortal) handleRedirectToCunyLogin('');
+    else setShowRoleModal(true);
+  };
+
   const handleOpenAdminPortal = () => {
     if (currentUser?.roleLayer === 'ADMIN') {
       window.location.hash = 'admin-portal';
       setAppMode('admin-portal');
     } else {
-      setShowRoleModal(true);
+      openSignIn();
     }
   };
 
@@ -266,7 +293,7 @@ export default function App() {
             window.location.hash = designated.hash;
             setAppMode(designated.targetRoute);
           }}
-          onOpenRoleSwitcher={() => setShowRoleModal(true)}
+          onOpenRoleSwitcher={openSignIn}
         />
       </>
     );
@@ -315,7 +342,7 @@ export default function App() {
             window.location.hash = designated.hash;
             setAppMode(designated.targetRoute);
           }}
-          onOpenRoleSwitcher={() => setShowRoleModal(true)}
+          onOpenRoleSwitcher={openSignIn}
         />
       </>
     );
@@ -369,7 +396,7 @@ export default function App() {
             window.location.hash = designated.hash;
             setAppMode(designated.targetRoute);
           }}
-          onOpenRoleSwitcher={() => setShowRoleModal(true)}
+          onOpenRoleSwitcher={openSignIn}
         />
       </>
     );
@@ -382,7 +409,7 @@ export default function App() {
       {renderRbacBanner()}
       <StudentDiscoveryApp
         currentUser={currentUser}
-        onOpenRoleModal={() => setShowRoleModal(true)}
+        onOpenRoleModal={openSignIn}
         onOpenAdminPortal={handleOpenAdminPortal}
         onOpenLeaderPortal={handleOpenLeaderPortal}
         onOpenCunyLogin={() => handleRedirectToCunyLogin('')}
@@ -420,7 +447,7 @@ export default function App() {
           window.location.hash = designated.hash;
           setAppMode(designated.targetRoute);
         }}
-        onOpenRoleSwitcher={() => setShowRoleModal(true)}
+        onOpenRoleSwitcher={openSignIn}
       />
     </>
   );

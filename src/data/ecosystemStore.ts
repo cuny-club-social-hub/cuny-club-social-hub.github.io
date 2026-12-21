@@ -7,7 +7,7 @@
  */
 
 import {
-  isSupabaseConfigured,
+  verifiedPortal, getSupabaseClient, isSupabaseConfigured,
   fetchJoinRequestsFromSupabase,
   upsertJoinRequestToSupabase,
   fetchBudgetRequestsFromSupabase,
@@ -821,7 +821,24 @@ class EcosystemStore {
   private isSyncingWithCloud = false;
   private cloudSyncConnected = false;
 
+  private sessionVersion = 0;
+
+  private clearSessionData() {
+    this.sessionVersion++;
+    this.realtimeUnsubscribe?.();
+    this.realtimeUnsubscribe = null;
+    this.cloudSyncConnected = false;
+    this.members = [];
+    this.joinRequests = [];
+    this.budgetRequests = [];
+    this.collabRequests = [];
+  }
+
   constructor() {
+    if (verifiedPortal) {
+      this.clearSessionData();
+      return;
+    }
     this.loadFromStorage();
     if (typeof window !== 'undefined' && isSupabaseConfigured) {
       this.initSupabaseSync();
@@ -837,20 +854,23 @@ class EcosystemStore {
   }
 
   private async initSupabaseSync() {
+    const version = this.sessionVersion;
     await this.syncFromSupabase();
+    if (version !== this.sessionVersion) return;
 
     if (this.realtimeUnsubscribe) {
       this.realtimeUnsubscribe();
     }
 
-    this.realtimeUnsubscribe = subscribeToRealtimeEcosystem((table, eventType, payload) => {
-      console.log(`[Cloud Sync] Change on ${table} (${eventType}):`, payload);
+    this.realtimeUnsubscribe = subscribeToRealtimeEcosystem(() => {
+      if (version !== this.sessionVersion) return;
       this.syncFromSupabase();
     });
   }
 
   public async syncFromSupabase() {
-    if (!isSupabaseConfigured) {
+    const version = this.sessionVersion;
+    if (!isSupabaseConfigured || (verifiedPortal && !this.currentUser)) {
       this.cloudSyncConnected = false;
       return;
     }
@@ -865,6 +885,7 @@ class EcosystemStore {
         fetchMembersFromSupabase(),
       ]);
 
+      if (version !== this.sessionVersion) return;
       const anySuccess =
         remoteJoins !== null ||
         remoteBudgets !== null ||
@@ -882,7 +903,7 @@ class EcosystemStore {
       if (remoteCollabs !== null) {
         this.collabRequests = remoteCollabs.filter((c) => !/\bqa\s*test\b/i.test(c.eventTitle || '') && !/\bqa\s*test\b/i.test(c.submittedBy || ''));
       }
-      if (remoteMembers && remoteMembers.length > 0) {
+      if (remoteMembers && (verifiedPortal || remoteMembers.length > 0)) {
         this.members = remoteMembers;
       }
 
@@ -900,7 +921,7 @@ class EcosystemStore {
     if (typeof window === 'undefined') return;
     try {
       const savedUser = localStorage.getItem(STORAGE_KEYS.CURRENT_USER);
-      if (savedUser) {
+      if (!verifiedPortal && savedUser) {
         this.currentUser = JSON.parse(savedUser);
         if (this.currentUser?.departmentOrMajor === 'Information Systems, B.S.') {
           this.currentUser = { ...this.currentUser, departmentOrMajor: '' };
@@ -1163,9 +1184,10 @@ class EcosystemStore {
   }
 
   private saveToStorage() {
+    if (verifiedPortal) { this.notify(); return; }
     if (typeof window === 'undefined') return;
     try {
-      if (this.currentUser) {
+      if (!verifiedPortal && this.currentUser) {
         localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(this.currentUser));
       } else {
         localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
@@ -1221,13 +1243,17 @@ class EcosystemStore {
   }
 
   public setCurrentUser(user: EcosystemUser | null) {
+    const changed = this.currentUser?.userId !== user?.userId || this.currentUser?.roleLayer !== user?.roleLayer
+      || JSON.stringify(this.currentUser?.associatedClubIds) !== JSON.stringify(user?.associatedClubIds);
+    if (verifiedPortal && changed) this.clearSessionData();
     this.currentUser = user;
     this.saveToStorage();
+    if (verifiedPortal && changed && user) void this.initSupabaseSync();
   }
 
   public logout() {
-    this.currentUser = null;
-    this.saveToStorage();
+    if (verifiedPortal) void getSupabaseClient()?.auth.signOut({ scope: 'local' });
+    this.setCurrentUser(null);
   }
 
   // ==============================================================================

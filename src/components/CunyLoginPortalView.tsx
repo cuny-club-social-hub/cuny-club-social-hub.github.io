@@ -1,3 +1,4 @@
+import { verifiedPortal } from '../lib/supabaseClient';
 import React, { useState } from 'react';
 import {
   ExternalLink,
@@ -247,7 +248,7 @@ export function CunyLoginPortalView({ onLoginSuccess, onCancel, initialEmail = '
         </div>
 
         {/* 1-Click Demo Personas */}
-        <div className="space-y-1.5 text-left">
+        <div hidden={verifiedPortal} className="space-y-1.5 text-left">
           <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
             Explore with Preloaded Personas (Demo Mode):
           </span>

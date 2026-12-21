@@ -8,6 +8,8 @@ import type {
 
 const env = (typeof import.meta !== 'undefined' && (import.meta as any).env) ? (import.meta as any).env : (typeof process !== 'undefined' ? process.env : {}) as Record<string, string | undefined>;
 
+export const verifiedPortal = env.VITE_VERIFIED_PORTAL === 'true';
+
 export function getActiveSupabaseCredentials(): { url: string; anonKey: string; isConfigured: boolean } {
   let url = env.VITE_SUPABASE_URL || '';
   let anonKey = env.VITE_SUPABASE_ANON_KEY || '';
@@ -15,7 +17,7 @@ export function getActiveSupabaseCredentials(): { url: string; anonKey: string; 
   if (typeof localStorage !== 'undefined') {
     const storedUrl = localStorage.getItem('cuny_supabase_url');
     const storedKey = localStorage.getItem('cuny_supabase_anon_key');
-    if (storedUrl && storedKey) {
+    if (!verifiedPortal && storedUrl && storedKey) {
       url = storedUrl;
       anonKey = storedKey;
     }
@@ -43,6 +45,7 @@ export function getSupabaseClient(): SupabaseClient | null {
     dynamicClient = createClient(url, anonKey, {
       auth: {
         persistSession: true,
+        ...(verifiedPortal ? { storageKey: 'club-hub-verified', detectSessionInUrl: false } : {}),
         autoRefreshToken: true,
       },
     });
@@ -126,16 +129,16 @@ export async function verifySupabaseEmailOtp(
   }
 
   try {
-    const { error } = await client.auth.verifyOtp({
+    const { data, error } = await client.auth.verifyOtp({
       email: email.trim().toLowerCase(),
       token: token.trim(),
       type: 'email',
     });
 
-    if (error) {
+    if (error || !data.session) {
       return {
         success: false,
-        error: error.message || 'Invalid or expired 6-digit verification code.',
+        error: error?.message || 'Invalid or expired 6-digit verification code.',
       };
     }
 

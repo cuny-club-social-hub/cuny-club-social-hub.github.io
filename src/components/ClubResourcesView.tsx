@@ -64,7 +64,7 @@ const CATEGORY_ORDER: ClubResourceCategory[] = [
   'Financial Reimbursement Forms',
 ];
 
-const STORAGE_KEY = 'cuny_sps_hub_user_id';
+import { sessionFetch } from '../lib/verifiedSession';
 
 function isPdfExportableCategory(category: ClubResourceCategory): boolean {
   return (
@@ -283,10 +283,7 @@ export function ClubResourcesView({ clubs = [], activeClubId }: ClubResourcesVie
     setError('');
     setNotice('');
     try {
-      const userId = session?.user.userId ?? localStorage.getItem(STORAGE_KEY) ?? '';
-      const response = await fetch(`/api/resources/${resource.resourceId}/download`, {
-        headers: userId ? { 'x-cuny-user-id': userId } : {},
-      });
+      const response = await sessionFetch(`/api/resources/${resource.resourceId}/download`);
       if (!response.ok) {
         const errPayload = (await response.json().catch(() => ({}))) as { error?: string };
         throw new Error(errPayload.error || `Download failed (${response.status})`);
