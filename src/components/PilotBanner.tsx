@@ -1,6 +1,6 @@
 import { containModalFocus } from '../lib/containModalFocus';
 import React, { useState, useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { AlertTriangle, Play, X } from 'lucide-react';
 import { AccessibilityMenu } from './AccessibilityMenu';
 
@@ -12,6 +12,19 @@ interface PilotBannerProps {
 export function PilotBanner({ onLearnMore, showMobileControls = false }: PilotBannerProps) {
   const [dismissed, setDismissed] = useState(false);
   const [showDemoVideo, setShowDemoVideo] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [needsPlay, setNeedsPlay] = useState(false);
+  const playDemo = () => {
+    const video = videoRef.current;
+    if (video) void video.play().catch(() => {
+      if (videoRef.current === video && video.paused) setNeedsPlay(true);
+    });
+  };
+  const openDemo = () => {
+    // Keep play() in the mobile browser's original tap event.
+    flushSync(() => { setNeedsPlay(false); setShowDemoVideo(true); });
+    playDemo();
+  };
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const triggerBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -73,15 +86,23 @@ export function PilotBanner({ onLearnMore, showMobileControls = false }: PilotBa
               src="./demo-video.mp4"
               aria-label="Club Social Hub demo walkthrough"
               controls
-              autoPlay
+              ref={videoRef}
+              onPlaying={() => setNeedsPlay(false)}
+              onError={() => setNeedsPlay(true)}
               playsInline
               preload="metadata"
-              className="w-full max-h-[78vh] rounded-xl bg-black"
+              className="w-full max-h-[calc(100dvh-10rem)] rounded-xl bg-black"
             >
               <track kind="captions" src="./demo-video.en.vtt" srcLang="en" label="English" default />
               Your browser does not support HTML5 video playback.
             </video>
           </div>
+          {needsPlay && (
+            <div className="flex items-center justify-center gap-4 p-2 text-sm">
+              <button type="button" className="rounded bg-[#0033A1] px-4 py-3 text-white" onClick={playDemo}>Play demo</button>
+              <a href="./demo-video.mp4" className="underline text-[#0033A1]">Open video directly</a>
+            </div>
+          )}
         </div>
       </div>
     );
@@ -125,9 +146,9 @@ export function PilotBanner({ onLearnMore, showMobileControls = false }: PilotBa
             <button
               ref={triggerBtnRef}
               type="button"
-              onClick={() => setShowDemoVideo(true)}
+              onClick={openDemo}
               aria-label="Watch Demo — platform walkthrough"
-              className="on-dark inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-[#0033A1] hover:bg-[#011D49] text-white text-[10px] font-bold transition-colors cursor-pointer shadow-2xs"
+              className="min-h-11 sm:min-h-0 on-dark inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-[#0033A1] hover:bg-[#011D49] text-white text-[10px] font-bold transition-colors cursor-pointer shadow-2xs"
             >
               <Play className="w-2.5 h-2.5 text-[#FFB71B] fill-[#FFB71B]" />
               <span>Watch Demo</span>
@@ -189,9 +210,9 @@ export function PilotBanner({ onLearnMore, showMobileControls = false }: PilotBa
             <button
               ref={triggerBtnRef}
               type="button"
-              onClick={() => setShowDemoVideo(true)}
+              onClick={openDemo}
               aria-label="Watch Demo — platform walkthrough"
-              className="on-dark inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#0033A1] hover:bg-[#011D49] text-white text-[11px] sm:text-xs font-bold transition-colors cursor-pointer shadow-xs"
+              className="min-h-11 sm:min-h-0 on-dark inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#0033A1] hover:bg-[#011D49] text-white text-[11px] sm:text-xs font-bold transition-colors cursor-pointer shadow-xs"
               title="Watch platform demo video"
             >
               <Play className="w-3 h-3 text-[#FFB71B] fill-[#FFB71B] shrink-0" />
@@ -230,10 +251,6 @@ function AccessibilityHelp() {
         <div className="mt-4 space-y-3 text-sm leading-relaxed">
           <p>Club Social Hub is a student prototype. We aim to meet WCAG 2.2 Level AA. Testing is ongoing, including keyboard and screen reader checks.</p>
           <p>Use Tab and Shift+Tab to move between controls. Press Escape to close this window. English captions are available in the demo player.</p>
-          <h3 className="font-bold">Report a barrier or request another format</h3>
-          <p>Tell Student Life which page you were using and what you were trying to do. Please leave out passwords, sign-in codes and private student records.</p>
-          <a className="block break-all font-bold text-[#0033A1] underline"
-            href="mailto:studentlife@sps.cuny.edu?subject=Club%20Social%20Hub%20accessibility">studentlife@sps.cuny.edu</a>
         </div>
         <form method="dialog" className="mt-5">
           <button className="on-dark rounded-lg bg-[#0033A1] text-white px-5 py-2 font-bold cursor-pointer">Close</button>
