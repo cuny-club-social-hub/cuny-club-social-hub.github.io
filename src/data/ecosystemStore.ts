@@ -7,7 +7,7 @@
  */
 
 import {
-  verifiedPortal, getSupabaseClient, isSupabaseConfigured,
+  demoRole, verifiedPortal, getSupabaseClient, isSupabaseConfigured,
   fetchJoinRequestsFromSupabase,
   insertJoinRequest, decideJoinRequest,
   fetchBudgetRequestsFromSupabase,
@@ -1248,6 +1248,10 @@ class EcosystemStore {
   }
 
   public logout() {
+    if (demoRole) {
+      window.location.replace('./#cuny-login');
+      return;
+    }
     if (verifiedPortal) void getSupabaseClient()?.auth.signOut({ scope: 'local' });
     this.setCurrentUser(null);
   }

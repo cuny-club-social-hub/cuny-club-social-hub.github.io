@@ -244,6 +244,11 @@ export function initiateCunySso(): {
 /**
  * Activates a demo persona with full RBAC clearance for safe local evaluation.
  */
+export function launchPreview(role: 'MEMBER' | 'LEADER' | 'ADMIN') {
+  const route = { MEMBER: 'member-hub', LEADER: 'leader-portal', ADMIN: 'admin-portal' }[role];
+  window.location.assign('./?demo=' + role + '#' + route);
+}
+
 export function activateDemoRole(role: 'MEMBER' | 'LEADER' | 'ADMIN', userOverride?: EcosystemUser): EcosystemUser {
   const selectedPersona = userOverride || DEMO_ROLES.find((d) => d.role === role)?.persona || DEMO_ROLES[0].persona;
   const enriched = enrichUserWithRbac(selectedPersona);

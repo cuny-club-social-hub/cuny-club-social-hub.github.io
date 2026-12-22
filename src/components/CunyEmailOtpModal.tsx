@@ -25,7 +25,7 @@ import {
   verifyCunyEmailOtp,
   isValidCunyEmail,
   DEMO_ROLES,
-  activateDemoRole,
+  activateDemoRole, launchPreview,
   SSO_EXPLANATION
 } from '../lib/cunyAuth';
 import { EcosystemUser, ecosystemStore } from '../data/ecosystemStore';
@@ -173,6 +173,10 @@ export function CunyEmailOtpModal({
   };
 
   const handleQuickLaunchRole = (role: 'MEMBER' | 'LEADER' | 'ADMIN') => {
+    if (verifiedPortal) {
+      launchPreview(role);
+      return;
+    }
     const user = activateDemoRole(role);
     if (onLoginSuccess) {
       onLoginSuccess(user);
@@ -242,7 +246,7 @@ export function CunyEmailOtpModal({
 
           <button
             type="button"
-            hidden={verifiedPortal} onClick={() => setActiveTab('demo_roles')}
+            onClick={() => setActiveTab('demo_roles')}
             className={`shrink-0 py-2.5 px-3 border-b-2 transition-all flex items-center gap-1.5 rounded-t-lg cursor-pointer ${
               activeTab === 'demo_roles'
                 ? 'border-indigo-600 text-indigo-700 bg-white font-bold shadow-2xs'

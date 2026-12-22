@@ -8,9 +8,13 @@ import type {
 
 const env = (typeof import.meta !== 'undefined' && (import.meta as any).env) ? (import.meta as any).env : (typeof process !== 'undefined' ? process.env : {}) as Record<string, string | undefined>;
 
+const preview = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('demo');
+export const demoRole = preview === 'MEMBER' || preview === 'LEADER' || preview === 'ADMIN' ? preview : null;
+
 export const verifiedPortal = env.VITE_VERIFIED_PORTAL === 'true';
 
 export function getActiveSupabaseCredentials(): { url: string; anonKey: string; isConfigured: boolean } {
+  if (demoRole) return { url: '', anonKey: '', isConfigured: false };
   let url = env.VITE_SUPABASE_URL || '';
   let anonKey = env.VITE_SUPABASE_ANON_KEY || '';
 
