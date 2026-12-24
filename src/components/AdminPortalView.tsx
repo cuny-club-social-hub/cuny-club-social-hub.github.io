@@ -1,3 +1,4 @@
+import { demoRole } from '../lib/supabaseClient';
 import { containModalFocus } from '../lib/containModalFocus';
 import React, { useState, useEffect } from 'react';
 import {
@@ -211,6 +212,10 @@ export function AdminPortalView({
     setAdminClubSuspended(gov.suspended);
     setAdminEvents(ecosystemStore.getClubEvents(clubId));
   };
+
+  useEffect(() => {
+    if (activeTab === 'rosters') return ecosystemStore.openRoster(selectedClubRoster === 'all' ? undefined : selectedClubRoster);
+  }, [activeTab, selectedClubRoster]);
 
   const refreshData = () => {
     setBudgetRequests(ecosystemStore.getBudgetRequests());
@@ -922,7 +927,7 @@ export function AdminPortalView({
               title="Sign out of Admin Portal"
             >
               <LogOut className="w-4 h-4" />
-              <span>Sign Out</span>
+              <span>{demoRole ? 'Exit demo' : 'Sign Out'}</span>
             </button>
           </div>
         </div>

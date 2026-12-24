@@ -1,3 +1,4 @@
+import { demoRole } from '../lib/supabaseClient';
 import { containModalFocus } from '../lib/containModalFocus';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
@@ -692,7 +693,7 @@ export function MemberDashboardModal({
             className="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-medium flex items-center gap-1 cursor-pointer"
           >
             <LogOut className="w-3 h-3" />
-            <span>Sign Out</span>
+            <span>{demoRole ? 'Exit demo' : 'Sign Out'}</span>
           </button>
           <button
             type="button"

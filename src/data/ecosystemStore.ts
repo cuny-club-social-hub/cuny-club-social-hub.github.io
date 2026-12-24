@@ -7,7 +7,7 @@
  */
 
 import {
-  verifiedPortal, getSupabaseClient, isSupabaseConfigured,
+  demoRole, verifiedPortal, getSupabaseClient, isSupabaseConfigured,
   fetchJoinRequestsFromSupabase,
   insertJoinRequest, decideJoinRequest,
   fetchBudgetRequestsFromSupabase,
@@ -323,8 +323,8 @@ export const INITIAL_EXECUTIVE_OFFICERS: ExecutiveOfficerRecord[] = [
   // Layer 3: Student Association & Platform Admins
   {
     id: 'exec-admin-parsh',
-    name: 'Parshotam Lal (Parsh)',
-    email: 'parshotam.lal@login.cuny.edu',
+    name: 'Sample Person 1',
+    email: 'pilot.fixturea@login.cuny.edu',
     roleLayer: 'ADMIN',
     title: 'Student Association Co-Chair / Platform Admin',
     departmentOrMajor: 'Student Association Executive Board',
@@ -333,8 +333,8 @@ export const INITIAL_EXECUTIVE_OFFICERS: ExecutiveOfficerRecord[] = [
   },
   {
     id: 'exec-admin-anthony',
-    name: 'Anthony Sweeney',
-    email: 'anthony.sweeney@login.cuny.edu',
+    name: 'Sample Person 2',
+    email: 'pilot.fixtureb@login.cuny.edu',
     roleLayer: 'ADMIN',
     title: 'Student Life Systems Admin',
     departmentOrMajor: 'Office of Student Life',
@@ -345,8 +345,8 @@ export const INITIAL_EXECUTIVE_OFFICERS: ExecutiveOfficerRecord[] = [
   // Layer 2: Club Leaders / Executives - AI Club
   {
     id: 'exec-ai-abdul',
-    name: 'Abdul Rahman',
-    email: 'abdul.rahman45@login.cuny.edu',
+    name: 'Sample Person 3',
+    email: 'pilot.fixturec@login.cuny.edu',
     roleLayer: 'LEADER',
     title: 'AI Club President',
     departmentOrMajor: 'CUNY SPS Student',
@@ -357,8 +357,8 @@ export const INITIAL_EXECUTIVE_OFFICERS: ExecutiveOfficerRecord[] = [
   },
   {
     id: 'exec-ai-mehreen',
-    name: 'Mehreen Gillani',
-    email: 'mehreen.gillani42@login.cuny.edu',
+    name: 'Sample Person 4',
+    email: 'pilot.fixtured@login.cuny.edu',
     roleLayer: 'LEADER',
     title: 'AI Club Secretary',
     departmentOrMajor: 'CUNY SPS Student',
@@ -369,8 +369,8 @@ export const INITIAL_EXECUTIVE_OFFICERS: ExecutiveOfficerRecord[] = [
   },
   {
     id: 'exec-ai-alina',
-    name: 'Alina Repin',
-    email: 'alina.repin79@login.cuny.edu',
+    name: 'Sample Person 5',
+    email: 'pilot.fixturee@login.cuny.edu',
     roleLayer: 'LEADER',
     title: 'AI Club Treasurer',
     departmentOrMajor: 'CUNY SPS Student',
@@ -383,8 +383,8 @@ export const INITIAL_EXECUTIVE_OFFICERS: ExecutiveOfficerRecord[] = [
   // Layer 2: Club Leaders / Executives - MSA
   {
     id: 'exec-msa-abdul',
-    name: 'Abdul Rahman',
-    email: 'abdul.rahman45@login.cuny.edu',
+    name: 'Sample Person 3',
+    email: 'pilot.fixturec@login.cuny.edu',
     roleLayer: 'LEADER',
     title: 'MSA President',
     departmentOrMajor: 'CUNY SPS Student',
@@ -395,8 +395,8 @@ export const INITIAL_EXECUTIVE_OFFICERS: ExecutiveOfficerRecord[] = [
   },
   {
     id: 'exec-msa-mehreen',
-    name: 'Mehreen Gillani',
-    email: 'mehreen.gillani42@login.cuny.edu',
+    name: 'Sample Person 4',
+    email: 'pilot.fixtured@login.cuny.edu',
     roleLayer: 'LEADER',
     title: 'MSA Treasurer',
     departmentOrMajor: 'CUNY SPS Student',
@@ -407,8 +407,8 @@ export const INITIAL_EXECUTIVE_OFFICERS: ExecutiveOfficerRecord[] = [
   },
   {
     id: 'exec-msa-vasilah',
-    name: 'Vasilah Siddiqui',
-    email: 'vasilah.siddiqui42@login.cuny.edu',
+    name: 'Sample Person 6',
+    email: 'pilot.fixturef@login.cuny.edu',
     roleLayer: 'LEADER',
     title: 'MSA Vice President',
     departmentOrMajor: 'CUNY SPS Student',
@@ -419,8 +419,8 @@ export const INITIAL_EXECUTIVE_OFFICERS: ExecutiveOfficerRecord[] = [
   },
   {
     id: 'exec-msa-sarosh',
-    name: 'Sarosh Karim',
-    email: 'sarosh.karim45@login.cuny.edu',
+    name: 'Sample Person 7',
+    email: 'pilot.fixtureg@login.cuny.edu',
     roleLayer: 'LEADER',
     title: 'MSA Secretary',
     departmentOrMajor: 'CUNY SPS Student',
@@ -431,8 +431,8 @@ export const INITIAL_EXECUTIVE_OFFICERS: ExecutiveOfficerRecord[] = [
   },
   {
     id: 'exec-msa-asma',
-    name: 'Asma Essaedi',
-    email: 'asma.essaedi89@login.cuny.edu',
+    name: 'Sample Person 8',
+    email: 'pilot.fixtureh@login.cuny.edu',
     roleLayer: 'LEADER',
     title: 'MSA Marketing Lead & Social Media Coordinator',
     departmentOrMajor: 'CUNY SPS Student',
@@ -447,8 +447,8 @@ export const DEFAULT_PERSONAS: EcosystemUser[] = [
   // Layer 3: Student Association & Platform Admins
   {
     userId: 'admin-parsh',
-    name: 'Parshotam Lal (Parsh)',
-    email: 'parshotam.lal@login.cuny.edu',
+    name: 'Sample Person 1',
+    email: 'pilot.fixturea@login.cuny.edu',
     roleLayer: 'ADMIN',
     title: 'Student Association Co-Chair / Platform Admin',
     departmentOrMajor: 'Student Association Executive Board',
@@ -457,8 +457,8 @@ export const DEFAULT_PERSONAS: EcosystemUser[] = [
   },
   {
     userId: 'admin-anthony',
-    name: 'Anthony Sweeney',
-    email: 'anthony.sweeney@login.cuny.edu',
+    name: 'Sample Person 2',
+    email: 'pilot.fixtureb@login.cuny.edu',
     roleLayer: 'ADMIN',
     title: 'Student Life Systems Admin',
     departmentOrMajor: 'Office of Student Life',
@@ -469,8 +469,8 @@ export const DEFAULT_PERSONAS: EcosystemUser[] = [
   // Layer 2: Club Leaders / Executives - AI Club
   {
     userId: 'lead-ai-abdul',
-    name: 'Abdul Rahman',
-    email: 'abdul.rahman45@login.cuny.edu',
+    name: 'Sample Person 3',
+    email: 'pilot.fixturec@login.cuny.edu',
     roleLayer: 'LEADER',
     title: 'AI Club President',
     departmentOrMajor: 'CUNY SPS Student',
@@ -481,8 +481,8 @@ export const DEFAULT_PERSONAS: EcosystemUser[] = [
   },
   {
     userId: 'lead-ai-mehreen',
-    name: 'Mehreen Gillani',
-    email: 'mehreen.gillani42@login.cuny.edu',
+    name: 'Sample Person 4',
+    email: 'pilot.fixtured@login.cuny.edu',
     roleLayer: 'LEADER',
     title: 'AI Club Secretary',
     departmentOrMajor: 'CUNY SPS Student',
@@ -493,8 +493,8 @@ export const DEFAULT_PERSONAS: EcosystemUser[] = [
   },
   {
     userId: 'lead-ai-alina',
-    name: 'Alina Repin',
-    email: 'alina.repin79@login.cuny.edu',
+    name: 'Sample Person 5',
+    email: 'pilot.fixturee@login.cuny.edu',
     roleLayer: 'LEADER',
     title: 'AI Club Treasurer',
     departmentOrMajor: 'CUNY SPS Student',
@@ -507,8 +507,8 @@ export const DEFAULT_PERSONAS: EcosystemUser[] = [
   // Layer 2: Club Leaders / Executives - MSA
   {
     userId: 'lead-msa-abdul',
-    name: 'Abdul Rahman',
-    email: 'abdul.rahman45@login.cuny.edu',
+    name: 'Sample Person 3',
+    email: 'pilot.fixturec@login.cuny.edu',
     roleLayer: 'LEADER',
     title: 'MSA President',
     departmentOrMajor: 'CUNY SPS Student',
@@ -519,8 +519,8 @@ export const DEFAULT_PERSONAS: EcosystemUser[] = [
   },
   {
     userId: 'lead-msa-mehreen',
-    name: 'Mehreen Gillani',
-    email: 'mehreen.gillani42@login.cuny.edu',
+    name: 'Sample Person 4',
+    email: 'pilot.fixtured@login.cuny.edu',
     roleLayer: 'LEADER',
     title: 'MSA Treasurer',
     departmentOrMajor: 'CUNY SPS Student',
@@ -531,8 +531,8 @@ export const DEFAULT_PERSONAS: EcosystemUser[] = [
   },
   {
     userId: 'lead-msa-vasilah',
-    name: 'Vasilah Siddiqui',
-    email: 'vasilah.siddiqui42@login.cuny.edu',
+    name: 'Sample Person 6',
+    email: 'pilot.fixturef@login.cuny.edu',
     roleLayer: 'LEADER',
     title: 'MSA Vice President',
     departmentOrMajor: 'CUNY SPS Student',
@@ -542,8 +542,8 @@ export const DEFAULT_PERSONAS: EcosystemUser[] = [
   },
   {
     userId: 'lead-msa-sarosh',
-    name: 'Sarosh Karim',
-    email: 'sarosh.karim45@login.cuny.edu',
+    name: 'Sample Person 7',
+    email: 'pilot.fixtureg@login.cuny.edu',
     roleLayer: 'LEADER',
     title: 'MSA Secretary',
     departmentOrMajor: 'CUNY SPS Student',
@@ -553,8 +553,8 @@ export const DEFAULT_PERSONAS: EcosystemUser[] = [
   },
   {
     userId: 'lead-msa-mehreen',
-    name: 'Mehreen Gillani',
-    email: 'mehreen.gillani42@login.cuny.edu',
+    name: 'Sample Person 4',
+    email: 'pilot.fixtured@login.cuny.edu',
     roleLayer: 'LEADER',
     title: 'MSA Treasurer',
     departmentOrMajor: 'CUNY SPS Student',
@@ -564,8 +564,8 @@ export const DEFAULT_PERSONAS: EcosystemUser[] = [
   },
   {
     userId: 'lead-msa-asma',
-    name: 'Asma Essaedi',
-    email: 'asma.essaedi89@login.cuny.edu',
+    name: 'Sample Person 8',
+    email: 'pilot.fixtureh@login.cuny.edu',
     roleLayer: 'LEADER',
     title: 'Marketing Lead & Social Media Coordinator',
     departmentOrMajor: 'CUNY SPS Student',
@@ -582,8 +582,8 @@ const INITIAL_MEMBERS: ClubMemberRecord[] = [
     memberId: 'mem-ai-001',
     clubId: 'club-ai',
     clubName: 'AI Club',
-    name: 'Abdul Rahman',
-    email: 'abdul.rahman45@login.cuny.edu',
+    name: 'Sample Person 3',
+    email: 'pilot.fixturec@login.cuny.edu',
     role: 'President / Co-Chair',
     status: 'Active',
   },
@@ -591,8 +591,8 @@ const INITIAL_MEMBERS: ClubMemberRecord[] = [
     memberId: 'mem-ai-002',
     clubId: 'club-ai',
     clubName: 'AI Club',
-    name: 'Mehreen Gillani',
-    email: 'mehreen.gillani42@login.cuny.edu',
+    name: 'Sample Person 4',
+    email: 'pilot.fixtured@login.cuny.edu',
     role: 'Secretary',
     status: 'Active',
   },
@@ -600,8 +600,8 @@ const INITIAL_MEMBERS: ClubMemberRecord[] = [
     memberId: 'mem-ai-003',
     clubId: 'club-ai',
     clubName: 'AI Club',
-    name: 'Alina Repin',
-    email: 'alina.repin79@login.cuny.edu',
+    name: 'Sample Person 5',
+    email: 'pilot.fixturee@login.cuny.edu',
     role: 'Treasurer',
     status: 'Active',
   },
@@ -611,8 +611,8 @@ const INITIAL_MEMBERS: ClubMemberRecord[] = [
     memberId: 'mem-msa-001',
     clubId: 'club-msa',
     clubName: 'Muslim Students Association (MSA)',
-    name: 'Abdul Rahman',
-    email: 'abdul.rahman45@login.cuny.edu',
+    name: 'Sample Person 3',
+    email: 'pilot.fixturec@login.cuny.edu',
     role: 'President / Co-Chair',
     status: 'Active',
   },
@@ -620,8 +620,8 @@ const INITIAL_MEMBERS: ClubMemberRecord[] = [
     memberId: 'mem-msa-002',
     clubId: 'club-msa',
     clubName: 'Muslim Students Association (MSA)',
-    name: 'Vasilah Siddiqui',
-    email: 'vasilah.siddiqui42@login.cuny.edu',
+    name: 'Sample Person 6',
+    email: 'pilot.fixturef@login.cuny.edu',
     role: 'Vice President',
     status: 'Active',
   },
@@ -629,8 +629,8 @@ const INITIAL_MEMBERS: ClubMemberRecord[] = [
     memberId: 'mem-msa-003',
     clubId: 'club-msa',
     clubName: 'Muslim Students Association (MSA)',
-    name: 'Sarosh Karim',
-    email: 'sarosh.karim45@login.cuny.edu',
+    name: 'Sample Person 7',
+    email: 'pilot.fixtureg@login.cuny.edu',
     role: 'Secretary',
     status: 'Active',
   },
@@ -638,8 +638,8 @@ const INITIAL_MEMBERS: ClubMemberRecord[] = [
     memberId: 'mem-msa-004',
     clubId: 'club-msa',
     clubName: 'Muslim Students Association (MSA)',
-    name: 'Mehreen Gillani',
-    email: 'mehreen.gillani42@login.cuny.edu',
+    name: 'Sample Person 4',
+    email: 'pilot.fixtured@login.cuny.edu',
     role: 'Treasurer',
     status: 'Active',
   },
@@ -647,8 +647,8 @@ const INITIAL_MEMBERS: ClubMemberRecord[] = [
     memberId: 'mem-msa-005',
     clubId: 'club-msa',
     clubName: 'Muslim Students Association (MSA)',
-    name: 'Asma Essaedi',
-    email: 'asma.essaedi89@login.cuny.edu',
+    name: 'Sample Person 8',
+    email: 'pilot.fixtureh@login.cuny.edu',
     role: 'Social Media Lead',
     status: 'Active',
   },
@@ -658,7 +658,7 @@ const INITIAL_MEMBERS: ClubMemberRecord[] = [
     clubId: 'club-ai',
     clubName: 'Artificial Intelligence Club',
     name: 'CUNY Student Member',
-    email: 'student.member@login.cuny.edu',
+    email: 'pilot.fixturei@login.cuny.edu',
     role: 'Member',
     status: 'Active',
   },
@@ -879,19 +879,18 @@ class EcosystemStore {
     this.notify();
 
     try {
-      const [remoteJoins, remoteBudgets, remoteCollabs, remoteMembers] = await Promise.all([
+      const [remoteJoins, remoteBudgets, remoteCollabs] = await Promise.all([
         fetchJoinRequestsFromSupabase(),
         fetchBudgetRequestsFromSupabase(),
         fetchCollabRequestsFromSupabase(),
-        fetchMembersFromSupabase(),
+
       ]);
 
       if (version !== this.sessionVersion) return;
       const anySuccess =
         remoteJoins !== null ||
         remoteBudgets !== null ||
-        remoteCollabs !== null ||
-        remoteMembers !== null;
+        remoteCollabs !== null;
 
       this.cloudSyncConnected = anySuccess;
 
@@ -904,10 +903,6 @@ class EcosystemStore {
       if (remoteCollabs !== null) {
         this.collabRequests = remoteCollabs.filter((c) => !/\bqa\s*test\b/i.test(c.eventTitle || '') && !/\bqa\s*test\b/i.test(c.submittedBy || ''));
       }
-      if (remoteMembers && (verifiedPortal || remoteMembers.length > 0)) {
-        this.members = remoteMembers;
-      }
-
       this.saveToStorage();
     } catch (err) {
       this.cloudSyncConnected = false;
@@ -945,7 +940,7 @@ class EcosystemStore {
         const hasDemoAi = cleanedMembers.some(
           (m) =>
             m.memberId === 'mem-demo-ai-001' ||
-            (m.clubId === 'club-ai' && m.email.toLowerCase() === 'student.member@login.cuny.edu')
+            (m.clubId === 'club-ai' && m.email.toLowerCase() === 'pilot.fixturei@login.cuny.edu')
         );
         if (!hasDemoAi) {
           const seed = INITIAL_MEMBERS.find((m) => m.memberId === 'mem-demo-ai-001');
@@ -1253,6 +1248,10 @@ class EcosystemStore {
   }
 
   public logout() {
+    if (demoRole) {
+      window.location.replace('./#cuny-login');
+      return;
+    }
     if (verifiedPortal) void getSupabaseClient()?.auth.signOut({ scope: 'local' });
     this.setCurrentUser(null);
   }
@@ -1607,6 +1606,23 @@ class EcosystemStore {
     }
 
     return { added, skipped, invalid };
+  }
+
+  // Fetch a roster only while its authorized screen is open. RLS enforces row scope.
+  public openRoster(clubId?: string) {
+    const user = this.currentUser;
+    if (!verifiedPortal || !user || !(user.isPlatformAdmin || (clubId && user.roleLayer === 'LEADER' && user.associatedClubIds?.includes(clubId)))) return;
+    const version = this.sessionVersion;
+    let closed = false;
+    void fetchMembersFromSupabase(clubId).then(rows => {
+      if (closed || version !== this.sessionVersion) return;
+      this.members = rows ?? [];
+      this.notify();
+    });
+    return () => {
+      closed = true;
+      if (version === this.sessionVersion) { this.members = []; this.notify(); }
+    };
   }
 
   // Members & Rosters

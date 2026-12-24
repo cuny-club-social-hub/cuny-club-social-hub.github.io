@@ -1,6 +1,16 @@
 # Verified portal setup
 
-The static pilot uses demo screens. The verified portal requires Express on the same origin. GitHub Pages alone cannot serve the protected API.
+## Hosted session lookup
+
+The Supabase Edge Function portal-session serves GET /functions/v1/portal-session. It shares verification code with Express. The gateway checks JWTs, then Supabase Auth verifies the caller. The function only reads profiles, club_memberships and clubs under the caller's RLS policies. It uses no privileged key. It does not host other Express routes such as resource downloads.
+
+For the verified preview, set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in ignored .env.edge.local to the project URL and public publishable key. Run `npm run build -- --mode edge` then `node_modules/.bin/vite preview --host 127.0.0.1 --port 3102 --strictPort`. Open http://127.0.0.1:3102/#cuny-login. This uses real Supabase data. Use controlled accounts and avoid test writes. Browser origins are limited to this local port and the organization Pages site.
+
+Confirm an approved member sees only active clubs. Test a two-club officer with different permissions, an unapproved account, reload and sign-out. Check that stale assignments no longer grant access. Expect 401 for invalid credentials, 403 for no approved access and 503 for an unavailable directory. Never save a real token or code in test logs.
+
+The normal build keeps the pilot. A separate rollout can opt into the edge build after end-to-end checks. Revert to the normal build to restore pilot behavior. Redeploy portal-session whenever its shared verification code changes. Keep gateway JWT verification enabled.
+
+## Same-origin Express alternative
 
 1. Configure Supabase email OTP for six digits with the token in both confirmation and magic-link templates. Use a staging project and controlled CUNY test accounts.
 2. In ignored .env.local set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to the project URL and public key. Never expose a secret or service role key.

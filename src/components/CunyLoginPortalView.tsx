@@ -1,4 +1,3 @@
-import { verifiedPortal } from '../lib/supabaseClient';
 import React, { useState } from 'react';
 import {
   ExternalLink,
@@ -21,7 +20,7 @@ import { ecosystemStore, EcosystemUser } from '../data/ecosystemStore';
 import { enrichUserWithRbac, resolveDesignatedDashboard } from '../utils/rbac';
 import {
   SSO_EXPLANATION,
-  activateDemoRole,
+  launchPreview,
   DEMO_ROLES,
   requestCunyEmailOtp,
   verifyCunyEmailOtp,
@@ -58,14 +57,6 @@ export function CunyLoginPortalView({ onLoginSuccess, onCancel, initialEmail = '
 
   const handleDisabledRedirect = () => {
     setShowRedirectNotice(true);
-  };
-
-  const handleLaunchDemoUser = (userToUse: EcosystemUser) => {
-    const enriched = enrichUserWithRbac(userToUse);
-    ecosystemStore.setCurrentUser(enriched);
-    if (onLoginSuccess) {
-      onLoginSuccess(enriched);
-    }
   };
 
   const handleSendCode = async (targetEmail: string) => {
@@ -248,16 +239,16 @@ export function CunyLoginPortalView({ onLoginSuccess, onCancel, initialEmail = '
         </div>
 
         {/* 1-Click Demo Personas */}
-        <div hidden={verifiedPortal} className="space-y-1.5 text-left">
+        <div className="space-y-1.5 text-left">
           <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-            Explore with Preloaded Personas (Demo Mode):
+            Demo Preview · Sample data only
           </span>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             {DEMO_ROLES.map((d) => (
               <button
                 key={d.role}
                 type="button"
-                onClick={() => handleLaunchDemoUser(d.persona)}
+                onClick={() => launchPreview(d.role)}
                 className="on-dark p-3 rounded-xl bg-[#0033A1] hover:bg-[#011D49] border border-[#0033A1] hover:border-indigo-400 text-xs transition-all cursor-pointer flex flex-col justify-between"
               >
                 <div>

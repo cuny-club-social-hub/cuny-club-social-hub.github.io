@@ -9,9 +9,13 @@ import type {
 
 const env = (typeof import.meta !== 'undefined' && (import.meta as any).env) ? (import.meta as any).env : (typeof process !== 'undefined' ? process.env : {}) as Record<string, string | undefined>;
 
+const preview = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('demo');
+export const demoRole = preview === 'MEMBER' || preview === 'LEADER' || preview === 'ADMIN' ? preview : null;
+
 export const verifiedPortal = env.VITE_VERIFIED_PORTAL === 'true';
 
 export function getActiveSupabaseCredentials(): { url: string; anonKey: string; isConfigured: boolean } {
+  if (demoRole) return { url: '', anonKey: '', isConfigured: false };
   let url = env.VITE_SUPABASE_URL || '';
   let anonKey = env.VITE_SUPABASE_ANON_KEY || '';
 
@@ -423,12 +427,13 @@ export async function updateCollabRequestReviewInSupabase(
 // 4. MEMBERSHIP ROSTERS SYNC
 // ==============================================================================
 
-export async function fetchMembersFromSupabase(): Promise<ClubMemberRecord[] | null> {
+export async function fetchMembersFromSupabase(clubId?: string): Promise<ClubMemberRecord[] | null> {
   if (!supabaseClient) return null;
   try {
-    const { data, error } = await supabaseClient
-      .from('club_memberships')
-      .select('*')
+    const query = supabaseClient.from('club_memberships')
+      .select('id,club_id,club_name,name,email,major,role,joined_date,status');
+    if (clubId) query.eq('club_id',clubId);
+    const { data, error } = await query
       .order('name', { ascending: true });
 
     if (error) {
@@ -610,11 +615,6 @@ export function subscribeToRealtimeEcosystem(
       'postgres_changes',
       { event: '*', schema: 'public', table: 'collaboration_requests' },
       (payload) => onUpdate('collaboration_requests', payload.eventType, payload)
-    )
-    .on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'club_memberships' },
-      (payload) => onUpdate('club_memberships', payload.eventType, payload)
     )
     .subscribe();
 

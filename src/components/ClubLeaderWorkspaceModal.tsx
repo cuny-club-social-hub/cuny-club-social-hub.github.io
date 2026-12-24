@@ -1,3 +1,4 @@
+import { demoRole } from '../lib/supabaseClient';
 import { containModalFocus } from '../lib/containModalFocus';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
@@ -228,6 +229,10 @@ export function ClubLeaderWorkspaceModal({
       : (authorizedClubs[0] || assignedClubId);
 
   const isAccessDenied = !canLeaderAccessClub(currentUser, effectiveClubId);
+
+  useEffect(() => {
+    if (isOpen && !isAccessDenied && activeTab === 'roster') return ecosystemStore.openRoster(effectiveClubId);
+  }, [activeTab, effectiveClubId, isOpen, isAccessDenied]);
 
   const refreshData = () => {
     setMembers(ecosystemStore.getMembers(effectiveClubId));
@@ -541,7 +546,7 @@ export function ClubLeaderWorkspaceModal({
                 title="Sign out"
               >
                 <LogOut className="w-3 h-3" />
-                <span>Sign Out</span>
+                <span>{demoRole ? 'Exit demo' : 'Sign Out'}</span>
               </button>
 
               {/* Scoped Club Assignment & Switcher */}
@@ -1983,7 +1988,7 @@ export function ClubLeaderWorkspaceModal({
               className="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-medium transition-colors cursor-pointer flex items-center gap-1"
             >
               <LogOut className="w-3 h-3" />
-              <span>Sign Out</span>
+              <span>{demoRole ? 'Exit demo' : 'Sign Out'}</span>
             </button>
           </div>
           <button
