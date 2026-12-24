@@ -515,6 +515,71 @@ export async function upsertMembersBatchToSupabase(
   }
 }
 
+export async function fetchExecutiveProfilesFromSupabase(
+  clubNameLookup: Record<string, string> = {}
+): Promise<ExecutiveOfficerRecord[] | null> {
+  if (!supabaseClient) return null;
+  try {
+    const { data, error } = await supabaseClient
+      .from('profiles')
+      .select('id,email,name,role_layer,title,department_or_major,associated_club_id,associated_club_ids,is_platform_admin,created_at')
+      .order('role_layer', { ascending: true })
+      .order('name', { ascending: true });
+
+    if (error) {
+      console.warn('[Supabase] Failed to fetch executive profiles:', error.message);
+      return null;
+    }
+
+    const records: ExecutiveOfficerRecord[] = [];
+    for (const row of data || []) {
+      const isAdmin = row.is_platform_admin === true || row.role_layer === 'ADMIN';
+      const isLeader = row.role_layer === 'LEADER';
+      if (!isAdmin && !isLeader) continue;
+
+      if (isAdmin) {
+        records.push({
+          id: row.id,
+          name: row.name,
+          email: row.email,
+          roleLayer: 'ADMIN',
+          title: row.title || 'Platform Administrator',
+          departmentOrMajor: row.department_or_major || 'Student Association Executive Board',
+          status: 'Active',
+          addedAt: row.created_at || new Date().toISOString(),
+        });
+      }
+
+      const clubIds: string[] = Array.isArray(row.associated_club_ids) && row.associated_club_ids.length > 0
+        ? row.associated_club_ids
+        : row.associated_club_id
+          ? [row.associated_club_id]
+          : [];
+
+      if (isLeader || (isAdmin && clubIds.length > 0)) {
+        for (const cid of clubIds) {
+          records.push({
+            id: `${row.id}-${cid}`,
+            name: row.name,
+            email: row.email,
+            roleLayer: 'LEADER',
+            title: row.title || 'Club Executive Leader',
+            departmentOrMajor: row.department_or_major || 'CUNY SPS Student',
+            associatedClubId: cid,
+            associatedClubName: clubNameLookup[cid] || cid,
+            status: 'Active',
+            addedAt: row.created_at || new Date().toISOString(),
+          });
+        }
+      }
+    }
+    return records;
+  } catch (err) {
+    console.warn('[Supabase] Error fetching executive profiles:', err);
+    return null;
+  }
+}
+
 export async function upsertExecutiveProfilesToSupabase(
   officers: ExecutiveOfficerRecord[]
 ): Promise<{ ok: boolean; count: number; error?: string }> {

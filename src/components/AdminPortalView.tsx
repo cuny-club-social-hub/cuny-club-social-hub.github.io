@@ -59,6 +59,7 @@ import {
 import { CLUBS_DATA, DiscoveryEvent } from '../data/clubDiscoveryData';
 import { isValidCunyEmail, isDemoPersona } from '../lib/cunyAuth';
 import {
+  fetchExecutiveProfilesFromSupabase,
   upsertMembersBatchToSupabase,
   upsertExecutiveProfilesToSupabase,
 } from '../lib/supabaseClient';
@@ -112,7 +113,9 @@ export function AdminPortalView({
   const [spaceRequests, setSpaceRequests] = useState<SpaceBookingRequest[]>(() => ecosystemStore.getSpaceRequests());
   const [joinRequests, setJoinRequests] = useState<JoinClubRequest[]>(() => ecosystemStore.getJoinRequests());
   const [allMembers, setAllMembers] = useState<ClubMemberRecord[]>(() => ecosystemStore.getMembers());
-  const [executiveOfficers, setExecutiveOfficers] = useState<ExecutiveOfficerRecord[]>(() => ecosystemStore.getExecutiveOfficers());
+  const [executiveOfficers, setExecutiveOfficers] = useState<ExecutiveOfficerRecord[]>(() =>
+    isDemoPersona(currentUser) ? ecosystemStore.getExecutiveOfficers() : []
+  );
   const [announcements, setAnnouncements] = useState<PlatformAnnouncement[]>(() => ecosystemStore.getAnnouncements());
   const [approvedAmountInput, setApprovedAmountInput] = useState<Record<string, string>>({});
   const [requestActionError, setRequestActionError] = useState<string | null>(null);
@@ -217,18 +220,29 @@ export function AdminPortalView({
     if (activeTab === 'rosters') return ecosystemStore.openRoster(selectedClubRoster === 'all' ? undefined : selectedClubRoster);
   }, [activeTab, selectedClubRoster]);
 
+  const loadLiveExecutiveProfiles = () => {
+    if (isDemoPersona(currentUser)) return;
+    const clubMap = Object.fromEntries(CLUBS_DATA.map((c) => [c.clubId, c.name]));
+    void fetchExecutiveProfilesFromSupabase(clubMap).then((rows) => {
+      if (rows) setExecutiveOfficers(rows);
+    });
+  };
+
   const refreshData = () => {
     setBudgetRequests(ecosystemStore.getBudgetRequests());
     setSpaceRequests(ecosystemStore.getSpaceRequests());
     setJoinRequests(ecosystemStore.getJoinRequests());
     setAllMembers(ecosystemStore.getMembers());
-    setExecutiveOfficers(ecosystemStore.getExecutiveOfficers());
+    if (isDemoPersona(currentUser)) {
+      setExecutiveOfficers(ecosystemStore.getExecutiveOfficers());
+    }
     setAnnouncements(ecosystemStore.getAnnouncements());
     refreshManageClub(selectedManageClubId);
   };
 
   useEffect(() => {
     refreshData();
+    loadLiveExecutiveProfiles();
     const unsub = ecosystemStore.subscribe(() => {
       refreshData();
     });
