@@ -56,7 +56,11 @@ import {
   PlatformAnnouncement
 } from '../data/ecosystemStore';
 import { CLUBS_DATA, DiscoveryEvent } from '../data/clubDiscoveryData';
-import { isValidCunyEmail } from '../lib/cunyAuth';
+import { isValidCunyEmail, isDemoPersona } from '../lib/cunyAuth';
+import {
+  upsertMembersBatchToSupabase,
+  upsertExecutiveProfilesToSupabase,
+} from '../lib/supabaseClient';
 import {
   resolveLocationOnFormatChange,
   formatEventLocationLabel,
@@ -518,6 +522,25 @@ export function AdminPortalView({
     if (result.added > 0 || (result.leadersAssigned ?? 0) > 0) {
       setCsvPasteInput('');
       setSelectedClubRoster(targetId);
+
+      // Persist imported rows to Supabase when signed in as a verified (non-demo) admin
+      if (!isDemoPersona(currentUser)) {
+        const clubMembers = ecosystemStore.getMembers(targetId);
+        void upsertMembersBatchToSupabase(clubMembers).then((syncRes) => {
+          if (syncRes.ok) {
+            showToast(`Synced ${syncRes.count} roster record(s) to Supabase.`);
+          } else if (syncRes.error) {
+            setImportSummaryNotice({
+              type: 'error',
+              text: `${summary} · Supabase sync failed: ${syncRes.error}`,
+            });
+          }
+        });
+        if (result.leadersAssigned && result.leadersAssigned > 0) {
+          const activeExecs = ecosystemStore.getActiveExecutiveOfficers();
+          void upsertExecutiveProfilesToSupabase(activeExecs);
+        }
+      }
     }
   };
 
@@ -657,6 +680,21 @@ export function AdminPortalView({
     showToast(summary);
     if (result.added > 0) {
       setExecCsvPasteInput('');
+
+      // Persist imported executive officers to Supabase when signed in as a verified (non-demo) admin
+      if (!isDemoPersona(currentUser)) {
+        const allExecs = ecosystemStore.getExecutiveOfficers();
+        void upsertExecutiveProfilesToSupabase(allExecs).then((syncRes) => {
+          if (syncRes.ok) {
+            showToast(`Synced ${syncRes.count} executive profile(s) to Supabase.`);
+          } else if (syncRes.error) {
+            setExecImportSummaryNotice({
+              type: 'error',
+              text: `${summary} · Supabase sync failed: ${syncRes.error}`,
+            });
+          }
+        });
+      }
     }
   };
 

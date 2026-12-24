@@ -1,6 +1,7 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import type {
   ClubMemberRecord,
+  ExecutiveOfficerRecord,
   JoinClubRequest,
   BudgetRequest,
   CollaborationRequest,
@@ -475,6 +476,112 @@ export async function upsertMemberToSupabase(member: ClubMemberRecord): Promise<
   } catch (err) {
     console.warn('[Supabase] Exception upserting membership:', err);
     return false;
+  }
+}
+
+export async function upsertMembersBatchToSupabase(
+  members: ClubMemberRecord[]
+): Promise<{ ok: boolean; count: number; error?: string }> {
+  if (!supabaseClient || members.length === 0) return { ok: false, count: 0 };
+  try {
+    const rows = members.map((member) => ({
+      id: member.memberId,
+      club_id: member.clubId,
+      club_name: member.clubName,
+      name: member.name,
+      email: member.email.trim().toLowerCase(),
+      major: member.major || null,
+      role: member.role,
+      joined_date: member.joinedDate || new Date().toISOString().slice(0, 10),
+      status: member.status,
+    }));
+    const { error } = await supabaseClient
+      .from('club_memberships')
+      .upsert(rows, { onConflict: 'id' });
+    if (error) {
+      console.warn('[Supabase] Error batch upserting memberships:', error.message);
+      return { ok: false, count: 0, error: error.message };
+    }
+    return { ok: true, count: rows.length };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.warn('[Supabase] Exception batch upserting memberships:', msg);
+    return { ok: false, count: 0, error: msg };
+  }
+}
+
+export async function upsertExecutiveProfilesToSupabase(
+  officers: ExecutiveOfficerRecord[]
+): Promise<{ ok: boolean; count: number; error?: string }> {
+  if (!supabaseClient || officers.length === 0) return { ok: false, count: 0 };
+  try {
+    // Group by email so a multi-club leader produces 1 profiles row with associated_club_ids
+    const byEmail = new Map<
+      string,
+      {
+        id: string;
+        email: string;
+        name: string;
+        role_layer: 'ADMIN' | 'LEADER' | 'MEMBER';
+        title: string;
+        department_or_major: string;
+        associated_club_id: string | null;
+        associated_club_ids: string[];
+        is_platform_admin: boolean;
+        avatar_initials: string;
+      }
+    >();
+
+    for (const o of officers) {
+      const email = o.email.trim().toLowerCase();
+      const existing = byEmail.get(email);
+      const isAdmin = o.roleLayer === 'ADMIN';
+      const clubId = o.associatedClubId || null;
+      if (!existing) {
+        byEmail.set(email, {
+          id: o.id,
+          email,
+          name: o.name,
+          role_layer: o.status === 'Active' ? (isAdmin ? 'ADMIN' : 'LEADER') : 'MEMBER',
+          title: o.title,
+          department_or_major: o.departmentOrMajor || 'CUNY SPS Student',
+          associated_club_id: isAdmin ? null : clubId,
+          associated_club_ids: !isAdmin && clubId ? [clubId] : [],
+          is_platform_admin: o.status === 'Active' && isAdmin,
+          avatar_initials: o.name
+            .split(' ')
+            .map((p) => p[0] || '')
+            .join('')
+            .slice(0, 2)
+            .toUpperCase(),
+        });
+      } else {
+        if (o.status === 'Active' && isAdmin) {
+          existing.role_layer = 'ADMIN';
+          existing.is_platform_admin = true;
+        }
+        if (clubId && !existing.associated_club_ids.includes(clubId)) {
+          existing.associated_club_ids.push(clubId);
+          if (!existing.associated_club_id && !existing.is_platform_admin) {
+            existing.associated_club_id = clubId;
+          }
+        }
+      }
+    }
+
+    const rows = Array.from(byEmail.values());
+    const { error } = await supabaseClient
+      .from('profiles')
+      .upsert(rows, { onConflict: 'email' });
+    if (error) {
+      console.warn('[Supabase] Error batch upserting profiles:', error.message);
+      return { ok: false, count: 0, error: error.message };
+    }
+    return { ok: true, count: rows.length };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.warn('[Supabase] Exception batch upserting profiles:', msg);
+    return { ok: false, count: 0, error: msg };
   }
 }
 

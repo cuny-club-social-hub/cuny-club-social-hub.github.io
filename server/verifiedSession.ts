@@ -12,6 +12,39 @@ type Provider = {
   directory: (token: string, email: string) => Promise<Directory>;
 };
 
+const STUDENT_EQUIVALENT_DOMAINS = new Set([
+  'login.cuny.edu',
+  'cuny.edu',
+  'stu-mail.sps.cuny.edu',
+]);
+
+/**
+ * Canonicalizes the 3 interchangeable CUNY student email domains
+ * (@login.cuny.edu, @cuny.edu, @stu-mail.sps.cuny.edu) to <local>@login.cuny.edu.
+ */
+export function normalizeCunyEmail(raw: string): string {
+  const trimmed = raw.trim().toLowerCase();
+  const at = trimmed.indexOf('@');
+  if (at <= 0) return trimmed;
+  const local = trimmed.slice(0, at);
+  const domain = trimmed.slice(at + 1);
+  return STUDENT_EQUIVALENT_DOMAINS.has(domain) ? `${local}@login.cuny.edu` : trimmed;
+}
+
+function equivalentEmailFilter(email: string): string {
+  const trimmed = email.trim().toLowerCase();
+  const at = trimmed.indexOf('@');
+  const local = at > 0 ? trimmed.slice(0, at) : trimmed;
+  const domain = at > 0 ? trimmed.slice(at + 1) : '';
+  const escape = (v: string) => v.replace(/[\\_%]/g, c => '\\' + c);
+  if (at > 0 && STUDENT_EQUIVALENT_DOMAINS.has(domain)) {
+    return Array.from(STUDENT_EQUIVALENT_DOMAINS)
+      .map(d => `email.ilike.${escape(`${local}@${d}`)}`)
+      .join(',');
+  }
+  return `email.ilike.${escape(trimmed)}`;
+}
+
 export function projectVerifier(env: NodeJS.ProcessEnv): Provider | null {
   const url = env.VITE_SUPABASE_URL?.trim();
   const key = env.VITE_SUPABASE_ANON_KEY?.trim();
@@ -27,10 +60,10 @@ export function projectVerifier(env: NodeJS.ProcessEnv): Provider | null {
     async directory(token,email) {
       // Each request uses the caller's JWT and therefore the caller's RLS policies.
       const db = createClient(url,key,{ auth, global:{headers:{Authorization:'Bearer '+token}} });
-      const pattern = email.replace(/[\\_%]/g, c => '\\' + c);
+      const orFilter = equivalentEmailFilter(email);
       const [profiles, roster, clubs] = await Promise.all([
-        db.from('profiles').select('email,name,role_layer,is_platform_admin,associated_club_id,associated_club_ids,title,department_or_major').ilike('email',pattern).limit(2).throwOnError(),
-        db.from('club_memberships').select('id,email,name,club_id,role,status,joined_date').ilike('email',pattern).throwOnError(),
+        db.from('profiles').select('email,name,role_layer,is_platform_admin,associated_club_id,associated_club_ids,title,department_or_major').or(orFilter).limit(2).throwOnError(),
+        db.from('club_memberships').select('id,email,name,club_id,role,status,joined_date').or(orFilter).throwOnError(),
         db.from('clubs').select('id,name,short_code,status').eq('status','Active').throwOnError(),
       ]);
       return {profiles:profiles.data,roster:roster.data,clubs:clubs.data};
@@ -49,15 +82,16 @@ export async function authenticate(header: string | undefined, provider: Provide
     if (!identity?.id || identity.is_anonymous || !identity.email_confirmed_at) return { status: 401 } as const;
     const email = identity.email?.trim().toLowerCase();
     if (!email || !/^[^@\s*]+@(?:[a-z0-9-]+\.)*cuny\.edu$/.test(email)) return { status: 403 } as const;
+    const canonicalEmail = normalizeCunyEmail(email);
     const {profiles,roster,clubs} = await provider.directory(token,email);
     const profile = profiles[0];
-    if (profiles.length > 1 || (profile && (profile.email.toLowerCase() !== email || profile.role_layer === 'GUEST')))
+    if (profiles.length > 1 || (profile && (normalizeCunyEmail(profile.email) !== canonicalEmail || profile.role_layer === 'GUEST')))
       return {status:403} as const;
     const admin = profile?.is_platform_admin === true || profile?.role_layer === 'ADMIN';
     const assigned = new Set(profile?.role_layer === 'LEADER' ?
       [profile.associated_club_id,...(profile.associated_club_ids ?? [])] : []);
     const memberships: SessionContext['memberships'] = [];
-    const mine = roster.filter(r => r.email.toLowerCase() === email);
+    const mine = roster.filter(r => normalizeCunyEmail(r.email) === canonicalEmail);
     for (const club of clubs) {
       if (club.status !== 'Active') continue;
       const rows = mine.filter(r => r.club_id === club.id);

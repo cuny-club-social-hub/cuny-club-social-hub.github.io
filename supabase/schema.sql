@@ -41,6 +41,14 @@ CREATE TABLE IF NOT EXISTS public.profiles (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- 2B. ADMIN-APPROVED EMAIL ALIASES (e.g. staff email variants without numbers)
+CREATE TABLE IF NOT EXISTS public.profile_email_aliases (
+    alias_email TEXT PRIMARY KEY,
+    profile_id TEXT NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    approved_by TEXT,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 -- 3. CLUB MEMBERSHIPS (ROSTER DIRECTORY)
 CREATE TABLE IF NOT EXISTS public.club_memberships (
     id TEXT PRIMARY KEY,
@@ -137,6 +145,7 @@ CREATE TABLE IF NOT EXISTS public.collaboration_requests (
 );
 
 -- 7. INDEXES FOR PERFORMANCE
+CREATE INDEX IF NOT EXISTS idx_profile_email_aliases_profile ON public.profile_email_aliases(profile_id);
 CREATE INDEX IF NOT EXISTS idx_memberships_club ON public.club_memberships(club_id);
 CREATE INDEX IF NOT EXISTS idx_memberships_email ON public.club_memberships(email);
 CREATE INDEX IF NOT EXISTS idx_join_requests_club ON public.join_requests(club_id);
@@ -145,6 +154,71 @@ CREATE INDEX IF NOT EXISTS idx_budget_requests_club ON public.budget_requests(cl
 CREATE INDEX IF NOT EXISTS idx_budget_requests_status ON public.budget_requests(status);
 CREATE INDEX IF NOT EXISTS idx_collab_initiating ON public.collaboration_requests(initiating_club_id);
 CREATE INDEX IF NOT EXISTS idx_collab_target ON public.collaboration_requests(target_club_id);
+
+-- Canonicalizes the 3 interchangeable CUNY student email domains (@login.cuny.edu,
+-- @cuny.edu, @stu-mail.sps.cuny.edu) to a single canonical key while preserving other domains.
+CREATE OR REPLACE FUNCTION public.normalize_cuny_email(raw_email TEXT)
+RETURNS TEXT
+LANGUAGE SQL
+IMMUTABLE
+SET search_path = ''
+AS $$
+    SELECT CASE
+        WHEN raw_email IS NULL OR position('@' IN trim(raw_email)) = 0 THEN lower(trim(coalesce(raw_email, '')))
+        WHEN split_part(lower(trim(raw_email)), '@', 2) IN ('login.cuny.edu', 'cuny.edu', 'stu-mail.sps.cuny.edu')
+            THEN split_part(lower(trim(raw_email)), '@', 1) || '@login.cuny.edu'
+        ELSE lower(trim(raw_email))
+    END;
+$$;
+
+-- Returns true if target_email belongs to the authenticated user either via canonical
+-- CUNY student domain normalization or via an admin-approved row in profile_email_aliases.
+CREATE OR REPLACE FUNCTION public.current_user_matches_email(target_email TEXT)
+RETURNS BOOLEAN
+LANGUAGE SQL
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+    WITH jwt_identity AS (
+        SELECT public.normalize_cuny_email(auth.jwt() ->> 'email') AS norm_jwt
+    ),
+    matched_profiles AS (
+        SELECT p.id, p.email
+        FROM public.profiles AS p, jwt_identity AS j
+        WHERE j.norm_jwt <> ''
+          AND (
+              public.normalize_cuny_email(p.email) = j.norm_jwt
+              OR EXISTS (
+                  SELECT 1
+                  FROM public.profile_email_aliases AS a
+                  WHERE a.profile_id = p.id
+                    AND public.normalize_cuny_email(a.alias_email) = j.norm_jwt
+              )
+          )
+    )
+    SELECT auth.role() = 'authenticated'
+       AND (SELECT norm_jwt FROM jwt_identity) <> ''
+       AND (
+           public.normalize_cuny_email(target_email) = (SELECT norm_jwt FROM jwt_identity)
+           OR EXISTS (
+               SELECT 1
+               FROM matched_profiles AS mp
+               WHERE public.normalize_cuny_email(mp.email) = public.normalize_cuny_email(target_email)
+           )
+           OR EXISTS (
+               SELECT 1
+               FROM public.profile_email_aliases AS a
+               JOIN matched_profiles AS mp ON mp.id = a.profile_id
+               WHERE public.normalize_cuny_email(a.alias_email) = public.normalize_cuny_email(target_email)
+           )
+       );
+$$;
+
+REVOKE ALL ON FUNCTION public.normalize_cuny_email(TEXT) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.current_user_matches_email(TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.normalize_cuny_email(TEXT) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.current_user_matches_email(TEXT) TO authenticated;
 
 -- SECURITY DEFINER helpers read trusted role metadata without recursive RLS checks.
 CREATE OR REPLACE FUNCTION public.is_current_user_platform_admin()
@@ -157,7 +231,7 @@ AS $$
     SELECT EXISTS (
         SELECT 1
         FROM public.profiles AS profile
-        WHERE lower(profile.email) = lower(auth.jwt() ->> 'email')
+        WHERE public.current_user_matches_email(profile.email)
           AND (profile.is_platform_admin IS TRUE OR profile.role_layer = 'ADMIN')
     );
 $$;
@@ -172,7 +246,7 @@ AS $$
     SELECT EXISTS (
         SELECT 1
         FROM public.profiles AS profile
-        WHERE lower(profile.email) = lower(auth.jwt() ->> 'email')
+        WHERE public.current_user_matches_email(profile.email)
           AND profile.role_layer = 'LEADER'
           AND (
               profile.associated_club_id = target_club_id
@@ -198,7 +272,7 @@ AS $$
        AND EXISTS (
            SELECT 1
            FROM public.profiles AS profile
-           WHERE lower(profile.email) = lower(auth.jwt() ->> 'email')
+           WHERE public.current_user_matches_email(profile.email)
              AND (profile.is_platform_admin IS TRUE OR upper(coalesce(profile.role_layer, '')) = 'ADMIN')
        );
 $$;
@@ -218,7 +292,7 @@ AS $$
            OR EXISTS (
                SELECT 1
                FROM public.club_memberships AS membership
-               WHERE lower(membership.email) = lower(auth.jwt() ->> 'email')
+               WHERE public.current_user_matches_email(membership.email)
                  AND membership.club_id = target_club_id
                  AND lower(coalesce(membership.status, '')) = 'active'
                  AND membership.role IN (
@@ -241,6 +315,7 @@ GRANT EXECUTE ON FUNCTION public.is_current_user_club_officer_or_admin(TEXT) TO 
 -- 8. ROW LEVEL SECURITY (RLS) POLICIES
 ALTER TABLE public.clubs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.profile_email_aliases ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.club_memberships ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.join_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.budget_requests ENABLE ROW LEVEL SECURITY;
@@ -249,11 +324,13 @@ ALTER TABLE public.collaboration_requests ENABLE ROW LEVEL SECURITY;
 -- Defense in depth: remove table privileges before assigning the minimum required by the policies below.
 REVOKE ALL ON TABLE
     public.profiles,
+    public.profile_email_aliases,
     public.club_memberships,
     public.join_requests
 FROM PUBLIC, anon, authenticated;
 
-GRANT SELECT ON TABLE public.profiles TO authenticated;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.profiles TO authenticated;
+GRANT SELECT, INSERT, DELETE ON TABLE public.profile_email_aliases TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.club_memberships TO authenticated;
 GRANT INSERT ON TABLE public.join_requests TO anon, authenticated;
 GRANT SELECT ON TABLE public.join_requests TO authenticated;
@@ -270,9 +347,39 @@ DROP POLICY IF EXISTS "Profiles are viewable by owners and platform admins" ON p
 CREATE POLICY "Profiles are viewable by owners and platform admins" ON public.profiles
     FOR SELECT TO authenticated
     USING (
-        lower(email) = lower(auth.jwt() ->> 'email')
+        public.current_user_matches_email(email)
         OR public.is_current_user_platform_admin()
     );
+
+DROP POLICY IF EXISTS "Profiles insertable by platform admins" ON public.profiles;
+CREATE POLICY "Profiles insertable by platform admins" ON public.profiles
+    FOR INSERT TO authenticated
+    WITH CHECK (public.is_platform_admin());
+
+DROP POLICY IF EXISTS "Profiles updatable by platform admins" ON public.profiles;
+CREATE POLICY "Profiles updatable by platform admins" ON public.profiles
+    FOR UPDATE TO authenticated
+    USING (public.is_platform_admin())
+    WITH CHECK (public.is_platform_admin());
+
+-- Profile Email Aliases (admin/system managed only)
+DROP POLICY IF EXISTS "Email aliases viewable by owners and platform admins" ON public.profile_email_aliases;
+CREATE POLICY "Email aliases viewable by owners and platform admins" ON public.profile_email_aliases
+    FOR SELECT TO authenticated
+    USING (
+        public.current_user_matches_email(alias_email)
+        OR public.is_platform_admin()
+    );
+
+DROP POLICY IF EXISTS "Email aliases insertable by platform admins" ON public.profile_email_aliases;
+CREATE POLICY "Email aliases insertable by platform admins" ON public.profile_email_aliases
+    FOR INSERT TO authenticated
+    WITH CHECK (public.is_platform_admin());
+
+DROP POLICY IF EXISTS "Email aliases deletable by platform admins" ON public.profile_email_aliases;
+CREATE POLICY "Email aliases deletable by platform admins" ON public.profile_email_aliases
+    FOR DELETE TO authenticated
+    USING (public.is_platform_admin());
 
 -- Club Memberships (Read, Insert, Update, Delete for roster management)
 DROP POLICY IF EXISTS "Memberships are viewable by everyone" ON public.club_memberships;
@@ -281,7 +388,7 @@ DROP POLICY IF EXISTS "Memberships are viewable by members, assigned leaders, an
 CREATE POLICY "Memberships are viewable by members, assigned leaders, and admins" ON public.club_memberships
     FOR SELECT TO authenticated
     USING (
-        lower(email) = lower(auth.jwt() ->> 'email')
+        public.current_user_matches_email(email)
         OR public.is_current_user_platform_admin()
         OR public.is_current_user_club_leader(club_id)
     );
@@ -326,7 +433,7 @@ CREATE POLICY "Applicants submit only their own pending requests" ON public.join
         AND club_id IS NOT NULL
         AND length(trim(coalesce(student_email, ''))) > 3
         AND length(trim(coalesce(student_name, ''))) > 0
-        AND lower(student_email) = lower(auth.jwt() ->> 'email')
+        AND public.current_user_matches_email(student_email)
     );
 
 DROP POLICY IF EXISTS "Join requests viewable by all" ON public.join_requests;
@@ -334,7 +441,7 @@ DROP POLICY IF EXISTS "Join requests viewable by applicants, assigned officers, 
 CREATE POLICY "Join requests viewable by applicants, assigned officers, and admins" ON public.join_requests
     FOR SELECT TO authenticated
     USING (
-        lower(student_email) = lower(auth.jwt() ->> 'email')
+        public.current_user_matches_email(student_email)
         OR public.is_current_user_club_officer_or_admin(club_id)
     );
 
@@ -344,7 +451,7 @@ CREATE POLICY "Join requests updatable by assigned officers and admins" ON publi
     FOR UPDATE TO authenticated
     USING (
         status = 'Pending'
-        AND lower(student_email) <> lower(auth.jwt() ->> 'email')
+        AND NOT public.current_user_matches_email(student_email)
         AND public.is_current_user_club_officer_or_admin(club_id)
     )
     WITH CHECK (
@@ -373,7 +480,8 @@ BEGIN
                NEW.student_email, NEW.major, 'Active Member', 'Active'
         WHERE NOT EXISTS (
             SELECT 1 FROM public.club_memberships m
-            WHERE m.club_id = NEW.club_id AND lower(m.email) = lower(NEW.student_email)
+            WHERE m.club_id = NEW.club_id
+              AND public.normalize_cuny_email(m.email) = public.normalize_cuny_email(NEW.student_email)
         );
     END IF;
     RETURN NEW;
@@ -532,17 +640,17 @@ ON CONFLICT (id) DO UPDATE SET
     faculty_advisor = EXCLUDED.faculty_advisor,
     semester_budget_allocated = EXCLUDED.semester_budget_allocated;
 
--- Profiles: Platform Admins & Executive Board Members (1 row per unique email)
+-- Profiles: Platform Admins & Executive Board Members (placeholder seed data — manage real accounts directly in Supabase)
 INSERT INTO public.profiles (id, email, name, role_layer, title, department_or_major, associated_club_id, associated_club_ids, is_platform_admin, avatar_initials)
 VALUES
-    ('admin-parsh', 'parshotam.lal@login.cuny.edu', 'Parshotam Lal (Parsh)', 'ADMIN', 'Student Association Co-Chair / Platform Admin', 'Student Association Executive Board', NULL, ARRAY[]::TEXT[], TRUE, 'PL'),
-    ('admin-anthony', 'anthony.sweeney@login.cuny.edu', 'Anthony Sweeney', 'ADMIN', 'Student Life Systems Admin', 'Office of Student Life', NULL, ARRAY[]::TEXT[], TRUE, 'AS'),
-    ('usr-abdul', 'abdul.rahman45@login.cuny.edu', 'Abdul Rahman', 'LEADER', 'AI Club & MSA President', 'CUNY SPS Student', 'club-ai', ARRAY['club-ai', 'club-msa'], FALSE, 'AR'),
-    ('usr-mehreen', 'mehreen.gillani42@login.cuny.edu', 'Mehreen Gillani', 'LEADER', 'AI Club Secretary & MSA Treasurer', 'CUNY SPS Student', 'club-ai', ARRAY['club-ai', 'club-msa'], FALSE, 'MG'),
-    ('usr-ai-alina', 'alina.repin79@login.cuny.edu', 'Alina Repin', 'LEADER', 'AI Club Treasurer', 'CUNY SPS Student', 'club-ai', ARRAY['club-ai'], FALSE, 'AR'),
-    ('usr-msa-vasilah', 'vasilah.siddiqui42@login.cuny.edu', 'Vasilah Siddiqui', 'LEADER', 'MSA Vice President', 'CUNY SPS Student', 'club-msa', ARRAY['club-msa'], FALSE, 'VS'),
-    ('usr-msa-sarosh', 'sarosh.karim45@login.cuny.edu', 'Sarosh Karim', 'LEADER', 'MSA Secretary', 'CUNY SPS Student', 'club-msa', ARRAY['club-msa'], FALSE, 'SK'),
-    ('usr-msa-asma', 'asma.essaedi89@login.cuny.edu', 'Asma Essaedi', 'LEADER', 'MSA Marketing Lead & Social Media Coordinator', 'CUNY SPS Student', 'club-msa', ARRAY['club-msa'], FALSE, 'AE')
+    ('admin-1', 'admin.one@login.cuny.edu', 'Platform Admin One', 'ADMIN', 'Student Association Co-Chair / Platform Admin', 'Student Association Executive Board', NULL, ARRAY[]::TEXT[], TRUE, 'A1'),
+    ('admin-2', 'admin.two@login.cuny.edu', 'Platform Admin Two', 'ADMIN', 'Student Life Systems Admin', 'Office of Student Life', NULL, ARRAY[]::TEXT[], TRUE, 'A2'),
+    ('usr-leader-1', 'club.president01@login.cuny.edu', 'Club President One', 'LEADER', 'AI Club & MSA President', 'CUNY SPS Student', 'club-ai', ARRAY['club-ai', 'club-msa'], FALSE, 'P1'),
+    ('usr-leader-2', 'club.officer02@login.cuny.edu', 'Club Officer Two', 'LEADER', 'AI Club Secretary & MSA Treasurer', 'CUNY SPS Student', 'club-ai', ARRAY['club-ai', 'club-msa'], FALSE, 'O2'),
+    ('usr-leader-3', 'club.treasurer03@login.cuny.edu', 'Club Treasurer Three', 'LEADER', 'AI Club Treasurer', 'CUNY SPS Student', 'club-ai', ARRAY['club-ai'], FALSE, 'T3'),
+    ('usr-leader-4', 'club.vp04@login.cuny.edu', 'Club Vice President Four', 'LEADER', 'MSA Vice President', 'CUNY SPS Student', 'club-msa', ARRAY['club-msa'], FALSE, 'V4'),
+    ('usr-leader-5', 'club.secretary05@login.cuny.edu', 'Club Secretary Five', 'LEADER', 'MSA Secretary', 'CUNY SPS Student', 'club-msa', ARRAY['club-msa'], FALSE, 'S5'),
+    ('usr-leader-6', 'club.marketing06@login.cuny.edu', 'Club Marketing Lead Six', 'LEADER', 'MSA Marketing Lead & Social Media Coordinator', 'CUNY SPS Student', 'club-msa', ARRAY['club-msa'], FALSE, 'M6')
 ON CONFLICT (email) DO UPDATE SET
     name = EXCLUDED.name,
     role_layer = EXCLUDED.role_layer,
@@ -551,17 +659,17 @@ ON CONFLICT (email) DO UPDATE SET
     associated_club_ids = EXCLUDED.associated_club_ids,
     is_platform_admin = EXCLUDED.is_platform_admin;
 
--- Club Memberships: Initial Verified Executive & Member Rosters
+-- Club Memberships: Initial Placeholder Executive & Member Rosters
 INSERT INTO public.club_memberships (id, club_id, club_name, name, email, role, status)
 VALUES
-    ('mem-ai-001', 'club-ai', 'Artificial Intelligence Club', 'Abdul Rahman', 'abdul.rahman45@login.cuny.edu', 'President / Co-Chair', 'Active'),
-    ('mem-ai-002', 'club-ai', 'Artificial Intelligence Club', 'Mehreen Gillani', 'mehreen.gillani42@login.cuny.edu', 'Secretary', 'Active'),
-    ('mem-ai-003', 'club-ai', 'Artificial Intelligence Club', 'Alina Repin', 'alina.repin79@login.cuny.edu', 'Treasurer', 'Active'),
-    ('mem-msa-001', 'club-msa', 'Muslim Student Association (MSA)', 'Abdul Rahman', 'abdul.rahman45@login.cuny.edu', 'President / Co-Chair', 'Active'),
-    ('mem-msa-002', 'club-msa', 'Muslim Student Association (MSA)', 'Vasilah Siddiqui', 'vasilah.siddiqui42@login.cuny.edu', 'Vice President', 'Active'),
-    ('mem-msa-003', 'club-msa', 'Muslim Student Association (MSA)', 'Sarosh Karim', 'sarosh.karim45@login.cuny.edu', 'Secretary', 'Active'),
-    ('mem-msa-004', 'club-msa', 'Muslim Student Association (MSA)', 'Mehreen Gillani', 'mehreen.gillani42@login.cuny.edu', 'Treasurer', 'Active'),
-    ('mem-msa-005', 'club-msa', 'Muslim Student Association (MSA)', 'Asma Essaedi', 'asma.essaedi89@login.cuny.edu', 'Social Media Lead', 'Active'),
+    ('mem-ai-001', 'club-ai', 'Artificial Intelligence Club', 'Club President One', 'club.president01@login.cuny.edu', 'President / Co-Chair', 'Active'),
+    ('mem-ai-002', 'club-ai', 'Artificial Intelligence Club', 'Club Officer Two', 'club.officer02@login.cuny.edu', 'Secretary', 'Active'),
+    ('mem-ai-003', 'club-ai', 'Artificial Intelligence Club', 'Club Treasurer Three', 'club.treasurer03@login.cuny.edu', 'Treasurer', 'Active'),
+    ('mem-msa-001', 'club-msa', 'Muslim Student Association (MSA)', 'Club President One', 'club.president01@login.cuny.edu', 'President / Co-Chair', 'Active'),
+    ('mem-msa-002', 'club-msa', 'Muslim Student Association (MSA)', 'Club Vice President Four', 'club.vp04@login.cuny.edu', 'Vice President', 'Active'),
+    ('mem-msa-003', 'club-msa', 'Muslim Student Association (MSA)', 'Club Secretary Five', 'club.secretary05@login.cuny.edu', 'Secretary', 'Active'),
+    ('mem-msa-004', 'club-msa', 'Muslim Student Association (MSA)', 'Club Officer Two', 'club.officer02@login.cuny.edu', 'Treasurer', 'Active'),
+    ('mem-msa-005', 'club-msa', 'Muslim Student Association (MSA)', 'Club Marketing Lead Six', 'club.marketing06@login.cuny.edu', 'Social Media Lead', 'Active'),
     ('mem-demo-ai-001', 'club-ai', 'Artificial Intelligence Club', 'CUNY Student Member', 'student.member@login.cuny.edu', 'Member', 'Active')
 ON CONFLICT (id) DO UPDATE SET
     club_name = EXCLUDED.club_name,

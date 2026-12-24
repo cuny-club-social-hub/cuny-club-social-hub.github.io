@@ -69,15 +69,27 @@ test('another address and inactive clubs cannot supply access',async()=>{
 });
 
 import { createInitialDatabase, migrateMsaCoordinator } from '../server/store.ts';
-import { INITIAL_EXECUTIVE_OFFICERS } from '../src/data/ecosystemStore.ts';
 
-test('MSA coordinator matches the active frontend roster and remains a scoped editor', async () => {
+test('MSA coordinator remains a scoped editor with placeholder seed email', async () => {
   const db = createInitialDatabase();
   const user = db.users.find(u => u.userId === 'usr-lead-msa-asma')!;
-  const officer = INITIAL_EXECUTIVE_OFFICERS.find(o => o.id === 'exec-msa-asma')!;
-  assert.equal(user.email, officer.email);
+  assert.equal(user.email, 'club.marketing06@login.cuny.edu');
   assert.equal(user.systemRole, 'STANDARD_USER');
   assert.ok(db.memberships.some(m => m.userId === user.userId && m.clubId === 'club-msa' && m.role === 'EDITOR' && m.status === 'Active'));
+});
+
+test('student email variants (@login.cuny.edu, @cuny.edu, @stu-mail.sps.cuny.edu) resolve to the same identity', async () => {
+  const studentProfile = { email: 'student.demo42@login.cuny.edu', name: 'Student Demo', role_layer: 'MEMBER' };
+  const studentRow = { club_id: 'a', id: 'a', email: 'student.demo42@login.cuny.edu', name: 'Student Demo', role: 'Member', status: 'Active' };
+  for (const variant of ['student.demo42@login.cuny.edu', 'student.demo42@cuny.edu', 'student.demo42@stu-mail.sps.cuny.edu']) {
+    const db = {
+      verify: async () => ({ id: 'subject', email: variant, email_confirmed_at: '2026-01-01' }),
+      directory: async () => ({ roster: [studentRow], profiles: [studentProfile], clubs: [club('a')] }),
+    };
+    const result = await authenticate('Bearer valid', db);
+    assert.equal(result.status, 200, `Expected ${variant} to match ${studentProfile.email}`);
+    assert.equal(portalUser(result).roleLayer, 'MEMBER');
+  }
 });
 
 test('legacy email migration preserves customized records and avoids duplicate addresses', () => {

@@ -1293,10 +1293,10 @@ function createCatalogClubs(): Club[] {
 
 export function migrateMsaCoordinator(users: User[]): boolean {
   const coordinator = users.find(u => u.userId === 'usr-lead-msa-asma' &&
-    u.identitySubject === 'cuny-sso|aessaedi-89' &&
-    u.email.toLowerCase() === 'asma.essaedi89@stu-mail.sps.cuny.edu');
-  if (!coordinator || users.some(u => u.email.toLowerCase() === 'asma.essaedi89@login.cuny.edu')) return false;
-  coordinator.email = 'asma.essaedi89@login.cuny.edu';
+    u.identitySubject === 'cuny-sso|marketing-06' &&
+    u.email.toLowerCase() === 'club.marketing06@stu-mail.sps.cuny.edu');
+  if (!coordinator || users.some(u => u.email.toLowerCase() === 'club.marketing06@login.cuny.edu')) return false;
+  coordinator.email = 'club.marketing06@login.cuny.edu';
   return true;
 }
 
@@ -1315,9 +1315,9 @@ export function createInitialDatabase(): HubDatabase {
     },
     {
       userId: 'usr-sa-parsh',
-      name: 'Parshotam Lal (Parsh)',
-      email: 'Parshotam.Lal@cuny.edu',
-      identitySubject: 'cuny-sso|parsh-003',
+      name: 'Platform Admin One',
+      email: 'admin.one@cuny.edu',
+      identitySubject: 'cuny-sso|admin-001',
       title: 'Student Association Co-Chair / Platform Admin',
       departmentOrMajor: 'Student Association Executive Board',
       systemRole: 'SL_SUPER_ADMIN',
@@ -1326,9 +1326,9 @@ export function createInitialDatabase(): HubDatabase {
     },
     {
       userId: 'usr-sl-anthony',
-      name: 'Anthony Sweeney',
-      email: 'anthony.sweeney@cuny.edu',
-      identitySubject: 'cuny-sso|anthony-004',
+      name: 'Platform Admin Two',
+      email: 'admin.two@cuny.edu',
+      identitySubject: 'cuny-sso|admin-002',
       title: 'Student Life Systems Admin',
       departmentOrMajor: 'Office of Student Life',
       systemRole: 'SL_SUPER_ADMIN',
@@ -1360,9 +1360,9 @@ export function createInitialDatabase(): HubDatabase {
     },
     {
       userId: 'usr-lead-ai-abdul',
-      name: 'Abdul Rahman',
-      email: 'ABDUL.RAHMAN45@stu-mail.sps.cuny.edu',
-      identitySubject: 'cuny-sso|arahman-45',
+      name: 'Club President One',
+      email: 'club.president01@stu-mail.sps.cuny.edu',
+      identitySubject: 'cuny-sso|president-01',
       title: 'AI Club President',
       departmentOrMajor: 'M.S. in Data Science',
       systemRole: 'STANDARD_USER',
@@ -1371,9 +1371,9 @@ export function createInitialDatabase(): HubDatabase {
     },
     {
       userId: 'usr-sec-ai-mehreen',
-      name: 'Mehreen Gillani',
-      email: 'MEHREEN.GILLANI42@stu-mail.sps.cuny.edu',
-      identitySubject: 'cuny-sso|mgillani-42',
+      name: 'Club Officer Two',
+      email: 'club.officer02@stu-mail.sps.cuny.edu',
+      identitySubject: 'cuny-sso|officer-02',
       title: 'AI Club Secretary',
       departmentOrMajor: 'B.S. in Information Systems',
       systemRole: 'STANDARD_USER',
@@ -1382,9 +1382,9 @@ export function createInitialDatabase(): HubDatabase {
     },
     {
       userId: 'usr-tres-ai-alina',
-      name: 'Alina Repin',
-      email: 'alina.repin79@login.cuny.edu',
-      identitySubject: 'cuny-sso|arepin-79',
+      name: 'Club Treasurer Three',
+      email: 'club.treasurer03@login.cuny.edu',
+      identitySubject: 'cuny-sso|treasurer-03',
       title: 'AI Club Treasurer',
       departmentOrMajor: 'B.S. in Information Systems',
       systemRole: 'STANDARD_USER',
@@ -1393,9 +1393,9 @@ export function createInitialDatabase(): HubDatabase {
     },
     {
       userId: 'usr-lead-msa-abdul',
-      name: 'Abdul Rahman',
-      email: 'ABDUL.RAHMAN45@stu-mail.sps.cuny.edu',
-      identitySubject: 'cuny-sso|arahman-45-msa',
+      name: 'Club President One',
+      email: 'club.president01@stu-mail.sps.cuny.edu',
+      identitySubject: 'cuny-sso|president-01-msa',
       title: 'MSA President',
       departmentOrMajor: 'M.S. in Data Science',
       systemRole: 'STANDARD_USER',
@@ -1404,9 +1404,9 @@ export function createInitialDatabase(): HubDatabase {
     },
     {
       userId: 'usr-vp-msa-vasilah',
-      name: 'Vasilah Siddiqui',
-      email: 'Vasilah.Siddiqui42@login.cuny.edu',
-      identitySubject: 'cuny-sso|vsiddiqui-42',
+      name: 'Club Vice President Four',
+      email: 'club.vp04@login.cuny.edu',
+      identitySubject: 'cuny-sso|vp-04',
       title: 'MSA Vice President',
       departmentOrMajor: 'B.A. in Psychology',
       systemRole: 'STANDARD_USER',
@@ -1415,9 +1415,9 @@ export function createInitialDatabase(): HubDatabase {
     },
     {
       userId: 'usr-sec-msa-sarosh',
-      name: 'Sarosh Karim',
-      email: 'SAROSH.KARIM45@login.cuny.edu',
-      identitySubject: 'cuny-sso|skarim-45',
+      name: 'Club Secretary Five',
+      email: 'club.secretary05@login.cuny.edu',
+      identitySubject: 'cuny-sso|secretary-05',
       title: 'MSA Secretary',
       departmentOrMajor: 'B.A. in Communication & Media',
       systemRole: 'STANDARD_USER',
@@ -1426,9 +1426,9 @@ export function createInitialDatabase(): HubDatabase {
     },
     {
       userId: 'usr-tres-msa-mehreen',
-      name: 'Mehreen Gillani',
-      email: 'MEHREEN.GILLANI42@stu-mail.sps.cuny.edu',
-      identitySubject: 'cuny-sso|mgillani-42-msa',
+      name: 'Club Officer Two',
+      email: 'club.officer02@stu-mail.sps.cuny.edu',
+      identitySubject: 'cuny-sso|officer-02-msa',
       title: 'MSA Treasurer',
       departmentOrMajor: 'B.S. in Information Systems',
       systemRole: 'STANDARD_USER',
@@ -1437,9 +1437,9 @@ export function createInitialDatabase(): HubDatabase {
     },
     {
       userId: 'usr-lead-msa-asma',
-      name: 'Asma Essaedi',
-      email: 'asma.essaedi89@login.cuny.edu',
-      identitySubject: 'cuny-sso|aessaedi-89',
+      name: 'Club Marketing Lead Six',
+      email: 'club.marketing06@login.cuny.edu',
+      identitySubject: 'cuny-sso|marketing-06',
       title: 'Marketing Lead & Social Media Coordinator',
       departmentOrMajor: 'B.S. in Information Systems',
       systemRole: 'STANDARD_USER',

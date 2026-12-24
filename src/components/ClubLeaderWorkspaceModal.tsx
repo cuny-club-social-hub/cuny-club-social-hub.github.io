@@ -61,6 +61,8 @@ import {
   validateAndNormalizeEventInput
 } from '../utils/schoolCalendarSync';
 import { campusDate } from '../utils/calendarDates';
+import { isDemoPersona } from '../lib/cunyAuth';
+import { verifiedPortal } from '../lib/supabaseClient';
 
 interface ClubLeaderWorkspaceModalProps {
   isOpen: boolean;
@@ -840,10 +842,17 @@ export function ClubLeaderWorkspaceModal({
               )}
               {/* TAB 1: Member Directory (Separated Executive Board & Regular Members) */}
               {activeTab === 'roster' && (() => {
-                const liveMembers = members.length > 0 ? members : ecosystemStore.getMembers(effectiveClubId);
-                const execRegistry = ecosystemStore
-                  .getActiveExecutiveOfficers()
-                  .filter((o) => o.associatedClubId === currentClub.clubId);
+                const isVerifiedLiveRoster = !isDemoPersona(currentUser) && (verifiedPortal || members.length > 0);
+                const liveMembers = isVerifiedLiveRoster
+                  ? members
+                  : members.length > 0
+                    ? members
+                    : ecosystemStore.getMembers(effectiveClubId);
+                const execRegistry = isVerifiedLiveRoster
+                  ? []
+                  : ecosystemStore
+                      .getActiveExecutiveOfficers()
+                      .filter((o) => o.associatedClubId === currentClub.clubId);
                 const execEmailSet = new Set(execRegistry.map((o) => o.email.trim().toLowerCase()));
                 const isExecTitle = (role: string) =>
                   /(president|chair|secretary|treasurer|coordinator|lead|officer|director)/i.test(role || '');
