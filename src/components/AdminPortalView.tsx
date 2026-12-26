@@ -1711,17 +1711,15 @@ export function AdminPortalView({
                                 <span>Revoke</span>
                               </button>
 
-                              {officer.email.toLowerCase() !== adminUser.email.toLowerCase() && (
-                                <button
-                                  type="button"
-                                  onClick={() => setConfirmRemoveExecId(officer.id)}
-                                  className="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-bold transition-colors cursor-pointer flex items-center gap-1"
-                                  title="Permanently remove executive from roster"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                  <span>Remove</span>
-                                </button>
-                              )}
+                              <button
+                                type="button"
+                                onClick={() => setConfirmRemoveExecId(officer.id)}
+                                className="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-bold transition-colors cursor-pointer flex items-center gap-1"
+                                title="Permanently remove executive from roster"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Remove</span>
+                              </button>
                             </div>
                           ) : (
                             <div className="flex items-center justify-end gap-2">
