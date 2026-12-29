@@ -13,7 +13,9 @@ import {
   CalendarCheck,
   CalendarPlus,
   Share2,
-  Sparkles
+  Sparkles,
+  Video,
+  List
 } from 'lucide-react';
 import { DiscoveryEvent, CLUBS_DATA } from '../data/clubDiscoveryData';
 import {
@@ -48,6 +50,7 @@ export function DedicatedCalendarView({
   const [selectedFormatFilter, setSelectedFormatFilter] = useState<string>('all');
   const [selectedDateString, setSelectedDateString] = useState<string>(currentCampusDate);
   const [copiedEventId, setCopiedEventId] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<'month' | 'agenda'>('month');
 
   // Month navigation
   const prevMonth = () => {
@@ -234,12 +237,99 @@ export function DedicatedCalendarView({
           </select>
         </div>
 
-        <div className="text-slate-500 font-medium">
-          Showing <strong>{filteredEvents.length}</strong> events total
+        <div className="flex items-center gap-3">
+          <div className="inline-flex rounded-lg border border-slate-300 bg-white p-0.5" role="group" aria-label="Calendar layout">
+            <button
+              type="button"
+              onClick={() => setViewMode('month')}
+              aria-pressed={viewMode === 'month'}
+              className={`px-2.5 py-1 rounded-md text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors ${viewMode === 'month' ? 'bg-[#0033A1] text-white' : 'text-slate-700 hover:bg-slate-100'}`}
+            >
+              <CalendarIcon className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Month</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('agenda')}
+              aria-pressed={viewMode === 'agenda'}
+              className={`px-2.5 py-1 rounded-md text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors ${viewMode === 'agenda' ? 'bg-[#0033A1] text-white' : 'text-slate-700 hover:bg-slate-100'}`}
+            >
+              <List className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Agenda</span>
+            </button>
+          </div>
+          <div className="text-slate-500 font-medium">
+            Showing <strong>{filteredEvents.length}</strong> events total
+          </div>
         </div>
       </div>
 
-      {/* Main Grid & Details Section */}
+      {viewMode === 'agenda' ? (
+        <div className="p-4 sm:p-6 space-y-3" aria-label="Chronological event agenda">
+          {filteredEvents.length === 0 ? (
+            <div className="text-center py-12 px-4 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-slate-500">
+              <p className="text-sm font-medium">No upcoming events match your current filters.</p>
+            </div>
+          ) : (
+            filteredEvents.map((ev) => (
+              <article
+                key={ev.eventId}
+                className="p-4 bg-white rounded-xl border border-slate-200 shadow-xs hover:border-blue-300 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                <div className="space-y-1.5 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                      {ev.clubName}
+                    </span>
+                    <span className="text-xs font-semibold text-slate-600 flex items-center gap-1">
+                      <CalendarIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                      {ev.date} · {ev.time}
+                    </span>
+                  </div>
+                  <h4 className="text-sm font-bold text-slate-900">{ev.title}</h4>
+                  <p className="text-xs text-slate-600 line-clamp-2">{ev.description}</p>
+                  <div className="text-xs text-slate-500 flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" aria-hidden="true" />
+                    <span>{ev.format} · {formatEventLocationLabel(ev.format, ev.location)}</span>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {ev.zoomUrl && (
+                    <a
+                      href={ev.zoomUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Join Zoom meeting for ${ev.title}`}
+                      className="min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-lg bg-[#0033A1] hover:bg-blue-800 text-white font-semibold text-xs flex items-center gap-1.5 transition-colors"
+                    >
+                      <Video className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Join Zoom</span>
+                    </a>
+                  )}
+                  <a
+                    href={getGoogleCalendarUrl(ev)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Google Cal — add ${ev.title} to calendar`}
+                    className="min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-medium text-xs flex items-center transition-colors"
+                  >
+                    Google Cal
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => downloadSingleEventIcs(ev)}
+                    aria-label={`Download .ics calendar file for ${ev.title}`}
+                    className="min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs flex items-center gap-1 cursor-pointer transition-colors"
+                  >
+                    <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>.ics</span>
+                  </button>
+                </div>
+              </article>
+            ))
+          )}
+        </div>
+      ) : (
       <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
         {/* Calendar Grid (7 Cols) */}
         <div className="lg:col-span-8 p-4 sm:p-6">
@@ -411,6 +501,18 @@ export function DedicatedCalendarView({
 
                   {/* Action Buttons */}
                   <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-1.5 text-xs">
+                    {ev.zoomUrl && (
+                      <a
+                        href={ev.zoomUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Join Zoom meeting for ${ev.title}`}
+                        className="px-2.5 py-1 rounded-lg bg-[#0033A1] hover:bg-blue-800 text-white font-semibold text-[11px] flex items-center gap-1 transition-colors"
+                      >
+                        <Video className="w-3 h-3" aria-hidden="true" />
+                        <span>Join Zoom</span>
+                      </a>
+                    )}
                     <a
                       href={getGoogleCalendarUrl(ev)}
                       target="_blank"
@@ -461,6 +563,7 @@ export function DedicatedCalendarView({
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }

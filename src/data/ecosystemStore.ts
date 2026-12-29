@@ -785,7 +785,6 @@ function isCleanJoinRequest(r: JoinClubRequest): boolean {
   const email = (r.studentEmail || '').trim().toLowerCase();
   const name = (r.studentName || '').trim();
   if (r.id === 'req-join-1796363222944-db3y') return false;
-  if (email === 'lola15.juarez@cuny.edu') return false;
   if (!isCunyEmailAddress(email)) return false;
   if (/\bqa\s*test\b/i.test(name)) return false;
   return true;
@@ -932,8 +931,7 @@ class EcosystemStore {
         const cleanedMembers = Array.isArray(parsedMembers)
           ? parsedMembers.filter(
               (m) =>
-                m.memberId !== 'mem-demo-anime-001' &&
-                m.email.trim().toLowerCase() !== 'lola15.juarez@cuny.edu'
+                m.memberId !== 'mem-demo-anime-001'
             )
           : INITIAL_MEMBERS;
         // Ensure Demo Student Member AI Club membership is present when migrating older localStorage caches

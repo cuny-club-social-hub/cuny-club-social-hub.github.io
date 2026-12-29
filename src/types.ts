@@ -133,6 +133,9 @@ export interface Club {
   meetingSchedule?: string;
   contactEmail?: string;
   websiteUrl?: string;
+  instagramHandle?: string;
+  instagramUrl?: string;
+  updatedAt?: string;
   upcomingLeadershipChange?: string;
   semesterBudgetAllocatedUsd?: number;
   budgetSummary?: ClubBudgetSummary;
@@ -344,6 +347,8 @@ export interface ClubEvent {
   date: string;
   time: string;
   location: string;
+  zoomUrl?: string;
+  zoomPasscode?: string;
   description: string;
   eventType?: ClubEventType;
   postedByName?: string;
@@ -1034,3 +1039,66 @@ export interface ClubBlogPost {
 }
 
 
+
+export type ClubMediaType = 'video' | 'photo' | 'flyer' | 'training_video';
+
+export interface ClubMediaItem {
+  id: string;
+  clubId: string;
+  mediaType: ClubMediaType;
+  title: string;
+  description?: string;
+  altText: string;
+  storagePath?: string;
+  externalUrl?: string;
+  captionVttPath?: string;
+  albumName?: string;
+  eventId?: string;
+  uploadedBy: string;
+  isPublic: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type ClubDocumentType = 'minutes' | 'agenda' | 'constitution' | 'flyer' | 'other';
+export type ClubDocumentVisibility = 'public' | 'members' | 'officers';
+
+export interface ClubDocumentItem {
+  id: string;
+  clubId: string;
+  docType: ClubDocumentType;
+  title: string;
+  meetingDate?: string;
+  storagePath: string;
+  mimeType: string;
+  fileSizeBytes?: number;
+  visibility: ClubDocumentVisibility;
+  uploadedBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type SupportTicketCategory =
+  | 'Event Approval'
+  | 'Zoom Request'
+  | 'Budget & Reimbursement'
+  | 'Roster & Access'
+  | 'General Question';
+
+export type SupportTicketStatus = 'Open' | 'In Progress' | 'Resolved' | 'Closed';
+
+export interface SupportTicket {
+  id: string;
+  clubId?: string;
+  requesterName: string;
+  requesterEmail: string;
+  assignedAdminEmail?: string;
+  category: SupportTicketCategory;
+  subject: string;
+  description: string;
+  priority: 'Low' | 'Normal' | 'High';
+  status: SupportTicketStatus;
+  adminNotes?: string;
+  createdAt: string;
+  updatedAt: string;
+}

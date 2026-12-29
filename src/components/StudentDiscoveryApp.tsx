@@ -67,6 +67,7 @@ import { isDemoPersona } from '../lib/cunyAuth';
 import { EcosystemUser, ecosystemStore } from '../data/ecosystemStore';
 import { canLeaderAccessClub } from '../utils/rbac';
 import { DedicatedCalendarView } from './DedicatedCalendarView';
+import { ClubMediaAndDocsPanel } from './ClubMediaAndDocsPanel';
 import { StudentJoinClubModal } from './StudentJoinClubModal';
 import { ClubLeaderWorkspaceModal } from './ClubLeaderWorkspaceModal';
 import { CunyEmailOtpModal } from './CunyEmailOtpModal';
@@ -139,6 +140,10 @@ export function StudentDiscoveryApp({
   const drawerCloseBtnRef = useRef<HTMLButtonElement | null>(null);
   const drawerPrevFocusRef = useRef<HTMLElement | null>(null);
   const clubProfileHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const clubsHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const eventsHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const resourcesHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const shouldFocusTabHeadingRef = useRef(false);
   const shouldFocusClubHeadingRef = useRef(false);
   const [routeAnnouncement, setRouteAnnouncement] = useState('');
 
@@ -493,6 +498,16 @@ export function StudentDiscoveryApp({
       }
     } else {
       document.title = `${currentTab === 'clubs' ? 'Explore Clubs' : currentTab === 'events' ? 'Campus Events' : currentTab === 'resources' ? 'Resources' : 'Home'} — CUNY SPS Club Social Hub`;
+      if (shouldFocusTabHeadingRef.current) {
+        shouldFocusTabHeadingRef.current = false;
+        const targetRef = currentTab === 'clubs' ? clubsHeadingRef : currentTab === 'events' ? eventsHeadingRef : currentTab === 'resources' ? resourcesHeadingRef : null;
+        if (targetRef) {
+          const raf = requestAnimationFrame(() => {
+            targetRef.current?.focus({ preventScroll: true });
+          });
+          return () => cancelAnimationFrame(raf);
+        }
+      }
     }
   }, [currentTab, selectedClub, clubNotFound]);
 
@@ -1376,7 +1391,7 @@ export function StudentDiscoveryApp({
                                 <span>{ev.date}</span>
                                 <span>{ev.time} {getCampusTimeZoneLabel(ev.date)}</span>
                               </div>
-                              <h4 className="font-bold text-white text-sm sm:text-base leading-snug">{ev.title}</h4>
+                              <h3 className="font-bold text-white text-sm sm:text-base leading-snug">{ev.title}</h3>
                               <p className="text-xs text-slate-300 mt-1">
                                 Hosted by {ev.clubName}
                               </p>
@@ -1661,7 +1676,7 @@ export function StudentDiscoveryApp({
                   <div className="on-dark inline-flex items-center gap-2 text-xs font-semibold px-2.5 py-1 bg-[#0033A1] text-[#FFB71B] border border-[#0033A1] rounded-full mb-2">
                     <span>Student Directory</span>
                   </div>
-                  <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                  <h1 ref={clubsHeadingRef} tabIndex={-1} className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight focus:outline-none">
                     CUNY SPS Student Organizations
                   </h1>
                   <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-2xl">
@@ -2418,6 +2433,19 @@ export function StudentDiscoveryApp({
                   );
                 })()}
 
+                {/* Club Media, Videos (.vtt), Photo Gallery & Meeting Minutes */}
+                <ClubMediaAndDocsPanel
+                  clubId={selectedClub.clubId}
+                  clubName={selectedClub.name}
+                  canManage={Boolean(
+                    currentUser &&
+                    (currentUser.roleLayer === 'ADMIN' ||
+                      (currentUser.roleLayer === 'LEADER' && canLeaderAccessClub(currentUser, selectedClub.clubId)))
+                  )}
+                  canViewMemberDocs={Boolean(currentUser)}
+                  currentUserName={currentUser?.name}
+                />
+
                 {/* Verified Club Members & Leadership Directory */}
                 <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
@@ -2594,7 +2622,7 @@ export function StudentDiscoveryApp({
                       <Calendar className="w-3.5 h-3.5" />
                       <span>Campus Calendar</span>
                     </div>
-                    <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                    <h1 ref={eventsHeadingRef} tabIndex={-1} className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight focus:outline-none">
                       Upcoming Club Events &amp; Workshops
                     </h1>
                     <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-2xl">
@@ -3144,7 +3172,7 @@ export function StudentDiscoveryApp({
                     <Globe className="w-3.5 h-3.5 text-[#FFB71B]" />
                     <span>Campus Services &amp; Portals</span>
                   </div>
-                  <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                  <h1 ref={resourcesHeadingRef} tabIndex={-1} className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight focus:outline-none">
                     CUNY SPS OpenLab &amp; Student Resources
                   </h1>
                   <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-2xl leading-relaxed">

@@ -172,6 +172,15 @@ export function matchClubForEvent(summary, clubs) {
   return null;
 }
 
+export function extractZoomUrl(...candidates) {
+  for (const text of candidates) {
+    if (!text) continue;
+    const match = String(text).match(/https?:\/\/(?:[a-z0-9-]+\.)?zoom\.us\/(?:j|my|meeting\/register)\/[^\s<>"'\\]+/i);
+    if (match) return match[0].replace(/[.,;)]+$/, "");
+  }
+  return undefined;
+}
+
 function normalizeUrl(url = '') {
   return url.trim().replace(/\/+$/, '').toLowerCase();
 }
@@ -242,6 +251,8 @@ export function mergeOpenLabEvents({ icsText, clubs, existingEvents, todayDate }
       raw.location ||
       (format === 'Virtual' ? 'Zoom (Virtual)' : 'CUNY SPS Manhattan Campus');
 
+    const zoomUrl = extractZoomUrl(raw.location, raw.description, raw.url);
+
     const descClean = (raw.description || `${club.name} campus event listed on CUNY SPS OpenLab.`)
       .replace(/https?:\/\/\S+/g, '')
       .replace(/\s+/g, ' ')
@@ -258,6 +269,7 @@ export function mergeOpenLabEvents({ icsText, clubs, existingEvents, todayDate }
       format,
       location,
       url: raw.url || 'https://openlab.sps.cuny.edu/groups/cuny-sps-student-life/events/',
+      ...(zoomUrl ? { zoomUrl } : {}),
       eventId: `evt-${club.clubId.replace(/^club-/, '')}-${dt.date.replace(/-/g, '')}-${nextIdx++}`,
     };
 

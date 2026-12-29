@@ -38,6 +38,7 @@ import {
   Plus,
   BarChart3,
   Megaphone,
+  Ticket,
   Pin,
   Edit3,
   ChevronLeft,
@@ -56,6 +57,7 @@ import {
   SpaceBookingRequest,
   PlatformAnnouncement
 } from '../data/ecosystemStore';
+import { AdminSupportTicketsPanel } from './AdminSupportTicketsPanel';
 import { CLUBS_DATA, DiscoveryEvent } from '../data/clubDiscoveryData';
 import { isValidCunyEmail, isDemoPersona } from '../lib/cunyAuth';
 import {
@@ -85,7 +87,7 @@ export function AdminPortalView({
   const adminUser = currentAdmin || currentUser;
   const isAuthorizedAdmin = adminUser && adminUser.roleLayer === 'ADMIN';
 
-  const [activeTab, setActiveTab] = useState<'requests' | 'executives' | 'rosters' | 'clubs' | 'reports' | 'announcements'>('requests');
+  const [activeTab, setActiveTab] = useState<'requests' | 'executives' | 'rosters' | 'clubs' | 'reports' | 'announcements' | 'tickets'>('requests');
   const [requestFilter, setRequestFilter] = useState<'all' | 'budget' | 'space' | 'joins'>('all');
   const [selectedClubRoster, setSelectedClubRoster] = useState<string>('all');
   const [selectedExecClub, setSelectedExecClub] = useState<string>('all');
@@ -1040,6 +1042,18 @@ export function AdminPortalView({
             <Megaphone className="w-4 h-4 text-amber-400 shrink-0" />
             <span>Announcements ({announcements.length})</span>
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('tickets')}
+            className={`shrink-0 whitespace-nowrap py-3 px-4 border-b-2 flex items-center gap-2 transition-all cursor-pointer ${
+              activeTab === 'tickets'
+                ? 'border-amber-500 text-amber-400 bg-white/5 rounded-t-lg font-bold'
+                : 'border-transparent text-slate-400 hover:text-white'
+            }`}
+          >
+            <Ticket className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
+            <span>Support Tickets</span>
+          </button>
           </div>
           <button
             type="button"
@@ -1698,6 +1712,12 @@ export function AdminPortalView({
                                 <span>Replace</span>
                               </button>
 
+                              {currentUser && officer.email.trim().toLowerCase() === currentUser.email.trim().toLowerCase() ? (
+                                <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 border border-slate-200 text-[11px] font-semibold">
+                                  Current Account
+                                </span>
+                              ) : (
+                              <>
                               <button
                                 type="button"
                                 onClick={() => {
@@ -1720,6 +1740,8 @@ export function AdminPortalView({
                                 <Trash2 className="w-3.5 h-3.5" />
                                 <span>Remove</span>
                               </button>
+                              </>
+                              )}
                             </div>
                           ) : (
                             <div className="flex items-center justify-end gap-2">
@@ -2671,6 +2693,14 @@ export function AdminPortalView({
         )}
 
         {/* TAB 6: Platform Announcements (A-07) */}
+        {activeTab === 'tickets' && (
+          <AdminSupportTicketsPanel
+            mode="admin"
+            currentUserName={currentUser?.name ?? 'Student Life Admin'}
+            currentUserEmail={currentUser?.email ?? ''}
+          />
+        )}
+
         {activeTab === 'announcements' && (
           <div className="space-y-6 animate-in fade-in duration-200">
             <form onSubmit={handleCreateAnnouncement} className="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-4">
