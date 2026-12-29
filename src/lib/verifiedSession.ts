@@ -43,6 +43,7 @@ export function portalUser({user,memberships}: Pick<SessionContext, 'user' | 'me
     departmentOrMajor: user.departmentOrMajor, avatarInitials: user.name.split(' ').map(x => x[0]).join('').slice(0,2),
     roleLayer: admin ? 'ADMIN' : leads.length ? 'LEADER' : 'MEMBER', isPlatformAdmin: admin,
     verifiedClubIds: active.map(m => m.clubId),
+    officerClubIds: leads.map(m => m.clubId),
     associatedClubIds: clubs.map(m => m.clubId), associatedClubId: clubs[0]?.clubId,
     associatedClubName: clubs[0]?.clubName,
   };

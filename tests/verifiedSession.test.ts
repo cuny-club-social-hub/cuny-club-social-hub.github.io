@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { authenticate, projectVerifier } from '../server/verifiedSession.ts';
 import { portalUser } from '../src/lib/verifiedSession.ts';
-import { canLeaderAccessClub } from '../src/utils/rbac.ts';
+import { canLeaderAccessClub, verifyRouteAccess } from '../src/utils/rbac.ts';
 import { canAccessClub, hasClubCapability } from '../server/rbac.ts';
 
 const email = 'example@cuny.edu';
@@ -156,4 +156,32 @@ test('Edge response preserves membership scope without caching tokens',async()=>
   assert.deepEqual(portalUser(data).associatedClubIds,['a']);
   assert.deepEqual(portalUser(data).verifiedClubIds,['a','b']);
   assert.equal(JSON.stringify(data).includes('Bearer valid'),false);
+});
+
+test('admin access can end without losing active officer assignments', async () => {
+  const roster = [row('a','Social Media Lead'),row('b'),row('c','Treasurer')];
+  const dual = await run(provider(roster,[{...profile, role_layer:'ADMIN'}]));
+  assert.equal(dual.status,200);
+  assert.equal(portalUser(dual).roleLayer,'ADMIN');
+  assert.deepEqual(portalUser(dual).officerClubIds,['a','c']);
+  const after = await run(provider(roster,[profile]));
+  assert.equal(after.status,200);
+  const leader = portalUser(after);
+  assert.equal(leader.roleLayer,'LEADER');
+  assert.equal(leader.isPlatformAdmin,false);
+  assert.deepEqual(leader.associatedClubIds,['a','c']);
+  assert.equal(canLeaderAccessClub(leader,'b'),false);
+});
+
+test('portal switching follows existing permissions even without officer records', async () => {
+  const adminSession = await run(provider([], [{...profile, role_layer:'ADMIN'}]));
+  assert.equal(adminSession.status, 200);
+  const admin = portalUser(adminSession);
+  assert.deepEqual(admin.officerClubIds, []);
+  assert.equal(verifyRouteAccess('#leader-portal', admin).allowed, true);
+  assert.equal(verifyRouteAccess('#admin-portal', admin).allowed, true);
+  const leaderSession = await run(provider([row('a','Treasurer')]));
+  assert.equal(leaderSession.status, 200);
+  const leader = portalUser(leaderSession);
+  assert.equal(verifyRouteAccess('#admin-portal', leader).allowed, false);
 });

@@ -72,6 +72,7 @@ interface ClubLeaderWorkspaceModalProps {
   isOpen: boolean;
   onClose: () => void;
   currentUser: EcosystemUser;
+  onOpenAdminPortal?: () => void;
   onAddEventClick?: () => void;
   isPageMode?: boolean;
   initialTab?:
@@ -96,6 +97,7 @@ export function ClubLeaderWorkspaceModal({
   isOpen,
   onClose,
   currentUser,
+  onOpenAdminPortal,
   onAddEventClick,
   isPageMode = false,
   initialTab = 'tasks',
@@ -128,7 +130,8 @@ export function ClubLeaderWorkspaceModal({
     return Array.from(clubs);
   }, [currentUser, isAdmin]);
 
-  const assignedClubId = authorizedClubs[0] || currentUser.associatedClubId || 'club-ai';
+  const preferredClub = isAdmin ? currentUser.officerClubIds?.find(id => authorizedClubs.includes(id)) : undefined;
+  const assignedClubId = preferredClub || authorizedClubs[0] || currentUser.associatedClubId || 'club-ai';
 
   const [activeClubId, setActiveClubId] = useState<string>(assignedClubId);
   const [activeTab, setActiveTab] = useState<
@@ -525,7 +528,7 @@ export function ClubLeaderWorkspaceModal({
               <div className="flex flex-wrap items-center gap-1.5 mb-1">
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-500/20 text-indigo-200 border border-indigo-400/30 flex items-center gap-1">
                   <Award className="w-3 h-3" />
-                  {isLeader ? 'Club Executive' : 'Club Member'}
+                  {isAdmin ? 'Leader view · Admin access' : isLeader ? 'Club Executive' : 'Club Member'}
                 </span>
                 <span className="text-[11px] text-slate-300 truncate">{currentUser.name}</span>
               </div>
@@ -536,6 +539,12 @@ export function ClubLeaderWorkspaceModal({
 
             {/* Top Navigation & Club Scoping */}
             <div className="flex flex-wrap items-center gap-2">
+              {isAdmin && onOpenAdminPortal && (
+                <button type="button" onClick={onOpenAdminPortal}
+                  className="min-h-11 rounded-xl bg-amber-300 hover:bg-amber-200 border border-amber-400 px-4 py-2 text-xs font-bold text-slate-950">
+                  Back to Admin Portal
+                </button>
+              )}
               <button
                 type="button"
                 onClick={onClose}

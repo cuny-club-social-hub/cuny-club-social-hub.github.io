@@ -41,6 +41,7 @@ export type UserRoleLayer = 'GUEST' | 'MEMBER' | 'LEADER' | 'ADMIN';
 
 export interface EcosystemUser {
   verifiedClubIds?: string[];
+  officerClubIds?: string[];
   userId: string;
   name: string;
   email: string;

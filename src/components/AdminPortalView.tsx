@@ -78,12 +78,14 @@ interface AdminPortalViewProps {
   currentAdmin?: EcosystemUser;
   currentUser?: EcosystemUser;
   onExitToStudentView?: () => void;
+  onOpenLeaderPortal?: () => void;
 }
 
 export function AdminPortalView({
   currentAdmin,
   currentUser,
   onExitToStudentView,
+  onOpenLeaderPortal,
 }: AdminPortalViewProps) {
   const adminUser = currentAdmin || currentUser;
   const isAuthorizedAdmin = adminUser && adminUser.roleLayer === 'ADMIN';
@@ -928,6 +930,12 @@ export function AdminPortalView({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            {onOpenLeaderPortal && (
+              <button type="button" onClick={onOpenLeaderPortal}
+                className="min-h-11 rounded-xl bg-amber-300 hover:bg-amber-200 border border-amber-400 px-4 py-2 text-xs font-bold text-slate-950">
+                Switch to Leader Portal
+              </button>
+            )}
             <button
               onClick={onExitToStudentView}
               className="on-dark px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 flex items-center gap-1.5 transition-colors shadow-xs"
