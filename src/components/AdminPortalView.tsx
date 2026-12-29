@@ -3,6 +3,7 @@ import { demoRole } from '../lib/supabaseClient';
 import { containModalFocus } from '../lib/containModalFocus';
 import React, { useState, useEffect } from 'react';
 import {
+  FolderOpen,
   Shield,
   Users,
   DollarSign,
@@ -90,7 +91,7 @@ export function AdminPortalView({
   const adminUser = currentAdmin || currentUser;
   const isAuthorizedAdmin = adminUser && adminUser.roleLayer === 'ADMIN';
 
-  const [activeTab, setActiveTab] = useState<'requests' | 'executives' | 'rosters' | 'clubs' | 'reports' | 'announcements' | 'tickets'>('requests');
+  const [activeTab, setActiveTab] = useState<'requests' | 'executives' | 'rosters' | 'media' | 'clubs' | 'reports' | 'announcements' | 'tickets'>('requests');
   const [requestFilter, setRequestFilter] = useState<'all' | 'budget' | 'space' | 'joins'>('all');
   const [selectedClubRoster, setSelectedClubRoster] = useState<string>('all');
   const [selectedExecClub, setSelectedExecClub] = useState<string>('all');
@@ -168,7 +169,15 @@ export function AdminPortalView({
   // Modals for Add / Replace / Remove Officer
   const [showAddOfficerModal, setShowAddOfficerModal] = useState(false);
   const [replacingOfficer, setReplacingOfficer] = useState<ExecutiveOfficerRecord | null>(null);
-  const [confirmRemoveExecId, setConfirmRemoveExecId] = useState<string | null>(null);
+  const [removal, setRemoval] = useState<
+    | { kind: 'member'; person: ClubMemberRecord }
+    | { kind: 'remove' | 'revoke'; person: ExecutiveOfficerRecord }
+    | null
+  >(null);
+  const removalDialog = React.useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (removal) removalDialog.current?.showModal();
+  }, [removal]);
 
   // New Club Charter Form State (Admin Authority)
   const [showAddClubModal, setShowAddClubModal] = useState(false);
@@ -608,9 +617,17 @@ export function AdminPortalView({
     URL.revokeObjectURL(url);
   };
 
-  const handleRemoveMember = (member: ClubMemberRecord) => {
-    ecosystemStore.removeClubMember(member.memberId);
-    showToast(`Removed ${member.name} (${member.email}) from ${member.clubName} roster.`);
+  const confirmRemoval = () => {
+    if (!removal || !isAuthorizedAdmin) return;
+    const changed = removal.kind === 'member'
+      ? ecosystemStore.removeClubMember(removal.person.memberId)
+      : removal.kind === 'revoke'
+        ? ecosystemStore.removeExecutiveOfficer(removal.person.id)
+        : ecosystemStore.deleteExecutiveOfficer(removal.person.id);
+    removalDialog.current?.close();
+    if (!changed) return showToast('This record could not be updated. Refresh the roster and try again.');
+    const action = removal.kind === 'revoke' ? 'Marked as graduated' : 'Removed from this roster';
+    showToast(`${action} — ${removal.person.name}.`);
   };
 
   const handleDownloadExecCsv = () => {
@@ -907,8 +924,50 @@ export function AdminPortalView({
     );
   }
 
+  const mediaPanel = (
+    <section aria-label="Manage club files" className="space-y-2">
+      <h3 className="text-sm font-bold text-slate-900">Media &amp; Minutes · {selectedManageClubObj.name}</h3>
+      <ClubMediaAndDocsPanel key={selectedManageClubObj.clubId}
+        clubId={selectedManageClubObj.clubId} clubName={selectedManageClubObj.name}
+        canManage={Boolean(isAuthorizedAdmin)} canViewMemberDocs={true}
+        currentUserName={adminUser?.name} />
+    </section>
+  );
+  const removalLabel = removal?.kind === 'member' ? 'Remove member'
+    : removal?.kind === 'revoke' ? 'Mark as graduated'
+    : removal?.person.status === 'Graduated' ? 'Remove archived record'
+    : removal?.person.roleLayer === 'ADMIN' ? 'Remove administrator' : 'Remove leader';
+
   return (
     <div className="min-h-screen bg-slate-100 flex flex-col font-sans">
+      <dialog ref={removalDialog} aria-labelledby="removal-title" aria-describedby="removal-details"
+        onClose={() => setRemoval(null)}
+        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl p-6 bg-white text-slate-900 shadow-xl backdrop:bg-slate-950/60">
+        {removal && <>
+          <div className="flex items-center gap-3">
+            <AlertTriangle aria-hidden="true" className="size-10 shrink-0 rounded-full bg-red-50 p-2 text-red-700" />
+            <h2 id="removal-title" className="text-xl font-bold">{removalLabel}?</h2>
+          </div>
+          <div id="removal-details" className="my-5 space-y-4 text-sm leading-6 text-slate-700">
+            <div className="rounded-xl bg-slate-50 p-3 [overflow-wrap:anywhere]">
+              <strong className="block text-slate-950">{removal.person.name}</strong>
+              {removal.person.email}
+              <p>{removal.kind === 'member' ? removal.person.clubName : removal.person.associatedClubName || 'Platform administration'}</p>
+            </div>
+            <p>{removal.kind === 'revoke'
+              ? 'This moves the active officer to the graduated list.'
+              : removal.kind === 'member' ? 'This removes the member from this club’s roster.'
+              : 'This removes the selected record from the executive roster.'}</p>
+            <p className="text-xs">{demoRole ? 'Demo changes reset when you refresh.' : 'This updates the local roster only. Account permissions in Supabase stay unchanged.'}</p>
+          </div>
+          <div className="flex flex-wrap justify-end gap-3">
+            <button type="button" onClick={() => removalDialog.current?.close()}
+              className="min-h-11 rounded-xl border border-slate-300 px-4 font-semibold hover:bg-slate-100">Cancel</button>
+            <button type="button" onClick={confirmRemoval}
+              className="min-h-11 rounded-xl bg-red-700 px-4 font-semibold text-white hover:bg-red-800">{removalLabel}</button>
+          </div>
+        </>}
+      </dialog>
       {/* Top Admin Bar */}
       <header className="on-dark bg-[#0033A1] border-b border-[#011D49] text-white sticky top-0 z-40 shadow-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 sm:py-4 flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
@@ -992,6 +1051,12 @@ export function AdminPortalView({
           >
             <Clock className="w-4 h-4 text-amber-400 shrink-0" />
             <span>Requests &amp; Approvals ({totalPending} Pending)</span>
+          </button>
+
+          <button type="button" aria-pressed={activeTab === 'media'} onClick={() => setActiveTab('media')}
+            className="shrink-0 whitespace-nowrap py-3 px-4 border-b-2 flex items-center gap-2 border-transparent text-slate-300 hover:text-white aria-pressed:border-amber-500 aria-pressed:text-amber-400">
+            <FolderOpen aria-hidden="true" className="size-4 text-amber-300" />
+            Media &amp; Minutes
           </button>
 
           <button
@@ -1683,29 +1748,7 @@ export function AdminPortalView({
                         </td>
 
                         <td className="px-4 py-3 text-right">
-                          {confirmRemoveExecId === officer.id ? (
-                            <div className="flex items-center justify-end gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => setConfirmRemoveExecId(null)}
-                                className="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-semibold cursor-pointer"
-                              >
-                                Cancel
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  ecosystemStore.deleteExecutiveOfficer(officer.id);
-                                  setConfirmRemoveExecId(null);
-                                  showToast(`Removed ${officer.name} (${officer.email}) from Official Club Executive Roster.`);
-                                }}
-                                className="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold cursor-pointer flex items-center gap-1"
-                              >
-                                <Trash2 className="w-3 h-3" />
-                                <span>Confirm Remove</span>
-                              </button>
-                            </div>
-                          ) : officer.status === 'Active' ? (
+                          {officer.status === 'Active' ? (
                             <div className="flex flex-wrap items-center justify-end gap-1.5">
                               <button
                                 type="button"
@@ -1723,7 +1766,7 @@ export function AdminPortalView({
                                 <span>Replace</span>
                               </button>
 
-                              {currentUser && officer.email.trim().toLowerCase() === currentUser.email.trim().toLowerCase() ? (
+                              {officer.email.trim().toLowerCase() === adminUser.email.trim().toLowerCase() ? (
                                 <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 border border-slate-200 text-[11px] font-semibold">
                                   Current Account
                                 </span>
@@ -1731,12 +1774,9 @@ export function AdminPortalView({
                               <>
                               <button
                                 type="button"
-                                onClick={() => {
-                                  ecosystemStore.removeExecutiveOfficer(officer.id);
-                                  showToast(`Marked ${officer.name} as Graduated (Revoked executive access).`);
-                                }}
+                                onClick={() => setRemoval({ kind: 'revoke', person: officer })}
                                 className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-semibold transition-colors cursor-pointer flex items-center gap-1"
-                                title="Mark as Graduated & revoke executive login privileges"
+                                title="Mark as graduated on this roster"
                               >
                                 <UserMinus className="w-3.5 h-3.5" />
                                 <span>Revoke</span>
@@ -1744,9 +1784,9 @@ export function AdminPortalView({
 
                               <button
                                 type="button"
-                                onClick={() => setConfirmRemoveExecId(officer.id)}
+                                onClick={() => setRemoval({ kind: 'remove', person: officer })}
                                 className="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-bold transition-colors cursor-pointer flex items-center gap-1"
-                                title="Permanently remove executive from roster"
+                                title="Remove executive from roster"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                                 <span>Remove</span>
@@ -1759,10 +1799,7 @@ export function AdminPortalView({
                               <span className="text-[10px] text-slate-400 font-medium">Archived</span>
                               <button
                                 type="button"
-                                onClick={() => {
-                                  ecosystemStore.deleteExecutiveOfficer(officer.id);
-                                  showToast(`Removed ${officer.name} from Official Club Executive Roster.`);
-                                }}
+                                onClick={() => setRemoval({ kind: 'remove', person: officer })}
                                 className="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-bold transition-colors cursor-pointer flex items-center gap-1"
                                 title="Remove archived record from roster"
                               >
@@ -2121,7 +2158,7 @@ export function AdminPortalView({
                           <td className="p-3 text-right">
                             <button
                               type="button"
-                              onClick={() => handleRemoveMember(m)}
+                              onClick={() => setRemoval({ kind: 'member', person: m })}
                               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-semibold transition-colors cursor-pointer"
                               title={`Remove ${m.name} from ${m.clubName}`}
                             >
@@ -2136,6 +2173,21 @@ export function AdminPortalView({
                 </table>
               </div>
             </div>
+          </div>
+        )}
+
+        {activeTab === 'media' && (
+          <div className="space-y-5">
+            <label className="block text-sm font-bold text-slate-900">
+              Select club
+              <select value={selectedManageClubId} onChange={e => {
+                setSelectedManageClubId(e.target.value);
+                refreshManageClub(e.target.value);
+              }} className="mt-2 block w-full max-w-md rounded-xl border border-slate-300 bg-white p-3">
+                {CLUBS_DATA.map(c => <option key={c.clubId} value={c.clubId}>{c.name}</option>)}
+              </select>
+            </label>
+            {mediaPanel}
           </div>
         )}
 
@@ -2208,13 +2260,7 @@ export function AdminPortalView({
               </div>
             </div>
 
-            <section aria-label="Manage club files" className="space-y-2">
-              <h3 className="text-sm font-bold text-slate-900">Media &amp; Minutes · {selectedManageClubObj.name}</h3>
-              <ClubMediaAndDocsPanel key={selectedManageClubObj.clubId}
-                clubId={selectedManageClubObj.clubId} clubName={selectedManageClubObj.name}
-                canManage={Boolean(isAuthorizedAdmin)} canViewMemberDocs={true}
-                currentUserName={adminUser?.name} />
-            </section>
+            {mediaPanel}
 
             {/* Two Column Layout: Social Media on Left, Events on Right */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
