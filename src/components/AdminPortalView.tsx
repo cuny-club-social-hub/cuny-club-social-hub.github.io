@@ -939,15 +939,6 @@ export function AdminPortalView({
     );
   }
 
-  const mediaPanel = (
-    <section aria-label="Manage club files" className="space-y-2">
-      <h3 className="text-sm font-bold text-slate-900">Media &amp; Minutes · {selectedManageClubObj.name}</h3>
-      <ClubMediaAndDocsPanel key={selectedManageClubObj.clubId}
-        clubId={selectedManageClubObj.clubId} clubName={selectedManageClubObj.name}
-        canManage={Boolean(isAuthorizedAdmin)} canViewMemberDocs={true}
-        currentUserName={adminUser?.name} />
-    </section>
-  );
   const removalLabel = removal?.kind === 'member' ? 'Remove member'
     : removal?.kind === 'revoke' && removal.person.roleLayer === 'LEADER' ? 'Mark as graduated'
     : removal?.person.status === 'Graduated' ? 'Remove archived record'
@@ -2216,7 +2207,13 @@ export function AdminPortalView({
                 {CLUBS_DATA.map(c => <option key={c.clubId} value={c.clubId}>{c.name}</option>)}
               </select>
             </label>
-            {mediaPanel}
+            <section aria-label="Manage club files" className="space-y-2">
+              <h3 className="text-sm font-bold text-slate-900">Media &amp; Minutes · {selectedManageClubObj.name}</h3>
+              <ClubMediaAndDocsPanel key={selectedManageClubObj.clubId}
+                clubId={selectedManageClubObj.clubId} clubName={selectedManageClubObj.name}
+                canManage={Boolean(isAuthorizedAdmin)} canViewMemberDocs={true}
+                currentUserName={adminUser?.name} />
+            </section>
           </div>
         )}
 
@@ -2288,8 +2285,6 @@ export function AdminPortalView({
                 </div>
               </div>
             </div>
-
-            {mediaPanel}
 
             {/* Two Column Layout: Social Media on Left, Events on Right */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
