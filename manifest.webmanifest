@@ -1,7 +1,7 @@
 {
   "name": "CUNY SPS Club Social Hub",
   "short_name": "ClubSocialHub",
-  "description": "Discover recognized student clubs, join active WhatsApp groups, and explore campus events at CUNY SPS.",
+  "description": "Discover recognized CUNY SPS student clubs, universal campus calendar with Zoom links, club media, minutes, and discussions.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -28,21 +28,47 @@
       "purpose": "maskable"
     }
   ],
-  "categories": ["education", "social", "productivity"],
+  "categories": [
+    "education",
+    "social",
+    "productivity"
+  ],
   "shortcuts": [
     {
       "name": "Explore Clubs",
       "short_name": "Clubs",
       "description": "Browse recognized CUNY SPS student organizations",
       "url": "./#clubs",
-      "icons": [{ "src": "./icons/pwa-192x192.png", "sizes": "192x192" }]
+      "icons": [
+        {
+          "src": "./icons/pwa-192x192.png",
+          "sizes": "192x192"
+        }
+      ]
     },
     {
       "name": "Campus Events",
       "short_name": "Events",
       "description": "View upcoming student life and club events",
       "url": "./#events",
-      "icons": [{ "src": "./icons/pwa-192x192.png", "sizes": "192x192" }]
+      "icons": [
+        {
+          "src": "./icons/pwa-192x192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Resources",
+      "short_name": "Resources",
+      "description": "Access CUNY SPS student life resources and club guides",
+      "url": "./#resources",
+      "icons": [
+        {
+          "src": "./icons/pwa-192x192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }
