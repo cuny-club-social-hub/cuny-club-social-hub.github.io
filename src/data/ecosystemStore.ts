@@ -307,6 +307,7 @@ export const SHARED_STUDENT_LIFE_TEMPLATES: Omit<ClubResourceItem, 'clubId' | 'a
 
 // Preloaded Institutional Personas for 3 Access Layers
 export interface ExecutiveOfficerRecord {
+  profileId?: string; // Stable database ID, separate from the per-club display key.
   id: string;
   name: string;
   email: string;

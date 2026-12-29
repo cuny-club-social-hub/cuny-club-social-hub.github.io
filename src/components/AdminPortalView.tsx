@@ -1,4 +1,5 @@
 import {ClubMediaAndDocsPanel} from './ClubMediaAndDocsPanel';
+import { revokeRosterAccess, type RosterRemoval } from '../lib/rosterAccess';
 import { demoRole } from '../lib/supabaseClient';
 import { containModalFocus } from '../lib/containModalFocus';
 import React, { useState, useEffect } from 'react';
@@ -120,7 +121,7 @@ export function AdminPortalView({
   const [joinRequests, setJoinRequests] = useState<JoinClubRequest[]>(() => ecosystemStore.getJoinRequests());
   const [allMembers, setAllMembers] = useState<ClubMemberRecord[]>(() => ecosystemStore.getMembers());
   const [executiveOfficers, setExecutiveOfficers] = useState<ExecutiveOfficerRecord[]>(() =>
-    isDemoPersona(currentUser) ? ecosystemStore.getExecutiveOfficers() : []
+    isDemoPersona(adminUser) ? ecosystemStore.getExecutiveOfficers() : []
   );
   const [announcements, setAnnouncements] = useState<PlatformAnnouncement[]>(() => ecosystemStore.getAnnouncements());
   const [approvedAmountInput, setApprovedAmountInput] = useState<Record<string, string>>({});
@@ -169,11 +170,10 @@ export function AdminPortalView({
   // Modals for Add / Replace / Remove Officer
   const [showAddOfficerModal, setShowAddOfficerModal] = useState(false);
   const [replacingOfficer, setReplacingOfficer] = useState<ExecutiveOfficerRecord | null>(null);
-  const [removal, setRemoval] = useState<
-    | { kind: 'member'; person: ClubMemberRecord }
-    | { kind: 'remove' | 'revoke'; person: ExecutiveOfficerRecord }
-    | null
-  >(null);
+  const [removal, setRemoval] = useState<RosterRemoval | null>(null);
+  const [savingRemoval, setSavingRemoval] = useState(false);
+  const [removalError, setRemovalError] = useState('');
+  const [rosterRevision, refreshRosters] = React.useReducer(n => n + 1, 0);
   const removalDialog = React.useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (removal) removalDialog.current?.showModal();
@@ -233,22 +233,24 @@ export function AdminPortalView({
   useEffect(() => {
     if (activeTab === 'reports') return ecosystemStore.openRoster();
     if (activeTab === 'rosters') return ecosystemStore.openRoster(selectedClubRoster === 'all' ? undefined : selectedClubRoster);
-  }, [activeTab, selectedClubRoster]);
+  }, [activeTab, selectedClubRoster, rosterRevision]);
 
-  const loadLiveExecutiveProfiles = () => {
-    if (isDemoPersona(currentUser)) return;
+  useEffect(() => {
+    if (isDemoPersona(adminUser)) return;
+    let current = true;
     const clubMap = Object.fromEntries(CLUBS_DATA.map((c) => [c.clubId, c.name]));
     void fetchExecutiveProfilesFromSupabase(clubMap).then((rows) => {
-      if (rows) setExecutiveOfficers(rows);
+      if (current && rows) setExecutiveOfficers(rows);
     });
-  };
+    return () => { current = false; };
+  }, [adminUser, rosterRevision, selectedManageClubId]);
 
   const refreshData = () => {
     setBudgetRequests(ecosystemStore.getBudgetRequests());
     setSpaceRequests(ecosystemStore.getSpaceRequests());
     setJoinRequests(ecosystemStore.getJoinRequests());
     setAllMembers(ecosystemStore.getMembers());
-    if (isDemoPersona(currentUser)) {
+    if (isDemoPersona(adminUser)) {
       setExecutiveOfficers(ecosystemStore.getExecutiveOfficers());
     }
     setAnnouncements(ecosystemStore.getAnnouncements());
@@ -257,7 +259,6 @@ export function AdminPortalView({
 
   useEffect(() => {
     refreshData();
-    loadLiveExecutiveProfiles();
     const unsub = ecosystemStore.subscribe(() => {
       refreshData();
     });
@@ -559,7 +560,7 @@ export function AdminPortalView({
       setSelectedClubRoster(targetId);
 
       // Persist imported rows to Supabase when signed in as a verified (non-demo) admin
-      if (!isDemoPersona(currentUser)) {
+      if (!isDemoPersona(adminUser)) {
         const clubMembers = ecosystemStore.getMembers(targetId);
         void upsertMembersBatchToSupabase(clubMembers).then((syncRes) => {
           if (syncRes.ok) {
@@ -617,17 +618,31 @@ export function AdminPortalView({
     URL.revokeObjectURL(url);
   };
 
-  const confirmRemoval = () => {
-    if (!removal || !isAuthorizedAdmin) return;
-    const changed = removal.kind === 'member'
-      ? ecosystemStore.removeClubMember(removal.person.memberId)
-      : removal.kind === 'revoke'
-        ? ecosystemStore.removeExecutiveOfficer(removal.person.id)
-        : ecosystemStore.deleteExecutiveOfficer(removal.person.id);
-    removalDialog.current?.close();
-    if (!changed) return showToast('This record could not be updated. Refresh the roster and try again.');
-    const action = removal.kind === 'revoke' ? 'Marked as graduated' : 'Removed from this roster';
-    showToast(`${action} — ${removal.person.name}.`);
+  const confirmRemoval = async () => {
+    if (!removal || !isAuthorizedAdmin || savingRemoval || removalError) return;
+    setSavingRemoval(true);
+    try {
+      if (demoRole || isDemoPersona(adminUser)) {
+        const changed = removal.kind === 'member'
+          ? ecosystemStore.removeClubMember(removal.person.memberId)
+          : removal.kind === 'revoke'
+            ? ecosystemStore.removeExecutiveOfficer(removal.person.id)
+            : ecosystemStore.deleteExecutiveOfficer(removal.person.id);
+        if (!changed) throw new Error('Missing demo record');
+      } else {
+        await revokeRosterAccess(removal);
+        setExecutiveOfficers([]);
+        refreshRosters();
+      }
+      removalDialog.current?.close();
+      const graduated = removal.kind === 'revoke' && removal.person.roleLayer === 'LEADER';
+      showToast(`${graduated ? 'Marked as graduated' : 'Removed from this roster'} — ${removal.person.name}.`);
+    } catch {
+      setRemovalError('Could not confirm this change. Close and refresh the roster before trying again.');
+      refreshRosters();
+    } finally {
+      setSavingRemoval(false);
+    }
   };
 
   const handleDownloadExecCsv = () => {
@@ -725,7 +740,7 @@ export function AdminPortalView({
       setExecCsvPasteInput('');
 
       // Persist imported executive officers to Supabase when signed in as a verified (non-demo) admin
-      if (!isDemoPersona(currentUser)) {
+      if (!isDemoPersona(adminUser)) {
         const allExecs = ecosystemStore.getExecutiveOfficers();
         void upsertExecutiveProfilesToSupabase(allExecs).then((syncRes) => {
           if (syncRes.ok) {
@@ -934,14 +949,15 @@ export function AdminPortalView({
     </section>
   );
   const removalLabel = removal?.kind === 'member' ? 'Remove member'
-    : removal?.kind === 'revoke' ? 'Mark as graduated'
+    : removal?.kind === 'revoke' && removal.person.roleLayer === 'LEADER' ? 'Mark as graduated'
     : removal?.person.status === 'Graduated' ? 'Remove archived record'
     : removal?.person.roleLayer === 'ADMIN' ? 'Remove administrator' : 'Remove leader';
 
   return (
     <div className="min-h-screen bg-slate-100 flex flex-col font-sans">
       <dialog ref={removalDialog} aria-labelledby="removal-title" aria-describedby="removal-details"
-        onClose={() => setRemoval(null)}
+        onCancel={e => { if (savingRemoval) e.preventDefault(); }}
+        onClose={() => { setRemoval(null); setRemovalError(''); }}
         className="m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl p-6 bg-white text-slate-900 shadow-xl backdrop:bg-slate-950/60">
         {removal && <>
           <div className="flex items-center gap-3">
@@ -954,17 +970,20 @@ export function AdminPortalView({
               {removal.person.email}
               <p>{removal.kind === 'member' ? removal.person.clubName : removal.person.associatedClubName || 'Platform administration'}</p>
             </div>
-            <p>{removal.kind === 'revoke'
-              ? 'This moves the active officer to the graduated list.'
-              : removal.kind === 'member' ? 'This removes the member from this club’s roster.'
-              : 'This removes the selected record from the executive roster.'}</p>
-            <p className="text-xs">{demoRole ? 'Demo changes reset when you refresh.' : 'This updates the local roster only. Account permissions in Supabase stay unchanged.'}</p>
+            <p>{removal.kind === 'member'
+              ? 'This removes membership and any leadership role in this club. Other clubs and separate admin access are unchanged.'
+              : removal.person.status === 'Graduated' ? 'This removes the archived roster entry.'
+              : removal.person.roleLayer === 'ADMIN' ? 'This removes platform admin access. Club memberships and leadership assignments are preserved.'
+              : removal.kind === 'revoke' ? 'This marks the person as alumni and ends their active membership and leadership in this club.'
+              : 'This removes leadership in this club and keeps ordinary membership. Other roles are unchanged.'}</p>
+            <p className="text-xs">{demoRole || isDemoPersona(adminUser) ? 'Demo changes reset when you refresh.' : 'This saves the change in Supabase. The sign-in account will remain intact.'}</p>
+            {removalError && <p role="alert" className="text-red-700">{removalError}</p>}
           </div>
           <div className="flex flex-wrap justify-end gap-3">
-            <button type="button" onClick={() => removalDialog.current?.close()}
+            <button type="button" disabled={savingRemoval} onClick={() => removalDialog.current?.close()}
               className="min-h-11 rounded-xl border border-slate-300 px-4 font-semibold hover:bg-slate-100">Cancel</button>
-            <button type="button" onClick={confirmRemoval}
-              className="min-h-11 rounded-xl bg-red-700 px-4 font-semibold text-white hover:bg-red-800">{removalLabel}</button>
+            <button type="button" disabled={savingRemoval || !!removalError} onClick={confirmRemoval}
+              className="min-h-11 rounded-xl bg-red-700 px-4 font-semibold text-white hover:bg-red-800 disabled:opacity-50">{savingRemoval ? 'Saving…' : removalLabel}</button>
           </div>
         </>}
       </dialog>

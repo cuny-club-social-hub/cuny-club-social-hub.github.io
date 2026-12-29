@@ -540,6 +540,7 @@ export async function fetchExecutiveProfilesFromSupabase(
       if (isAdmin) {
         records.push({
           id: row.id,
+          profileId: row.id,
           name: row.name,
           email: row.email,
           roleLayer: 'ADMIN',
@@ -550,16 +551,16 @@ export async function fetchExecutiveProfilesFromSupabase(
         });
       }
 
-      const clubIds: string[] = Array.isArray(row.associated_club_ids) && row.associated_club_ids.length > 0
-        ? row.associated_club_ids
-        : row.associated_club_id
-          ? [row.associated_club_id]
-          : [];
+      const clubIds = Array.from(new Set<string>([
+        ...(row.associated_club_ids ?? []),
+        ...(row.associated_club_id ? [row.associated_club_id] : []),
+      ]));
 
       if (isLeader || (isAdmin && clubIds.length > 0)) {
         for (const cid of clubIds) {
           records.push({
             id: `${row.id}-${cid}`,
+            profileId: row.id,
             name: row.name,
             email: row.email,
             roleLayer: 'LEADER',
