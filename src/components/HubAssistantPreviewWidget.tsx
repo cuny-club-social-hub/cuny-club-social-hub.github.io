@@ -99,29 +99,36 @@ export function HubAssistantPreviewWidget() {
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([INITIAL_MESSAGE]);
   const [suggestions, setSuggestions] = useState<string[]>(DEFAULT_SUGGESTIONS);
+  const [isTyping, setIsTyping] = useState(false);
+  const typingTimerRef = useRef<number | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (open) {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
     }
-  }, [messages, open]);
+  }, [messages, isTyping, open]);
+
+  useEffect(() => () => { if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current); }, []);
 
   const sendQuestion = (questionText: string) => {
     const trimmed = questionText.trim();
-    if (!trimmed) return;
+    if (!trimmed || isTyping) return;
     const now = Date.now();
     const { answer, followUps } = resolveQa(trimmed);
-    setMessages((prev) => [
-      ...prev,
-      { id: `u-${now}`, role: 'user', text: trimmed },
-      { id: `a-${now + 1}`, role: 'assistant', text: answer },
-    ]);
-    setSuggestions(followUps);
+    setMessages((prev) => [...prev, { id: `u-${now}`, role: 'user', text: trimmed }]);
     setInput('');
+    setIsTyping(true);
+    typingTimerRef.current = window.setTimeout(() => {
+      setMessages((prev) => [...prev, { id: `a-${now + 1}`, role: 'assistant', text: answer }]);
+      setSuggestions(followUps);
+      setIsTyping(false);
+    }, 450);
   };
 
   const handleReset = () => {
+    if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current);
+    setIsTyping(false);
     setMessages([INITIAL_MESSAGE]);
     setSuggestions(DEFAULT_SUGGESTIONS);
     setInput('');
@@ -179,6 +186,14 @@ export function HubAssistantPreviewWidget() {
                 {m.text}
               </div>
             ))}
+            {isTyping && (
+              <div className="mr-6 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-500">
+                <span className="size-1.5 rounded-full bg-[#0033A1] animate-bounce [animation-delay:0ms]" />
+                <span className="size-1.5 rounded-full bg-[#0033A1] animate-bounce [animation-delay:150ms]" />
+                <span className="size-1.5 rounded-full bg-[#0033A1] animate-bounce [animation-delay:300ms]" />
+                <span className="sr-only">Hub Assistant is typing</span>
+              </div>
+            )}
             <div ref={messagesEndRef} />
           </div>
 
