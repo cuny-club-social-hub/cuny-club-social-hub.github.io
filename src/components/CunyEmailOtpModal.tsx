@@ -202,7 +202,7 @@ export function CunyEmailOtpModal({
       className="fixed inset-0 z-[100000] flex justify-center overflow-y-auto bg-[#061939]/70 p-3 backdrop-blur-sm font-sans">
       <div className="relative my-auto w-full max-w-[476px] min-w-0 rounded-3xl bg-white shadow-2xl">
         <header className="on-dark relative isolate overflow-hidden rounded-t-3xl bg-gradient-to-br from-[#001d52] via-[#0033a1] to-[#1559c7] px-5 py-6 sm:px-8 sm:py-8 text-white">
-          <svg viewBox="0 0 180 126" aria-hidden="true" className="pointer-events-none absolute -right-1 bottom-0 -z-10 hidden h-full max-w-[42%] min-[440px]:block">
+          <svg viewBox="0 0 180 126" aria-hidden="true" className="pointer-events-none absolute -right-1 bottom-0 -z-10 hidden h-full max-w-[38%] sm:block">
             <circle cx="105" cy="115" r="103" stroke="#fff" opacity=".13" fill="none"/>
             <circle cx="105" cy="115" r="82" stroke="#fff" opacity=".17" fill="none"/>
             <path d="M0 99 Q31 76 33 96 T12 93 Q10 75 63 76" stroke="#9ecbff" strokeWidth="1.6" strokeDasharray="4 4" fill="none"/>
@@ -221,17 +221,17 @@ export function CunyEmailOtpModal({
           </div>
           <h2 id="cuny-otp-modal-title" className="mt-2 max-w-[78%] text-2xl sm:text-[1.75rem] leading-tight font-bold tracking-tight">{heading}</h2>
           <button type="button" aria-label="Close" onClick={onClose}
-            className="absolute top-2 right-2 grid size-11 place-items-center rounded-full text-white hover:bg-white/15">
+            className="absolute top-2 right-2 grid size-11 place-items-center rounded-full text-white hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#002875]">
             <X size={21} aria-hidden="true"/>
           </button>
         </header>
         <div className="px-4 pb-5 pt-5 sm:px-8 sm:pb-7 space-y-6">
           {step !== 'verified_success' && (
-            <div role="group" aria-label="Sign-in options" className="grid grid-cols-2 rounded-2xl bg-slate-100 p-1 text-xs sm:text-sm">
+            <div role="group" aria-label="Sign-in options" className="grid grid-cols-1 min-[340px]:grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 text-xs sm:text-sm">
               {(['email_otp','demo_roles'] as const).map(tab => (
                 <button type="button" key={tab} disabled={isSubmitting} aria-pressed={tab===activeTab}
                   onClick={()=>setActiveTab(tab)}
-                  className="inline-flex justify-center items-center gap-1.5 min-h-11 rounded-xl font-semibold text-slate-600 hover:text-blue-900 aria-pressed:bg-white aria-pressed:text-[#0033a1] aria-pressed:shadow-sm">
+                  className="inline-flex justify-center items-center gap-1.5 min-h-11 px-2.5 py-2 text-center leading-snug rounded-xl font-semibold text-slate-700 hover:text-blue-900 aria-pressed:bg-white aria-pressed:text-[#0033a1] aria-pressed:shadow-sm">
                   {tab==='email_otp' ? <Mail size={16} aria-hidden="true"/> : <Sparkles size={16} aria-hidden="true"/>}
                   {tab==='email_otp' ? 'CUNY email' : 'Demo preview'}
                 </button>
@@ -250,7 +250,7 @@ export function CunyEmailOtpModal({
                 <p id="otp-email-hint" className="mt-2 text-sm text-slate-600">We’ll email you a six-digit code to sign in.</p>
               </div>
               {error}
-              <button className="otp-primary" disabled={isSubmitting || !email.trim()}>
+              <button className="otp-primary disabled:border disabled:border-slate-300 disabled:text-slate-700" disabled={isSubmitting || !email.trim()}>
                 {isSubmitting ? 'Sending code…' : 'Send verification code'} <ArrowRight size={18} aria-hidden="true"/>
               </button>
             </form>
@@ -294,7 +294,7 @@ export function CunyEmailOtpModal({
                 </div>
               </div>
               {error}
-              <button type="submit" className="otp-primary" disabled={isSubmitting || otpCode.length!==6}>
+              <button type="submit" className="otp-primary disabled:border disabled:border-slate-300 disabled:text-slate-700" disabled={isSubmitting || otpCode.length!==6}>
                 {isSubmitting ? 'Verifying…' : 'Verify and sign in'} <ArrowRight size={18} aria-hidden="true"/>
               </button>
               <div className="border-t border-slate-200 pt-4 flex flex-wrap justify-between items-center gap-2 text-sm">
