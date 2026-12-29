@@ -39,6 +39,10 @@ export function ClubMediaAndDocsPanel({
   canViewMemberDocs,
   currentUserName = 'Club Officer',
 }: ClubMediaAndDocsPanelProps) {
+  const [question,setQuestion] = useState('');
+  const [answer,setAnswer] = useState(true);
+  const [responses,setResponses] = useState<Record<string,boolean>>({});
+  const [training,setTraining] = useState(false);
   const [activeTab, setActiveTab] = useState<'videos' | 'photos' | 'documents'>('videos');
   const [mediaItems, setMediaItems] = useState<ClubMediaItem[]>([]);
   const [documents, setDocuments] = useState<ClubDocumentItem[]>([]);
@@ -78,11 +82,13 @@ export function ClubMediaAndDocsPanel({
           .order('meeting_date', { ascending: false, nullsFirst: false }),
       ]);
 
+      if (mediaRes.error || docRes.error) setErrorMessage('Some files could not be loaded. Please refresh or check your access.');
       if (!mediaRes.error && mediaRes.data) {
         setMediaItems(
           mediaRes.data.map((row: Record<string, unknown>) => ({
             id: String(row.id),
             clubId: String(row.club_id),
+            check: row.knowledge_check as ClubMediaItem['check'],
             mediaType: row.media_type as ClubMediaType,
             title: String(row.title),
             description: row.description ? String(row.description) : undefined,
@@ -130,12 +136,16 @@ export function ClubMediaAndDocsPanel({
   }, [loadData]);
 
   const getPublicMediaUrl = (path?: string) => {
+    if (path?.startsWith('blob:') && !getSupabaseClient()) return path;
     if (!path || !getSupabaseClient()) return undefined;
     return getSupabaseClient()!.storage.from('club-media').getPublicUrl(path).data.publicUrl;
   };
 
   const handleOpenDocument = async (doc: ClubDocumentItem) => {
-    if (!getSupabaseClient()) return;
+    if (!getSupabaseClient()) {
+      if (doc.storagePath.startsWith('blob:')) window.open(doc.storagePath,'_blank','noopener,noreferrer');
+      return;
+    }
     setErrorMessage('');
     const { data, error } = await getSupabaseClient()!.storage
       .from('club-documents')
@@ -158,6 +168,11 @@ export function ClubMediaAndDocsPanel({
       return;
     }
 
+    const check = activeTab === 'videos' && training && question.trim() ? {question:question.trim(),answer} : undefined;
+    if (externalUrl.trim() && activeTab === 'videos' && !/^https?:\/\//i.test(externalUrl.trim())) {
+      setErrorMessage('Enter a web link starting with https:// or http://.');
+      return;
+    }
     const sb = getSupabaseClient();
     if (!sb) {
       const id = `local-${activeTab}-${Date.now()}`;
@@ -187,7 +202,8 @@ export function ClubMediaAndDocsPanel({
         const localMedia: ClubMediaItem = {
           id,
           clubId,
-          mediaType: activeTab === 'videos' ? 'video' : 'photo',
+          check,
+          mediaType: activeTab === 'videos' ? (training ? 'training_video' : 'video') : 'photo',
           title: title.trim(),
           description: description.trim() || undefined,
           altText: altText.trim(),
@@ -202,6 +218,8 @@ export function ClubMediaAndDocsPanel({
         setMediaItems((prev) => [localMedia, ...prev]);
         setStatusMessage(`Added "${localMedia.title}" in local preview mode.`);
       }
+      setQuestion('');
+      setTraining(false);
       setTitle('');
       setDescription('');
       setAltText('');
@@ -289,11 +307,12 @@ export function ClubMediaAndDocsPanel({
           if (vttErr) throw vttErr;
         }
 
-        const mediaType: ClubMediaType = activeTab === 'videos' ? 'video' : 'photo';
+        const mediaType: ClubMediaType = activeTab === 'videos' ? (training ? 'training_video' : 'video') : 'photo';
         const { error: insertErr } = await getSupabaseClient()!.from('club_media').insert({
           id,
           club_id: clubId,
           media_type: mediaType,
+          knowledge_check: check,
           title: title.trim(),
           description: description.trim() || null,
           alt_text: altText.trim(),
@@ -310,6 +329,8 @@ export function ClubMediaAndDocsPanel({
         setStatusMessage(`Published "${title.trim()}" to ${clubName}.`);
       }
 
+      setQuestion('');
+      setTraining(false);
       setTitle('');
       setDescription('');
       setAltText('');
@@ -502,6 +523,12 @@ export function ClubMediaAndDocsPanel({
             </div>
           )}
 
+          {activeTab === 'videos' && <label className="block text-sm"><input type="checkbox" checked={training} onChange={e=>setTraining(e.target.checked)} /> Leadership training video</label>}
+          {activeTab === 'videos' && training && <fieldset className="space-y-2">
+            <legend>Optional knowledge check</legend>
+            <label>True or false statement<input className="block w-full border rounded p-2" maxLength={240} value={question} onChange={e=>setQuestion(e.target.value)} /></label>
+            <label>Correct answer <select value={String(answer)} onChange={e=>setAnswer(e.target.value==='true')}><option value="true">True</option><option value="false">False</option></select></label>
+          </fieldset>}
           {activeTab === 'videos' && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="block text-xs font-semibold text-slate-700">
@@ -569,13 +596,14 @@ export function ClubMediaAndDocsPanel({
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {videos.map((vid) => {
-                const videoSrc = getPublicMediaUrl(vid.storagePath);
+                const videoSrc = getPublicMediaUrl(vid.storagePath) || (vid.externalUrl?.startsWith('blob:') ? vid.externalUrl : undefined);
                 const vttSrc = getPublicMediaUrl(vid.captionVttPath);
                 return (
                   <article key={vid.id} className="rounded-xl border border-slate-200 overflow-hidden bg-slate-50 flex flex-col">
                     {videoSrc ? (
                       <video
                         controls
+                        crossOrigin="anonymous"
                         preload="metadata"
                         className="w-full aspect-video bg-black"
                         aria-label={vid.altText}
@@ -610,6 +638,12 @@ export function ClubMediaAndDocsPanel({
                             </span>
                           )}
                         </div>
+                        {vid.mediaType === 'training_video' && <p className="text-xs font-semibold">Leadership training</p>}
+                        {vid.check && typeof vid.check.question === 'string' && <fieldset className="my-2 text-sm">
+                          <legend>{vid.check.question}</legend>
+                          {[true,false].map(choice=><button type="button" key={String(choice)} className="border rounded px-3 py-2 mr-2" aria-pressed={responses[vid.id]===choice} onClick={()=>setResponses(prev=>({...prev,[vid.id]:choice}))}>{choice?'True':'False'}</button>)}
+                          <p role="status">{responses[vid.id]===undefined?'':responses[vid.id]===vid.check.answer?'Correct.':'Try again.'}</p>
+                        </fieldset>}
                         {vid.description && <p className="text-xs text-slate-600 mt-1">{vid.description}</p>}
                       </div>
                       {canManage && (

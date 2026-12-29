@@ -219,6 +219,7 @@ export function AdminPortalView({
   };
 
   useEffect(() => {
+    if (activeTab === 'reports') return ecosystemStore.openRoster();
     if (activeTab === 'rosters') return ecosystemStore.openRoster(selectedClubRoster === 'all' ? undefined : selectedClubRoster);
   }, [activeTab, selectedClubRoster]);
 
@@ -287,7 +288,7 @@ export function AdminPortalView({
   };
 
   // Space Booking Decision Handler (A-05)
-  const handleSpaceDecision = (
+  const handleSpaceDecision = async (
     req: SpaceBookingRequest,
     status: 'Approved' | 'Changes Requested' | 'Declined',
     publishToCalendar = false
@@ -302,7 +303,7 @@ export function AdminPortalView({
       return;
     }
     if (status === 'Approved' && publishToCalendar) {
-      ecosystemStore.addEvent({
+      if (!await ecosystemStore.addEvent({
         eventId: `event-custom-space-${Date.now()}`,
         clubId: req.clubId,
         clubName: req.clubName,
@@ -312,7 +313,7 @@ export function AdminPortalView({
         time: req.startTime,
         format: req.room.toLowerCase().includes('virtual') || req.room.toLowerCase().includes('zoom') ? 'Virtual' : 'In-Person',
         location: req.room,
-      });
+      })) return showToast('Space approved, but calendar publication failed. Retry from the calendar.');
       showToast(`Approved "${req.eventTitle}" and published to the public campus calendar!`);
     } else {
       showToast(`Space request "${req.eventTitle}" marked as ${status}.`);
@@ -359,18 +360,18 @@ export function AdminPortalView({
   };
 
   // Admin Club Channels & Events Handlers
-  const handleAdminSocialsSubmit = (e: React.FormEvent) => {
+  const handleAdminSocialsSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const targetClub = CLUBS_DATA.find((c) => c.clubId === selectedManageClubId);
-    ecosystemStore.updateClubSocials(selectedManageClubId, {
+    if (!await ecosystemStore.publishChannels(selectedManageClubId, {
       whatsapp: adminWhatsappInput.trim(),
       instagram: adminInstagramInput.trim(),
       website: adminWebsiteInput.trim(),
-    });
+    })) return showToast('Could not save club channels. Check access and retry.');
     showToast(`Updated social accounts for ${targetClub?.name || selectedManageClubId}!`);
   };
 
-  const handleAdminAddEventSubmit = (e: React.FormEvent) => {
+  const handleAdminAddEventSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAdminEventError(null);
     const targetClub = CLUBS_DATA.find((c) => c.clubId === selectedManageClubId) || CLUBS_DATA[0];
@@ -393,7 +394,7 @@ export function AdminPortalView({
     }
 
     if (adminEditingEventId) {
-      ecosystemStore.updateEvent(adminEditingEventId, {
+      if (!await ecosystemStore.updateEvent(adminEditingEventId, {
         title: validation.data.title,
         description: validation.data.description,
         date: validation.data.date,
@@ -401,7 +402,7 @@ export function AdminPortalView({
         format: validation.data.format,
         location: validation.data.location,
         url: validation.data.url,
-      });
+      })) return showToast('Could not save changes. Check your connection and access, then try again.');
       setShowAdminAddEventForm(false);
       resetAdminEventForm();
       showToast(`Updated "${validation.data.title}" for ${targetClub.name}.`);
@@ -421,22 +422,22 @@ export function AdminPortalView({
       url: validation.data.url,
     };
 
-    ecosystemStore.addEvent(newEvent);
+    if (!await ecosystemStore.addEvent(newEvent)) return showToast('Could not save changes. Check your connection and access, then try again.');
     setShowAdminAddEventForm(false);
     resetAdminEventForm();
     showToast(`Published "${newEvent.title}" for ${targetClub.name} to campus calendar!`);
   };
 
-  const handleAdminGovernanceSave = (e: React.FormEvent) => {
+  const handleAdminGovernanceSave = async (e: React.FormEvent) => {
     e.preventDefault();
     const rawCap = Number(adminBudgetCapInput);
     const clampedCap = Number.isNaN(rawCap) || rawCap < 0 ? 500 : Math.min(500, rawCap);
     setAdminBudgetCapInput(String(clampedCap));
-    ecosystemStore.updateClubGovernance(selectedManageClubId, {
+    if (!await ecosystemStore.updateClubGovernance(selectedManageClubId, {
       advisorName: adminAdvisorInput.trim(),
       budgetCap: clampedCap,
       suspended: adminClubSuspended,
-    });
+    })) return showToast('Could not save changes. Check your connection and access, then try again.');
     showToast(
       rawCap > 500
         ? `Capped ${selectedManageClubObj.name} semester budget at the $500.00 institutional limit.`
@@ -444,9 +445,9 @@ export function AdminPortalView({
     );
   };
 
-  const handleToggleClubActive = (clubId: string, clubName: string) => {
+  const handleToggleClubActive = async (clubId: string, clubName: string) => {
     const next = !ecosystemStore.isClubSuspended(clubId);
-    ecosystemStore.updateClubGovernance(clubId, { suspended: next });
+    if (!await ecosystemStore.updateClubGovernance(clubId, { suspended: next })) return showToast('Could not save changes. Check your connection and access, then try again.');
     if (clubId === selectedManageClubId) setAdminClubSuspended(next);
     showToast(
       next
@@ -719,8 +720,8 @@ export function AdminPortalView({
     }
   };
 
-  const handleAdminDeleteEvent = (eventId: string, title: string) => {
-    ecosystemStore.deleteEvent(eventId);
+  const handleAdminDeleteEvent = async (eventId: string, title: string) => {
+    if (!await ecosystemStore.deleteEvent(eventId)) return showToast('Could not save changes. Check your connection and access, then try again.');
     showToast(`Deleted event "${title}".`);
   };
 
@@ -2644,7 +2645,7 @@ export function AdminPortalView({
                     <th className="p-3.5">Category</th>
                     <th className="p-3.5">Club Members</th>
                     <th className="p-3.5">Events</th>
-                    <th className="p-3.5">Total RSVPs</th>
+                    <th className="p-3.5">Session RSVPs</th>
                     <th className="p-3.5">Budget Cap</th>
                     <th className="p-3.5">Status</th>
                   </tr>
@@ -2664,7 +2665,7 @@ export function AdminPortalView({
                         <td className="p-3.5 font-semibold text-blue-700">{memberTotal}</td>
                         <td className="p-3.5 font-semibold text-slate-900">{eventTotal}</td>
                         <td className="p-3.5 font-semibold text-indigo-700">{rsvpTotal}</td>
-                        <td className="p-3.5 font-bold text-emerald-700">${gov.budgetCap}</td>
+                        <td className="p-3.5 font-bold text-emerald-700">${gov.budgetCap}<span className="block text-xs text-slate-600">Approved {gov.budgetSpent} · Remaining {gov.budgetCap - gov.budgetSpent}</span></td>
                         <td className="p-3.5">
                           <div className="flex items-center gap-2">
                             <span

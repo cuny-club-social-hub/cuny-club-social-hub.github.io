@@ -54,8 +54,6 @@ import {
   isEventUpcoming,
   getEventDateBadge,
   parseEventTimeTo24h,
-  loadCustomEvents,
-  saveCustomEvent,
   getAllowedRsvpModes,
   resolveLocationOnFormatChange,
   sanitizeEventLocationForFormat,
@@ -210,7 +208,7 @@ export function StudentDiscoveryApp({
 
   useEffect(() => {
     const updateCount = () => {
-      setCustomEvents(loadCustomEvents());
+      setCustomEvents(ecosystemStore.getHubEvents());
       setStoreTick((t) => t + 1);
       const user = ecosystemStore.getCurrentUser();
       if (user?.roleLayer === 'ADMIN') {
@@ -261,9 +259,9 @@ export function StudentDiscoveryApp({
   const [currentCampusDate, setCurrentCampusDate] = useState<string>(() => campusDate());
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [eventsFilter, setEventsFilter] = useState<'upcoming' | 'past' | 'all'>('upcoming');
-  const [customEvents, setCustomEvents] = useState<DiscoveryEvent[]>(() => loadCustomEvents());
+  const [customEvents, setCustomEvents] = useState<DiscoveryEvent[]>(() => ecosystemStore.getHubEvents());
   const [calendarSyncStatus, setCalendarSyncStatus] = useState<'idle' | 'syncing' | 'synced'>('idle');
-  const [lastSyncTime, setLastSyncTime] = useState<string>('Source: OpenLab events, updated Nov 2026');
+  const [lastSyncTime, setLastSyncTime] = useState<string>('Source: Hub and OpenLab');
   const [showAddEventModal, setShowAddEventModal] = useState(false);
   const addEventInputRef = useRef<HTMLSelectElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -602,8 +600,9 @@ export function StudentDiscoveryApp({
   // Calendar Sync Action
   const handleSyncSchoolCalendar = () => {
     setCalendarSyncStatus('syncing');
-    setTimeout(() => {
-      const latestCustom = loadCustomEvents();
+    setTimeout(async () => {
+      const ok = await ecosystemStore.refreshHub();
+      const latestCustom = ecosystemStore.getHubEvents();
       setCustomEvents(latestCustom);
       const today = campusDate();
       setCurrentCampusDate(today);
@@ -613,9 +612,9 @@ export function StudentDiscoveryApp({
         minute: '2-digit',
         hour12: true,
       }).format(new Date());
-      setLastSyncTime(`Source: OpenLab events, refreshed ${timeStr} EST`);
+      setLastSyncTime(`Source: Hub and OpenLab, refreshed ${timeStr} EST`);
       setCalendarSyncStatus('synced');
-      setCalendarToast('Refreshed local calendar view from OpenLab catalog.');
+      setCalendarToast(ok ? 'Calendar refreshed.' : 'Some updates could not load. Showing available events.');
       setTimeout(() => setCalendarToast(null), 3500);
       setTimeout(() => setCalendarSyncStatus('idle'), 2500);
     }, 600);
@@ -637,7 +636,7 @@ export function StudentDiscoveryApp({
   };
 
   // Submit and add a new event directly
-  const handleAddNewEvent = (e: React.FormEvent) => {
+  const handleAddNewEvent = async (e: React.FormEvent) => {
     e.preventDefault();
     setNewEventError(null);
 
@@ -680,7 +679,8 @@ export function StudentDiscoveryApp({
       url: validation.data.url || CUNY_SPS_CALENDAR_LINKS.openlabStudentLife,
     };
 
-    const updated = saveCustomEvent(newEvent);
+    const updated = await ecosystemStore.addEvent(newEvent);
+    if (!updated) return setNewEventError('Unable to save the event. Check your connection and club permissions.');
     setCustomEvents(updated);
     setShowAddEventModal(false);
 
@@ -1272,7 +1272,7 @@ export function StudentDiscoveryApp({
                       </h4>
 
                       <p className="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed max-w-3xl">
-                        Upcoming event hosted by {liveNextEvent?.clubName || 'CUNY SPS'} on CUNY SPS OpenLab. Join online or check the event link for full agenda and meeting details.
+                        Upcoming event hosted by {liveNextEvent?.clubName || 'CUNY SPS'}. Join online or check the event link for full agenda and meeting details.
                       </p>
 
                       <div className="mt-4 space-y-1.5 text-xs text-slate-300">
@@ -2047,6 +2047,8 @@ export function StudentDiscoveryApp({
                     </div>
                   </div>
 
+                  {ecosystemStore.pages[selectedClub.clubId]?.tagline && <p className="font-semibold text-blue-900">{ecosystemStore.pages[selectedClub.clubId].tagline}</p>}
+                  {ecosystemStore.pages[selectedClub.clubId]?.schedule && <p><strong>Meetings</strong> {ecosystemStore.pages[selectedClub.clubId].schedule}</p>}
                   {/* What the Club Does (About) */}
                   <div>
                     <h3 className="text-sm font-bold uppercase tracking-wider text-slate-500 mb-2">
@@ -2434,7 +2436,7 @@ export function StudentDiscoveryApp({
                 })()}
 
                 {/* Club Media, Videos (.vtt), Photo Gallery & Meeting Minutes */}
-                <ClubMediaAndDocsPanel
+                <ClubMediaAndDocsPanel key={selectedClub.clubId}
                   clubId={selectedClub.clubId}
                   clubName={selectedClub.name}
                   canManage={Boolean(

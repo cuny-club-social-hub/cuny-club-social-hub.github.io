@@ -1,3 +1,4 @@
+import { AdminSupportTicketsPanel } from './AdminSupportTicketsPanel';
 import { demoRole } from '../lib/supabaseClient';
 import { containModalFocus } from '../lib/containModalFocus';
 import React, { useState, useEffect, useMemo } from 'react';
@@ -40,7 +41,7 @@ interface MemberDashboardModalProps {
   onOpenJoinClub?: (club: ClubDiscoveryItem) => void;
   isPageMode?: boolean;
   initialClubId?: string;
-  initialTab?: 'overview' | 'directory' | 'questions' | 'forums' | 'blog' | 'resources' | 'broadcasts';
+  initialTab?: 'overview' | 'directory' | 'tickets' | 'questions' | 'forums' | 'blog' | 'resources' | 'broadcasts';
 }
 
 export function MemberDashboardModal({
@@ -55,7 +56,7 @@ export function MemberDashboardModal({
   const [version, setVersion] = useState(0);
   const [selectedClubId, setSelectedClubId] = useState<string>(initialClubId || '');
   const [activeTab, setActiveTab] = useState<
-    'overview' | 'directory' | 'questions' | 'forums' | 'blog' | 'resources' | 'broadcasts'
+    'overview' | 'directory' | 'tickets' | 'questions' | 'forums' | 'blog' | 'resources' | 'broadcasts'
   >(initialTab || 'overview');
   const [notice, setNotice] = useState<string | null>(null);
   const [dirSearch, setDirSearch] = useState('');
@@ -291,6 +292,7 @@ export function MemberDashboardModal({
               {[
                 { id: 'overview', label: 'Club Home & Events', icon: Calendar },
                 { id: 'directory', label: `Browse & My Requests (${myJoinRequests.length})`, icon: Compass },
+                { id: 'tickets', label: 'Support Tickets', icon: HelpCircle },
                 { id: 'questions', label: 'Ask Officers', icon: HelpCircle },
                 { id: 'forums', label: 'Club Forum', icon: MessageSquare },
                 { id: 'blog', label: 'Blog & Comments', icon: BookOpen },
@@ -329,7 +331,7 @@ export function MemberDashboardModal({
 
         {/* Body */}
         <div ref={bodyRef} className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-6">
-          {!activeClub && activeTab !== 'directory' && (
+          {!activeClub && activeTab !== 'tickets' && activeTab !== 'directory' && (
             <div className="p-6 rounded-2xl border border-amber-200 bg-amber-50 text-center space-y-3">
               <h4 className="text-sm font-bold text-amber-950">Club Membership Required</h4>
               <p className="text-xs text-amber-900 max-w-lg mx-auto">
@@ -345,6 +347,11 @@ export function MemberDashboardModal({
             </div>
           )}
 
+          {activeTab === 'tickets' && (
+            <AdminSupportTicketsPanel key={activeClub?.clubId} mode="requester"
+              currentUserName={currentUser.name} currentUserEmail={currentUser.email}
+              clubId={activeClub?.clubId} clubName={activeClub?.name} />
+          )}
           {activeClub && activeTab === 'overview' && (
             <div className="space-y-6">
               {/* Club Header Card */}

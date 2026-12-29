@@ -64,10 +64,7 @@ export function AdminSupportTicketsPanel({
   const [availableAdmins, setAvailableAdmins] = useState<AdminOption[]>(
     adminOptions && adminOptions.length > 0
       ? adminOptions
-      : [
-          { name: 'Student Life Coordinator', email: 'student.life@sps.cuny.edu', title: 'Office of Student Life' },
-          { name: 'Student Association Co-Chair', email: 'sa.admin@sps.cuny.edu', title: 'Student Association' },
-        ]
+      : []
   );
   const [submitting, setSubmitting] = useState(false);
 
@@ -119,9 +116,7 @@ export function AdminSupportTicketsPanel({
     const sb = getSupabaseClient();
     if (!sb || (adminOptions && adminOptions.length > 0)) return;
     void sb
-      .from('profiles')
-      .select('name, email, title')
-      .or('is_platform_admin.eq.true,role_layer.eq.ADMIN')
+      .rpc('hub_ticket_admins')
       .then(({ data }) => {
         if (data && data.length > 0) {
           setAvailableAdmins(
@@ -134,6 +129,11 @@ export function AdminSupportTicketsPanel({
         }
       });
   }, [loadTickets, adminOptions]);
+
+  useEffect(() => {
+    window.addEventListener('focus', loadTickets);
+    return () => window.removeEventListener('focus', loadTickets);
+  }, [loadTickets]);
 
   const handleSubmitTicket = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -186,7 +186,7 @@ export function AdminSupportTicketsPanel({
       setPriority('Normal');
       setAssignedAdminEmail('');
       setShowForm(false);
-      setNotice(`Submitted ticket "${newTicket.subject}" to Student Life.`);
+      setNotice(!sb ? 'Preview only. This ticket was not sent.' : `Submitted ticket "${newTicket.subject}" to Student Life.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to submit ticket.');
     } finally {
@@ -205,13 +205,13 @@ export function AdminSupportTicketsPanel({
         const { error: updErr } = await sb
           .from('support_tickets')
           .update({ status: nextStatus, updated_at: nowIso })
-          .eq('id', ticketId);
+          .eq('id', ticketId).select('id').single();
         if (updErr) throw updErr;
       }
       setTickets((prev) =>
         prev.map((t) => (t.id === ticketId ? { ...t, status: nextStatus, updatedAt: nowIso } : t))
       );
-      setNotice(`Ticket status updated to ${nextStatus}.`);
+      setNotice(!sb ? 'Preview only. Status was not saved.' : `Ticket status updated to ${nextStatus}.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to update ticket status.');
     }

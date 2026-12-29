@@ -1043,6 +1043,7 @@ export interface ClubBlogPost {
 export type ClubMediaType = 'video' | 'photo' | 'flyer' | 'training_video';
 
 export interface ClubMediaItem {
+  check?: { question:string; answer:boolean };
   id: string;
   clubId: string;
   mediaType: ClubMediaType;
