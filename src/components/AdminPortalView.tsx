@@ -2121,7 +2121,16 @@ export function AdminPortalView({
                 </div>
               </div>
 
-              <div className="overflow-x-auto border border-slate-200 rounded-xl">
+              <p id="roster-scroll-help" className="sr-only">
+                Use the left and right arrow keys to scroll through the roster columns.
+              </p>
+              <div
+                role="region"
+                aria-label="Club member roster"
+                aria-describedby="roster-scroll-help"
+                tabIndex={0}
+                className="overflow-x-auto border border-slate-200 rounded-xl focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
+              >
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[10px]">
                     <tr>
