@@ -5,8 +5,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { StudentDiscoveryApp } from './components/StudentDiscoveryApp';
-import { AdminPortalView } from './components/AdminPortalView';
-import { ClubLeaderWorkspaceModal } from './components/ClubLeaderWorkspaceModal';
+import { AdminPortalView, ClubLeaderWorkspaceModal } from './components/LazyPortals';
 import { RoleLoginModal } from './components/RoleLoginModal';
 import { CunyLoginPortalView } from './components/CunyLoginPortalView';
 import { PilotBanner } from './components/PilotBanner';
@@ -313,6 +312,7 @@ export default function App() {
         {renderRbacBanner()}
         <AdminPortalView
           currentAdmin={currentUser}
+          onOpenLeaderPortal={verifyRouteAccess('#leader-portal', currentUser).allowed ? handleOpenLeaderPortal : undefined}
           onExitToStudentView={handleExitAdminPortal}
         />
         <RoleLoginModal
@@ -361,8 +361,10 @@ export default function App() {
         <PilotBanner showMobileControls />
         {renderRbacBanner()}
         <ClubLeaderWorkspaceModal
+          initialTab={new URLSearchParams(window.location.search).get('tab') === 'media' ? 'media-docs' : 'tasks'}
           isOpen={true}
           isPageMode={true}
+          onOpenAdminPortal={currentUser.roleLayer === 'ADMIN' ? handleOpenAdminPortal : undefined}
           onClose={() => {
             window.location.hash = '';
             setAppMode('student-discovery');

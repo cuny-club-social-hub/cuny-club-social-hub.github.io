@@ -524,35 +524,35 @@ export function ClubCommunityToolsPanel({
   if (activeSection === 'forums') {
     const threads = ecosystemStore.getForumThreads(club.clubId);
 
-    const handleCreateThread = (e: React.FormEvent) => {
+    const handleCreateThread = async (e: React.FormEvent) => {
       e.preventDefault();
       setForumError(null);
       if (!threadTitle.trim() || !threadMessage.trim()) {
         setForumError('Add a title and message to post.');
         return;
       }
-      ecosystemStore.createForumThread({
+      if (!await ecosystemStore.publishForumThread({
         clubId: club.clubId,
         title: threadTitle.trim(),
         topic: threadTopic,
         message: threadMessage.trim(),
         authorName: currentUser.name,
         authorEmail: currentUser.email,
-      });
+      })) return setForumError('Could not save changes. Check your connection and access, then try again.');
       setThreadTitle('');
       setThreadMessage('');
       setShowNewThread(false);
       notify('Forum thread posted.');
     };
 
-    const handlePostReply = (threadId: string) => {
+    const handlePostReply = async (threadId: string) => {
       setForumError(null);
       const msg = (forumReplyDrafts[threadId] || '').trim();
       if (!msg) {
         setForumError('Write a reply first.');
         return;
       }
-      const res = ecosystemStore.addForumReply(threadId, {
+      const res = await ecosystemStore.publishForumReply(threadId, {
         authorName: currentUser.name,
         authorEmail: currentUser.email,
         message: msg,
@@ -589,8 +589,13 @@ export function ClubCommunityToolsPanel({
           </button>
         </div>
 
+        <button type="button" className="text-sm underline" onClick={async()=>{
+          setForumError(null);
+          if (!await ecosystemStore.refreshHub()) setForumError('Could not refresh discussions. Please try again.');
+          else notify('Discussions refreshed.');
+        }}>Refresh discussions</button>
         {forumError && (
-          <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs">{forumError}</div>
+          <div role="alert" className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs">{forumError}</div>
         )}
 
         {showNewThread && (
@@ -667,8 +672,8 @@ export function ClubCommunityToolsPanel({
                       <>
                         <button
                           type="button"
-                          onClick={() => {
-                            ecosystemStore.togglePinForumThread(thread.id);
+                          onClick={async () => {
+                            if (!await ecosystemStore.togglePinForumThread(thread.id)) return setForumError('Could not save changes. Check your connection and access, then try again.');
                             notify(thread.pinned ? 'Thread unpinned.' : 'Thread pinned.');
                           }}
                           className="px-2 py-1 rounded border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold cursor-pointer"
@@ -677,8 +682,8 @@ export function ClubCommunityToolsPanel({
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
-                            ecosystemStore.toggleLockForumThread(thread.id);
+                          onClick={async () => {
+                            if (!await ecosystemStore.toggleLockForumThread(thread.id)) return setForumError('Could not save changes. Check your connection and access, then try again.');
                             notify(thread.locked ? 'Thread unlocked.' : 'Thread locked.');
                           }}
                           className="px-2 py-1 rounded border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold cursor-pointer"
@@ -690,8 +695,8 @@ export function ClubCommunityToolsPanel({
                     {!isOfficer && (
                       <button
                         type="button"
-                        onClick={() => {
-                          ecosystemStore.reportForumThread(thread.id);
+                        onClick={async () => {
+                          if (!await ecosystemStore.reportForumThread(thread.id)) return setForumError('Could not save changes. Check your connection and access, then try again.');
                           notify('Reported thread to club moderators.');
                         }}
                         className="px-2 py-1 rounded border border-slate-200 hover:bg-red-50 text-slate-500 hover:text-red-700 text-[11px] flex items-center gap-1 cursor-pointer"
@@ -719,8 +724,8 @@ export function ClubCommunityToolsPanel({
                         {(isOfficer || isOwn) && (
                           <button
                             type="button"
-                            onClick={() => {
-                              ecosystemStore.deleteForumReply(thread.id, rep.id);
+                            onClick={async () => {
+                              if (!await ecosystemStore.deleteForumReply(thread.id, rep.id)) return setForumError('Could not save changes. Check your connection and access, then try again.');
                               notify('Forum reply deleted.');
                             }}
                             className="p-1 text-red-500 hover:bg-red-50 rounded cursor-pointer"

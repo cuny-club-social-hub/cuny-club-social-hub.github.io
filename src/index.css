@@ -408,3 +408,126 @@ html[data-a11y-motion="reduce"] *::after {
 @media (forced-colors: active) {
   :focus-visible { outline: 3px solid Highlight !important; }
 }
+
+/* Keep the chat clear of camera cutouts, home indicators and the soft keyboard. */
+.hub-chat {
+  --chat-gap: clamp(8px, 3vw, 16px);
+  --chat-right: max(var(--chat-gap), env(safe-area-inset-right, 0px));
+  --chat-bottom: max(var(--chat-gap), env(safe-area-inset-bottom, 0px));
+  right: var(--chat-right);
+  bottom: calc(var(--chat-bottom) + var(--chat-offset, 0px));
+}
+.hub-chat-window {
+  width: min(370px, 100vw - var(--chat-right) - max(var(--chat-gap), env(safe-area-inset-left, 0px)));
+  height: min(490px, var(--chat-height, 100vh) - var(--chat-bottom) - max(var(--chat-gap), env(safe-area-inset-top, 0px)));
+}
+.hub-chat[data-compact] :is(header, form) { padding: 6px 10px; }
+.hub-chat[data-compact] :is(header, form) p { display: none; }
+
+/* The rounded composer carries focus for the text field, including forced colors. */
+.hub-chat-reply:focus-within {
+  outline: 2px solid #0033a1;
+  outline-offset: 1px;
+}
+.hub-chat-reply input:focus { outline: none !important; }
+@media (forced-colors: active) {
+  .hub-chat-reply:focus-within { outline: 3px solid Highlight; }
+}
+
+/* Keep native file inputs keyboard-accessible and give every picker a visible action. */
+input[type="file"]:not(.sr-only)::file-selector-button {
+  margin-right: .75rem;
+  border: 1px solid #002b86;
+  border-radius: .55rem;
+  padding: .55rem .9rem;
+  background: #0033a1;
+  color: white;
+  font: 600 .875rem/1.25 var(--font-sans);
+  cursor: pointer;
+}
+input[type="file"]:enabled:hover::file-selector-button { background: #002569; }
+input[type="file"]:disabled::file-selector-button { cursor: not-allowed; }
+label:has(input[type="file"].sr-only:focus-visible) {outline: 2px solid #0033a1; outline-offset: 3px;}
+button:enabled, summary {cursor: pointer;}
+button:disabled {cursor: not-allowed;}
+.club-files .file-action {
+  display: list-item;
+  width: fit-content;
+  padding: .65rem .85rem;
+  border: 1px solid #91addd;
+  border-radius: .65rem;
+  background: white;
+  color: #0033a1;
+  font-size: .8rem;
+  font-weight: 600;
+}
+.club-files button.file-action { display: inline-flex; }
+.club-files .file-action:hover { background: #e3edff; border-color: #0033a1; }
+.club-files summary:focus-visible {outline: 2px solid #0033a1; outline-offset: 2px;}
+.club-files details[open] > summary { margin-bottom: .65rem; }
+.club-files button[aria-label^="Delete"] {
+  border: 1px solid #fecaca;
+  background: #fff1f2;
+  color: #b91c1c;
+  border-radius: .6rem;
+  padding: .6rem;
+}
+.club-files button[aria-label^="Delete"]:hover { background: #ffe4e6; border-color: #b91c1c; }
+@media (pointer: coarse) {
+  .club-files :is(button, summary), input[type="file"]::file-selector-button {min-height: 44px; min-width: 44px;}
+}
+
+.otp-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .65rem;
+  width: 100%;
+  min-height: 3.125rem;
+  padding: .75rem;
+  border-radius: .875rem;
+  font-weight: 700;
+  color: white;
+  background: #0033a1;
+}
+.otp-primary:enabled:hover { background: #002675; }
+.otp-primary:disabled { color: #485771; background: #e3eaf5; }
+/* A single native field keeps paste, autofill and screen reader navigation intact. */
+.otp-digits {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0,1fr));
+  gap: clamp(5px,2vw,10px);
+}
+.otp-digits input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: text;
+  font-size: 16px;
+}
+.otp-digits span {
+  display: grid;
+  place-items: center;
+  height: clamp(48px,14vw,64px);
+  background: #f8faff;
+  color: #899ab6;
+  border: 1px solid #a5b4ce;
+  border-radius: 12px;
+  font-size: 1.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.otp-digits span[data-filled=true] { color: #001d52; background: #f0f5ff; }
+.otp-digits input:focus ~ span[data-current=true] {
+  outline: 2px solid #0033a1;
+  outline-offset: 1px;
+  background: white;
+  border-color: transparent;
+}
+.otp-digits input[aria-invalid=true] ~ span {border-color:#b91c1c;}
+@media (forced-colors: active) {
+  .otp-digits input:focus ~ span[data-current=true] {outline: 3px solid Highlight;}
+}

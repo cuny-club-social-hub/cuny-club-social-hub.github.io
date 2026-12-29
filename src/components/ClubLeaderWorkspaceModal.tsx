@@ -72,6 +72,7 @@ interface ClubLeaderWorkspaceModalProps {
   isOpen: boolean;
   onClose: () => void;
   currentUser: EcosystemUser;
+  onOpenAdminPortal?: () => void;
   onAddEventClick?: () => void;
   isPageMode?: boolean;
   initialTab?:
@@ -88,6 +89,7 @@ interface ClubLeaderWorkspaceModalProps {
     | 'forums'
     | 'resources'
     | 'analytics'
+    | 'media-docs'
     | 'broadcasts';
 }
 
@@ -95,6 +97,7 @@ export function ClubLeaderWorkspaceModal({
   isOpen,
   onClose,
   currentUser,
+  onOpenAdminPortal,
   onAddEventClick,
   isPageMode = false,
   initialTab = 'tasks',
@@ -127,7 +130,8 @@ export function ClubLeaderWorkspaceModal({
     return Array.from(clubs);
   }, [currentUser, isAdmin]);
 
-  const assignedClubId = authorizedClubs[0] || currentUser.associatedClubId || 'club-ai';
+  const preferredClub = isAdmin ? currentUser.officerClubIds?.find(id => authorizedClubs.includes(id)) : undefined;
+  const assignedClubId = preferredClub || authorizedClubs[0] || currentUser.associatedClubId || 'club-ai';
 
   const [activeClubId, setActiveClubId] = useState<string>(assignedClubId);
   const [activeTab, setActiveTab] = useState<
@@ -221,6 +225,8 @@ export function ClubLeaderWorkspaceModal({
   const [websiteInput, setWebsiteInput] = useState('');
   const [facebookInput, setFacebookInput] = useState('');
   const [linkedinInput, setLinkedinInput] = useState('');
+  const [tagline,setTagline] = useState('');
+  const [schedule,setSchedule] = useState('');
   const [clubDescInput, setClubDescInput] = useState('');
   const [clubEmailInput, setClubEmailInput] = useState('');
 
@@ -257,6 +263,8 @@ export function ClubLeaderWorkspaceModal({
 
     const clubObj = CLUBS_DATA.find((c) => c.clubId === effectiveClubId);
     if (clubObj) {
+      setTagline(ecosystemStore.pages[effectiveClubId]?.tagline || '');
+      setSchedule(ecosystemStore.pages[effectiveClubId]?.schedule || '');
       setClubDescInput(clubObj.description || '');
       setClubEmailInput(clubObj.contactEmail || '');
     }
@@ -357,7 +365,7 @@ export function ClubLeaderWorkspaceModal({
     setTimeout(() => setActionSuccessNotice(null), 4000);
   };
 
-  const handleEventSubmit = (e: React.FormEvent) => {
+  const handleEventSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isAccessDenied) return;
     setNewEventError(null);
@@ -380,7 +388,7 @@ export function ClubLeaderWorkspaceModal({
     }
 
     if (editingEventId) {
-      ecosystemStore.updateEvent(editingEventId, {
+      if (!await ecosystemStore.updateEvent(editingEventId, {
         title: validation.data.title,
         description: validation.data.description,
         date: validation.data.date,
@@ -388,7 +396,7 @@ export function ClubLeaderWorkspaceModal({
         format: validation.data.format,
         location: validation.data.location,
         url: validation.data.url,
-      });
+      })) return setNewEventError('Could not save changes. Check your connection and access, then try again.');
       setShowAddEventForm(false);
       resetEventForm();
       setActionSuccessNotice(`Updated "${validation.data.title}" on club calendar!`);
@@ -409,7 +417,7 @@ export function ClubLeaderWorkspaceModal({
       url: validation.data.url,
     };
 
-    ecosystemStore.addEvent(newEvent);
+    if (!await ecosystemStore.addEvent(newEvent)) return setNewEventError('Could not save changes. Check your connection and access, then try again.');
     setShowAddEventForm(false);
     resetEventForm();
     setActionSuccessNotice(`Published "${newEvent.title}" to campus calendar and club schedule!`);
@@ -443,24 +451,25 @@ export function ClubLeaderWorkspaceModal({
     setTimeout(() => setActionSuccessNotice(null), 4000);
   };
 
-  const handleDeleteEvent = (eventId: string, title: string) => {
+  const handleDeleteEvent = async (eventId: string, title: string) => {
     if (isAccessDenied) return;
-    ecosystemStore.deleteEvent(eventId);
+    if (!await ecosystemStore.deleteEvent(eventId)) return setActionSuccessNotice('Could not save changes. Check your connection and access, then try again.');
     setActionSuccessNotice(`Removed "${title}" from club schedule.`);
     setTimeout(() => setActionSuccessNotice(null), 3000);
   };
 
-  const handleSocialsSubmit = (e: React.FormEvent) => {
+  const handleSocialsSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isAccessDenied) return;
 
-    ecosystemStore.updateClubSocials(effectiveClubId, {
+    if (!await ecosystemStore.publishChannels(effectiveClubId, {
       whatsapp: whatsappInput.trim(),
       instagram: instagramInput.trim(),
       website: websiteInput.trim(),
       facebook: facebookInput.trim(),
       linkedin: linkedinInput.trim(),
-    });
+    }, {tagline, schedule, description:clubDescInput.trim(), contactEmail:clubEmailInput.trim()}))
+      return setActionSuccessNotice('Could not save your club profile. Check access and retry.');
     if (clubDescInput.trim() || clubEmailInput.trim()) {
       ecosystemStore.updateClubProfile(effectiveClubId, {
         description: clubDescInput.trim() || undefined,
@@ -519,7 +528,7 @@ export function ClubLeaderWorkspaceModal({
               <div className="flex flex-wrap items-center gap-1.5 mb-1">
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-500/20 text-indigo-200 border border-indigo-400/30 flex items-center gap-1">
                   <Award className="w-3 h-3" />
-                  {isLeader ? 'Club Executive' : 'Club Member'}
+                  {isAdmin ? 'Leader view · Admin access' : isLeader ? 'Club Executive' : 'Club Member'}
                 </span>
                 <span className="text-[11px] text-slate-300 truncate">{currentUser.name}</span>
               </div>
@@ -530,6 +539,12 @@ export function ClubLeaderWorkspaceModal({
 
             {/* Top Navigation & Club Scoping */}
             <div className="flex flex-wrap items-center gap-2">
+              {isAdmin && onOpenAdminPortal && (
+                <button type="button" onClick={onOpenAdminPortal}
+                  className="min-h-11 rounded-xl bg-amber-300 hover:bg-amber-200 border border-amber-400 px-4 py-2 text-xs font-bold text-slate-950">
+                  Back to Admin Portal
+                </button>
+              )}
               <button
                 type="button"
                 onClick={onClose}
@@ -646,6 +661,19 @@ export function ClubLeaderWorkspaceModal({
           >
             <ClipboardList className="w-4 h-4 text-indigo-600 shrink-0" />
             <span><span className="hidden xs:inline">Deliverables &amp; </span>Tasks ({tasksCount})</span>
+          </button>
+
+          <button
+            type="button"
+            aria-pressed={activeTab === 'media-docs'}
+            onClick={() => setActiveTab('media-docs')}
+            className={`shrink-0 whitespace-nowrap py-2 sm:py-2.5 px-3 sm:px-4 border-b-2 transition-all flex items-center gap-1.5 rounded-t-lg ${activeTab === 'media-docs'
+              ? 'border-indigo-600 text-indigo-700 bg-white shadow-xs font-bold'
+              : 'border-transparent bg-blue-50 text-blue-900 hover:bg-blue-100'
+              }`}
+          >
+            <FolderOpen className="w-4 h-4 text-sky-600 shrink-0" aria-hidden="true" />
+            <span>Media &amp; Minutes</span>
           </button>
 
           <button
@@ -779,17 +807,6 @@ export function ClubLeaderWorkspaceModal({
           >
             <Ticket className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
             <span>Support Tickets</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('media-docs')}
-            className={`shrink-0 whitespace-nowrap py-2 sm:py-2.5 px-3 sm:px-4 border-b-2 transition-all flex items-center gap-1.5 rounded-t-lg ${activeTab === 'media-docs'
-              ? 'border-indigo-600 text-indigo-700 bg-white shadow-xs font-bold'
-              : 'border-transparent text-slate-600 hover:text-slate-900'
-              }`}
-          >
-            <FolderOpen className="w-4 h-4 text-sky-600 shrink-0" aria-hidden="true" />
-            <span>Media &amp; Minutes</span>
           </button>
 
           <button
@@ -1782,7 +1799,9 @@ export function ClubLeaderWorkspaceModal({
                     {/* Club Description & Contact Email */}
                     <div className="p-4 rounded-xl border border-slate-200 bg-white shadow-xs space-y-3">
                       <div>
-                        <label htmlFor="ClubLeaderWorkspaceModal-clubDescInput" className="text-xs font-bold text-slate-900 block mb-1">Club Mission / Description</label>
+                        <label className="block text-xs font-bold">Club tagline<input className="block w-full border rounded p-2 my-2" maxLength={120} value={tagline} onChange={e=>setTagline(e.target.value)} /></label>
+                        <label className="block text-xs font-bold">Meeting schedule<input className="block w-full border rounded p-2 my-2" maxLength={180} value={schedule} onChange={e=>setSchedule(e.target.value)} /></label>
+                        <label htmlFor="ClubLeaderWorkspaceModal-clubDescInput"  className="text-xs font-bold text-slate-900 block mb-1">Club Mission / Description</label>
                         <textarea id="ClubLeaderWorkspaceModal-clubDescInput"
                           rows={2}
                           value={clubDescInput}
@@ -1982,7 +2001,7 @@ export function ClubLeaderWorkspaceModal({
 
               {/* Community & Operations Sub-Views (O-05 Questions, O-06 Blog, O-07 Forums, O-10 Resources, O-11 Analytics, O-12 Broadcasts) */}
               {activeTab === 'tickets' && (
-                <AdminSupportTicketsPanel
+                <AdminSupportTicketsPanel key={effectiveClubId}
                   mode="requester"
                   currentUserName={currentUser.name}
                   currentUserEmail={currentUser.email}
@@ -1992,7 +2011,7 @@ export function ClubLeaderWorkspaceModal({
               )}
 
               {activeTab === 'media-docs' && (
-                <ClubMediaAndDocsPanel
+                <ClubMediaAndDocsPanel key={effectiveClubId}
                   clubId={effectiveClubId}
                   clubName={CLUBS_DATA.find((c) => c.clubId === effectiveClubId)?.name || 'Your Club'}
                   canManage={true}

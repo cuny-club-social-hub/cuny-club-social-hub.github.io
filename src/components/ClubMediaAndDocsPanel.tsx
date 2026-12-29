@@ -1,3 +1,4 @@
+import {generateCaptions} from '../lib/captions';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   FileText,
@@ -10,9 +11,9 @@ import {
   Subtitles,
   Lock,
   Globe,
-  Plus,
+  Plus, X,
 } from 'lucide-react';
-import { getSupabaseClient } from '../lib/supabaseClient';
+import { demoRole, getSupabaseClient } from '../lib/supabaseClient';
 import type {
   ClubDocumentItem,
   ClubDocumentType,
@@ -32,6 +33,21 @@ interface ClubMediaAndDocsPanelProps {
 const MAX_MEDIA_BYTES = 50 * 1024 * 1024; // 50 MB free-tier guardrail
 const MAX_DOC_BYTES = 25 * 1024 * 1024; // 25 MB
 
+// Demo files belong to the current page only. Never persist student files on disk.
+const previewMedia = new Map<string, ClubMediaItem[]>();
+const previewDocuments = new Map<string, ClubDocumentItem[]>();
+
+function useClubFiles<T>(store: Map<string,T[]>, clubId: string) {
+  const [files, setFiles] = useState<T[]>(() => demoRole ? store.get(clubId) ?? [] : []);
+  const update = useCallback((next: React.SetStateAction<T[]>) => {
+    if (!demoRole) return setFiles(next);
+    const items = typeof next === 'function' ? next(store.get(clubId) ?? []) : next;
+    store.set(clubId, items);
+    setFiles(items);
+  }, [clubId,store]);
+  return [files, update] as const;
+}
+
 export function ClubMediaAndDocsPanel({
   clubId,
   clubName,
@@ -40,8 +56,8 @@ export function ClubMediaAndDocsPanel({
   currentUserName = 'Club Officer',
 }: ClubMediaAndDocsPanelProps) {
   const [activeTab, setActiveTab] = useState<'videos' | 'photos' | 'documents'>('videos');
-  const [mediaItems, setMediaItems] = useState<ClubMediaItem[]>([]);
-  const [documents, setDocuments] = useState<ClubDocumentItem[]>([]);
+  const [mediaItems, setMediaItems] = useClubFiles(previewMedia, clubId);
+  const [documents, setDocuments] = useClubFiles(previewDocuments, clubId);
   const [loading, setLoading] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
@@ -54,9 +70,42 @@ export function ClubMediaAndDocsPanel({
   const [externalUrl, setExternalUrl] = useState('');
   const [albumName, setAlbumName] = useState('');
   const [mediaFile, setMediaFile] = useState<File | null>(null);
-  const [vttFile, setVttFile] = useState<File | null>(null);
+
+  const [photoPreview,setPhotoPreview] = useState('');
+  useEffect(()=>{
+    if(!showUploadForm || activeTab!=='photos' || !mediaFile) return;
+    const url=URL.createObjectURL(mediaFile);
+    setPhotoPreview(url);
+    return ()=>{URL.revokeObjectURL(url);setPhotoPreview('')};
+  },[activeTab,mediaFile,showUploadForm]);
+
   const [docType, setDocType] = useState<ClubDocumentType>('minutes');
   const [docVisibility, setDocVisibility] = useState<ClubDocumentVisibility>('members');
+  const [captionProgress,setCaptionProgress]=useState('');
+  const [captionError,setCaptionError]=useState(false);
+  const [silent,setSilent]=useState(false);
+  const [captions,setCaptions]=useState<string[]>([]);
+  const automatic=React.useMemo(()=>captions.length ? new File([captions.join('\n\n')+'\n'],'automatic-en.vtt',{type:'text/vtt'}) : null,[captions]);
+  const [manual,setManual]=useState<File|null>(null);
+  const vttFile=manual ?? automatic;
+  useEffect(()=>{
+    setCaptionError(false);
+    setCaptionProgress('');
+    setCaptions([]);
+    if(!showUploadForm || activeTab!=='videos' || !mediaFile || silent || manual || mediaFile.size>MAX_MEDIA_BYTES) return;
+    const controller=new AbortController();
+    setCaptionProgress('Reading the audio track…');
+    generateCaptions(mediaFile,setCaptionProgress,controller.signal).then(async file=>{
+      const cues=(await file.text()).trim().split('\n\n');
+      if(!controller.signal.aborted) setCaptions(cues);
+    }).catch(()=>{
+      if(!controller.signal.aborted) setCaptionError(true);
+    }).finally(()=>{
+      if(!controller.signal.aborted) setCaptionProgress('');
+    });
+    return ()=>controller.abort();
+  },[activeTab,mediaFile,showUploadForm,manual,silent]);
+
   const [meetingDate, setMeetingDate] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -78,6 +127,7 @@ export function ClubMediaAndDocsPanel({
           .order('meeting_date', { ascending: false, nullsFirst: false }),
       ]);
 
+      if (mediaRes.error || docRes.error) setErrorMessage('Some files could not be loaded. Please refresh or check your access.');
       if (!mediaRes.error && mediaRes.data) {
         setMediaItems(
           mediaRes.data.map((row: Record<string, unknown>) => ({
@@ -123,19 +173,23 @@ export function ClubMediaAndDocsPanel({
     } finally {
       setLoading(false);
     }
-  }, [clubId]);
+  }, [clubId, setDocuments, setMediaItems]);
 
   useEffect(() => {
     void loadData();
   }, [loadData]);
 
   const getPublicMediaUrl = (path?: string) => {
+    if (path?.startsWith('blob:') && !getSupabaseClient()) return path;
     if (!path || !getSupabaseClient()) return undefined;
     return getSupabaseClient()!.storage.from('club-media').getPublicUrl(path).data.publicUrl;
   };
 
   const handleOpenDocument = async (doc: ClubDocumentItem) => {
-    if (!getSupabaseClient()) return;
+    if (!getSupabaseClient()) {
+      if (doc.storagePath.startsWith('blob:')) window.open(doc.storagePath,'_blank','noopener,noreferrer');
+      return;
+    }
     setErrorMessage('');
     const { data, error } = await getSupabaseClient()!.storage
       .from('club-documents')
@@ -158,7 +212,43 @@ export function ClubMediaAndDocsPanel({
       return;
     }
 
+    if (!mediaFile && !(activeTab==='videos' && externalUrl.trim())) {
+      setErrorMessage(activeTab==='videos' ? 'Choose a video or enter a video link.' : 'Choose a file before saving.');
+      return;
+    }
+    if (activeTab==='photos' && mediaFile) {
+      if (!['image/jpeg','image/png','image/webp'].includes(mediaFile.type) || mediaFile.size>MAX_MEDIA_BYTES) {
+        setErrorMessage('Choose a JPG, PNG or WebP photo up to 50 MB.');
+        return;
+      }
+      const image = new Image();
+      image.src = photoPreview;
+      try { await image.decode(); } catch {
+        setErrorMessage('This photo could not be displayed. Try a different JPG, PNG or WebP.');
+        return;
+      }
+    }
+    if (activeTab==='documents' && mediaFile && mediaFile.size>MAX_DOC_BYTES) {
+      setErrorMessage('Choose a document up to 25 MB.');
+      return;
+    }
+    if (activeTab==='videos' && mediaFile && mediaFile.size>MAX_MEDIA_BYTES) {
+      setErrorMessage('Choose a video under 50 MB or use a hosted link.');
+      return;
+    }
+    if (activeTab==='videos' && mediaFile && !silent && !vttFile) {
+      setErrorMessage('Wait for captions or provide a corrected VTT file.');
+      return;
+    }
+    if (externalUrl.trim() && activeTab === 'videos' && !/^https?:\/\//i.test(externalUrl.trim())) {
+      setErrorMessage('Enter a web link starting with https:// or http://.');
+      return;
+    }
     const sb = getSupabaseClient();
+    if (!sb && !demoRole) {
+      setErrorMessage('Storage is unavailable. Your file has not been saved.');
+      return;
+    }
     if (!sb) {
       const id = `local-${activeTab}-${Date.now()}`;
       const nowIso = new Date().toISOString();
@@ -207,7 +297,7 @@ export function ClubMediaAndDocsPanel({
       setAltText('');
       setExternalUrl('');
       setMediaFile(null);
-      setVttFile(null);
+      setManual(null); setSilent(false);
       setShowUploadForm(false);
       return;
     }
@@ -316,7 +406,7 @@ export function ClubMediaAndDocsPanel({
       setExternalUrl('');
       setAlbumName('');
       setMediaFile(null);
-      setVttFile(null);
+      setManual(null); setSilent(false);
       setMeetingDate('');
       setShowUploadForm(false);
       await loadData();
@@ -328,8 +418,19 @@ export function ClubMediaAndDocsPanel({
   };
 
   const handleDeleteMedia = async (item: ClubMediaItem) => {
-    if (!canManage || !getSupabaseClient()) return;
-    const { error } = await getSupabaseClient()!.from('club_media').delete().eq('id', item.id);
+    if (!canManage) return;
+    if (demoRole) {
+      for (const url of [item.externalUrl,item.captionVttPath]) {
+        if (url?.startsWith('blob:')) URL.revokeObjectURL(url);
+      }
+      setMediaItems(prev=>prev.filter(m=>m.id!==item.id));
+      setStatusMessage('Removed from this preview.');
+      return;
+    }
+    const sb = getSupabaseClient();
+    if (!sb) return;
+    const { error } = await sb.from('club_media').delete().eq('id', item.id).select('id').single();
+    if (error) return setErrorMessage('Could not remove this item. Check your access.');
     if (!error) {
       setMediaItems((prev) => prev.filter((m) => m.id !== item.id));
       setStatusMessage(`Removed "${item.title}".`);
@@ -337,13 +438,29 @@ export function ClubMediaAndDocsPanel({
   };
 
   const handleDeleteDocument = async (doc: ClubDocumentItem) => {
-    if (!canManage || !getSupabaseClient()) return;
-    const { error } = await getSupabaseClient()!.from('club_documents').delete().eq('id', doc.id);
+    if (!canManage) return;
+    if (demoRole) {
+      URL.revokeObjectURL(doc.storagePath);
+      setDocuments(prev=>prev.filter(d=>d.id!==doc.id));
+      setStatusMessage('Removed from this preview.');
+      return;
+    }
+    const sb = getSupabaseClient();
+    if (!sb) return;
+    const { error } = await sb.from('club_documents').delete().eq('id', doc.id).select('id').single();
+    if (error) return setErrorMessage('Could not remove this document. Check your access.');
     if (!error) {
       setDocuments((prev) => prev.filter((d) => d.id !== doc.id));
       setStatusMessage(`Removed "${doc.title}".`);
     }
   };
+
+  function resetUpload() {
+    setTitle(''); setDescription(''); setAltText(''); setExternalUrl('');
+    setMediaFile(null); setManual(null); setSilent(false); setCaptions([]);
+    setDocVisibility('members'); setMeetingDate(''); setDocType('minutes');
+    setErrorMessage(''); setStatusMessage('');
+  }
 
   const videos = mediaItems.filter((m) => m.mediaType === 'video' || m.mediaType === 'training_video');
   const photos = mediaItems.filter((m) => m.mediaType === 'photo' || m.mediaType === 'flyer');
@@ -351,7 +468,7 @@ export function ClubMediaAndDocsPanel({
   return (
     <section
       aria-label={`${clubName} media and documents`}
-      className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden"
+      className="club-files bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden"
     >
       {/* Header & Tabs */}
       <div className="p-4 sm:p-5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
@@ -360,7 +477,7 @@ export function ClubMediaAndDocsPanel({
             type="button"
             role="tab"
             aria-selected={activeTab === 'videos'}
-            onClick={() => setActiveTab('videos')}
+            disabled={submitting} onClick={() => {if(activeTab !== 'videos'){resetUpload();setActiveTab('videos')}}}
             className={`min-h-[44px] sm:min-h-0 px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
               activeTab === 'videos'
                 ? 'bg-[#0033A1] text-white'
@@ -374,7 +491,7 @@ export function ClubMediaAndDocsPanel({
             type="button"
             role="tab"
             aria-selected={activeTab === 'photos'}
-            onClick={() => setActiveTab('photos')}
+            disabled={submitting} onClick={() => {if(activeTab !== 'photos'){resetUpload();setActiveTab('photos')}}}
             className={`min-h-[44px] sm:min-h-0 px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
               activeTab === 'photos'
                 ? 'bg-[#0033A1] text-white'
@@ -388,7 +505,7 @@ export function ClubMediaAndDocsPanel({
             type="button"
             role="tab"
             aria-selected={activeTab === 'documents'}
-            onClick={() => setActiveTab('documents')}
+            disabled={submitting} onClick={() => {if(activeTab !== 'documents'){resetUpload();setActiveTab('documents')}}}
             className={`min-h-[44px] sm:min-h-0 px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
               activeTab === 'documents'
                 ? 'bg-[#0033A1] text-white'
@@ -403,10 +520,10 @@ export function ClubMediaAndDocsPanel({
         {canManage && (
           <button
             type="button"
-            onClick={() => setShowUploadForm((prev) => !prev)}
+            disabled={submitting} onClick={() => {resetUpload();setShowUploadForm(prev=>!prev)}}
             className="min-h-[44px] sm:min-h-0 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
           >
-            <Plus className="w-4 h-4" aria-hidden="true" />
+            {showUploadForm ? <X size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
             <span>{showUploadForm ? 'Cancel Upload' : `Add ${activeTab === 'documents' ? 'Document' : activeTab === 'videos' ? 'Video' : 'Photo'}`}</span>
           </button>
         )}
@@ -428,11 +545,16 @@ export function ClubMediaAndDocsPanel({
 
       {/* Officer Upload Form */}
       {canManage && showUploadForm && (
-        <form onSubmit={handleUploadSubmit} className="mx-4 sm:mx-5 mb-5 p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+        <form key={activeTab} onSubmit={handleUploadSubmit} className="mx-4 sm:mx-5 mb-5 p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
           <h4 className="text-sm font-bold text-slate-900">
             {activeTab === 'documents' ? 'Upload Document' : activeTab === 'videos' ? 'Add Video' : 'Add Photo'}
           </h4>
 
+          <p className="text-xs leading-5 text-slate-600">
+            {demoRole ? 'Demo only. Files stay in this browser tab until you refresh or close it.' :
+              activeTab==='documents' ? 'Choose who can open this file on the club page.' :
+              'Photos and videos appear publicly on the club page. Only share files approved for public viewing.'}
+          </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block text-xs font-semibold text-slate-700">
               Title *
@@ -469,7 +591,7 @@ export function ClubMediaAndDocsPanel({
                   required
                   value={altText}
                   onChange={(e) => setAltText(e.target.value)}
-                  placeholder="Short description for screen readers"
+                  placeholder="Describe the video or image"
                   className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-xs"
                 />
               </label>
@@ -502,38 +624,16 @@ export function ClubMediaAndDocsPanel({
             </div>
           )}
 
-          {activeTab === 'videos' && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <label className="block text-xs font-semibold text-slate-700">
-                Video Link (YouTube / Vimeo)
-                <input
-                  type="url"
-                  value={externalUrl}
-                  onChange={(e) => setExternalUrl(e.target.value)}
-                  placeholder="https://..."
-                  className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-xs"
-                />
-              </label>
-              <label className="block text-xs font-semibold text-slate-700">
-                Captions (.vtt)
-                <input
-                  type="file"
-                  accept=".vtt,text/vtt"
-                  onChange={(e) => setVttFile(e.target.files?.[0] ?? null)}
-                  className="mt-1.5 block w-full text-xs text-slate-600 bg-white border border-dashed border-slate-300 rounded-xl p-2 cursor-pointer hover:border-[#0033A1] transition-colors file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-[#0033A1] file:text-white file:text-xs file:font-semibold file:cursor-pointer hover:file:bg-blue-800"
-                />
-              </label>
-            </div>
-          )}
-
+          <div className={activeTab==='videos' ? 'grid items-end gap-3 sm:grid-cols-[1fr_auto_1fr]' : ''}>
           <label className="block text-xs font-semibold text-slate-700">
             {activeTab === 'documents'
               ? 'Document File (PDF, DOCX — max 25 MB) *'
               : activeTab === 'videos'
-              ? 'Or Upload Video (MP4/WebM — max 50 MB)'
+              ? 'Upload video · MP4 or WebM, up to 50 MB'
               : 'Photo File (JPG, PNG, WebP) *'}
             <input
               type="file"
+              disabled={activeTab==='videos' && Boolean(externalUrl.trim())}
               accept={
                 activeTab === 'documents'
                   ? '.pdf,.docx,.md,.txt'
@@ -541,18 +641,87 @@ export function ClubMediaAndDocsPanel({
                   ? 'video/mp4,video/webm'
                   : 'image/jpeg,image/png,image/webp'
               }
-              onChange={(e) => setMediaFile(e.target.files?.[0] ?? null)}
-              className="mt-1.5 block w-full text-xs text-slate-600 bg-white border border-dashed border-slate-300 rounded-xl p-2 cursor-pointer hover:border-[#0033A1] transition-colors file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-[#0033A1] file:text-white file:text-xs file:font-semibold file:cursor-pointer hover:file:bg-blue-800"
+              onChange={(e) => {setManual(null); setSilent(false); setCaptions([]); setMediaFile(e.target.files?.[0] ?? null)}}
+              className="mt-1.5 block w-full min-w-0 disabled:opacity-60 text-xs text-slate-600 bg-white border border-dashed border-slate-300 rounded-xl p-2 cursor-pointer hover:border-[#0033A1] transition-colors file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-[#0033A1] file:text-white file:text-xs file:font-semibold file:cursor-pointer hover:file:bg-blue-800"
             />
           </label>
 
+            {activeTab==='videos' && <>
+              <span className="self-center text-center text-xs text-slate-500 sm:mt-5">or</span>
+              <label className="block text-xs font-semibold text-slate-700">
+                Video link · YouTube or Vimeo
+                <input
+                  type="url"
+                  disabled={Boolean(mediaFile)}
+                  value={externalUrl}
+                  onChange={(e) => setExternalUrl(e.target.value)}
+                  placeholder="Paste a video link"
+                  className="mt-1.5 w-full h-11 px-3 py-2 disabled:opacity-60 rounded-lg border border-slate-300 bg-white text-slate-900 text-xs"
+                />
+              </label>
+            </>}
+          </div>
+          {activeTab==='photos' && photoPreview && <figure className="rounded-xl border bg-white p-3 flex items-center gap-3">
+            <img src={photoPreview} alt="Selected photo preview" className="w-24 h-20 rounded-lg object-contain" />
+            <figcaption className="min-w-0 text-xs text-slate-700">
+              <strong className="block mb-1">Photo preview</strong>
+              <span className="block truncate">{mediaFile?.name}</span>
+              {demoRole ? 'Select Save to preview to add it to the gallery.' : 'Select Save & Publish to add it to the public gallery.'}
+            </figcaption>
+          </figure>}
+          {activeTab==='videos' && mediaFile && <button type="button" className="file-action"
+            onClick={event=>{
+              const input=event.currentTarget.form?.querySelector<HTMLInputElement>('input[accept*="video/mp4"]');
+              if(input) input.value='';
+              setMediaFile(null);setManual(null);setSilent(false);setCaptions([]);
+            }}>Remove video</button>}
+
+          {activeTab==='videos' && <section aria-label="Video captions" className="rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3 text-xs text-slate-700 space-y-2">
+            <div className="flex items-start gap-3">
+              <span className="rounded-lg bg-white text-[#0033A1] p-2 border border-blue-100"><Subtitles size={20} aria-hidden="true"/></span>
+              <div className="min-w-0 flex-1">
+                <h5 className="text-sm font-bold text-[#06265c]">{externalUrl.trim() && !mediaFile ? 'Video captions' : 'Automatic English captions'}</h5>
+                <p role="status" className="leading-5 mt-0.5">{mediaFile ? captionProgress || (manual ? 'Using your caption file.' : automatic ? 'Captions ready. Review them before sharing.' : silent ? 'Video marked as silent.' : '') : externalUrl.trim() ? 'Linked videos use captions from YouTube or Vimeo.' : 'Captions are generated on your device. You can edit them before publishing.'}</p>
+              </div>
+              {!mediaFile && !externalUrl.trim() && <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 border border-teal-200 px-2 py-1 text-teal-800 font-semibold"><span className="rounded-full w-1.5 h-1.5 bg-teal-600"/>On</span>}
+            </div>
+                {captionError && <p role="alert">Could not transcribe this file. Check the audio and connection or provide captions below.</p>}
+                {automatic && <details className="rounded-lg bg-white p-2">
+                  <summary className="file-action">Review and edit captions ({captions.length-1})</summary>
+                  <div className="max-h-60 overflow-auto space-y-2">
+                    {captions.slice(1).map((cue,index)=>{
+                      const [time,line]=cue.split('\n');
+                      return <label key={time} className="block text-xs">{time}
+                        <textarea required className="block w-full border rounded p-2 text-sm" value={line}
+                          onChange={e=>{
+                            const edited=e.target.value.replace(/[\r\n]+/g,' ').replaceAll('<','&lt;').replaceAll('-->','--&gt;');
+                            setCaptions(current=>current.map((text,i)=>i===index+1?time+'\n'+edited:text));
+                          }} />
+                      </label>;
+                    })}
+                  </div>
+                </details>}
+                {automatic && <button type="button" className="file-action" onClick={()=>{
+                  const link=document.createElement('a');
+                  link.href=URL.createObjectURL(automatic); link.download=automatic.name; link.click();
+                  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+                }}>Download captions to review</button>}
+                {mediaFile && <>
+                  <details key={mediaFile.name+mediaFile.lastModified} open={captionError || undefined}>
+                    <summary className="file-action">Replace captions or upload a correction</summary>
+                    <label>English captions (.vtt)<input type="file" accept=".vtt,text/vtt" className="mt-2 block w-full min-w-0 rounded-xl border border-dashed border-slate-400 bg-white p-2 text-xs" onChange={e=>{setManual(e.target.files?.[0]??null);setSilent(false)}}/></label>
+                  </details>
+                  {!manual && <label className="block"><input type="checkbox" checked={silent} onChange={e=>setSilent(e.target.checked)}/> This video has no audio</label>}
+                </>}
+          </section>}
+
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || Boolean(captionProgress)}
             className="min-h-[44px] sm:min-h-0 px-4 py-2 rounded-xl bg-[#0033A1] hover:bg-blue-800 disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Upload className="w-4 h-4" aria-hidden="true" />
-            <span>{submitting ? 'Uploading...' : 'Save & Publish'}</span>
+            <span>{captionProgress ? 'Preparing captions…' : submitting ? 'Uploading...' : demoRole ? 'Save to preview' : 'Save & Publish'}</span>
           </button>
         </form>
       )}
@@ -569,13 +738,14 @@ export function ClubMediaAndDocsPanel({
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {videos.map((vid) => {
-                const videoSrc = getPublicMediaUrl(vid.storagePath);
+                const videoSrc = getPublicMediaUrl(vid.storagePath) || (vid.externalUrl?.startsWith('blob:') ? vid.externalUrl : undefined);
                 const vttSrc = getPublicMediaUrl(vid.captionVttPath);
                 return (
                   <article key={vid.id} className="rounded-xl border border-slate-200 overflow-hidden bg-slate-50 flex flex-col">
                     {videoSrc ? (
                       <video
                         controls
+                        crossOrigin="anonymous"
                         preload="metadata"
                         className="w-full aspect-video bg-black"
                         aria-label={vid.altText}
@@ -610,6 +780,7 @@ export function ClubMediaAndDocsPanel({
                             </span>
                           )}
                         </div>
+                        {vid.mediaType === 'training_video' && <p className="text-xs font-semibold">Leadership training</p>}
                         {vid.description && <p className="text-xs text-slate-600 mt-1">{vid.description}</p>}
                       </div>
                       {canManage && (
@@ -632,7 +803,7 @@ export function ClubMediaAndDocsPanel({
         ) : activeTab === 'photos' ? (
           photos.length === 0 ? (
             <p className="text-xs text-slate-500 py-8 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200">
-              No event photos uploaded for {clubName} yet.
+              No photos uploaded for {clubName} yet.
             </p>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">

@@ -3,20 +3,13 @@ import { containModalFocus } from '../lib/containModalFocus';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Mail,
-  KeyRound,
   Shield,
   CheckCircle2,
   AlertCircle,
   ArrowRight,
-  Clock,
   Sparkles,
-  Copy,
-  Check,
   RotateCcw,
   X,
-  Info,
-  Lock,
-  ExternalLink,
   GraduationCap,
   Users
 } from 'lucide-react';
@@ -26,9 +19,8 @@ import {
   isValidCunyEmail,
   DEMO_ROLES,
   activateDemoRole, launchPreview,
-  SSO_EXPLANATION
 } from '../lib/cunyAuth';
-import { EcosystemUser, ecosystemStore } from '../data/ecosystemStore';
+import { EcosystemUser } from '../data/ecosystemStore';
 import { resolveDesignatedDashboard } from '../utils/rbac';
 
 interface CunyEmailOtpModalProps {
@@ -51,6 +43,7 @@ export function CunyEmailOtpModal({
   const [activeTab, setActiveTab] = useState<'email_otp' | 'demo_roles'>('email_otp');
   const [step, setStep] = useState<AuthStep>('email_input');
   const [email, setEmail] = useState(initialEmail);
+  const [selection,setSelection] = useState([0,0]);
   const [otpCode, setOtpCode] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -102,7 +95,9 @@ export function CunyEmailOtpModal({
   // Focus input when moving to OTP step
   useEffect(() => {
     if (step === 'otp_entry') {
-      setTimeout(() => otpInputRef.current?.focus(), 150);
+      otpInputRef.current?.focus();
+    } else if (step==='email_input') {
+      emailInputRef.current?.focus();
     }
   }, [step]);
 
@@ -126,6 +121,8 @@ export function CunyEmailOtpModal({
         setEmail(emailToVerify);
         setStep('otp_entry');
         setCountdown(30);
+        setSelection([0,0]);
+        requestAnimationFrame(()=>otpInputRef.current?.focus());
         setOtpCode('');
       } else {
         setErrorMessage(res.message);
@@ -139,6 +136,7 @@ export function CunyEmailOtpModal({
 
   const handleVerifyOtp = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    if (isSubmitting) return;
     setErrorMessage(null);
 
     if (otpCode.trim().length !== 6) {
@@ -163,6 +161,10 @@ export function CunyEmailOtpModal({
           onClose();
         }, 1600);
       } else {
+        requestAnimationFrame(() => {
+          otpInputRef.current?.focus();
+          otpInputRef.current?.select();
+        });
         setErrorMessage(result.error || 'Invalid verification code. Please check your CUNY inbox or request a new code.');
       }
     } catch {
@@ -186,245 +188,134 @@ export function CunyEmailOtpModal({
     onClose();
   };
 
+  const demo = activeTab === 'demo_roles';
+  const heading = demo ? 'Explore the Hub' : step === 'otp_entry' ? 'Check your inbox' :
+    step === 'verified_success' ? 'You’re signed in' : 'Sign in to the Hub';
+  const error = errorMessage && (
+    <p role="alert" id="otp-error" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900">
+      <AlertCircle size={18} className="shrink-0" aria-hidden="true" />{errorMessage}
+    </p>
+  );
   return (
-    <div
-      ref={containModalFocus}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="cuny-otp-modal-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-2.5 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200 font-sans"
-    >
-      <div className="relative w-full max-w-xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col my-auto max-h-[calc(100dvh-1.5rem)] sm:max-h-[90vh]">
-        {/* Top Header */}
-        <div className="p-4 sm:p-5 bg-gradient-to-r from-slate-950 via-[#0033A1] to-slate-900 text-white relative shrink-0">
-          <button
-            type="button"
-            onClick={onClose}
-            className="absolute top-3 right-3 sm:top-4 sm:right-4 p-1.5 sm:p-2 rounded-full text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-            aria-label="Close"
-          >
-            <X className="w-4 h-4 sm:w-5 sm:h-5" />
-          </button>
-
-          <div className="flex items-center gap-3 pr-8 sm:pr-0">
-            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-700 flex items-center justify-center text-white font-black text-lg shadow-md border border-white/20 shrink-0">
-              CU
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
-                <h2 id="cuny-otp-modal-title" className="text-sm sm:text-base font-extrabold tracking-tight truncate">
-                  CUNY Institutional Verification
-                </h2>
-                <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-400 text-slate-950">
-                  Institutional Verification
-                </span>
-              </div>
-              <p className="text-[11px] sm:text-xs text-slate-200 truncate">
-                Direct verification via your official CUNY email inbox
-              </p>
-            </div>
+    <div ref={containModalFocus} role="dialog" aria-modal="true" aria-labelledby="cuny-otp-modal-title"
+      onClick={event => { if (event.target === event.currentTarget) onClose(); }}
+      className="fixed inset-0 z-[100000] flex justify-center overflow-y-auto bg-[#061939]/70 p-3 backdrop-blur-sm font-sans">
+      <div className="relative my-auto w-full max-w-[476px] min-w-0 rounded-3xl bg-white shadow-2xl">
+        <header className="on-dark relative isolate overflow-hidden rounded-t-3xl bg-gradient-to-br from-[#001d52] via-[#0033a1] to-[#1559c7] px-5 py-6 sm:px-8 sm:py-8 text-white">
+          <svg viewBox="0 0 180 126" aria-hidden="true" className="pointer-events-none absolute -right-1 bottom-0 -z-10 hidden h-full max-w-[42%] min-[440px]:block">
+            <circle cx="105" cy="115" r="103" stroke="#fff" opacity=".13" fill="none"/>
+            <circle cx="105" cy="115" r="82" stroke="#fff" opacity=".17" fill="none"/>
+            <path d="M0 99 Q31 76 33 96 T12 93 Q10 75 63 76" stroke="#9ecbff" strokeWidth="1.6" strokeDasharray="4 4" fill="none"/>
+            <g transform="rotate(-10 94 75)">
+              <path d="M52 65L89 36Q94 32 99 36L136 65V108H52Z" fill="#ffb71b"/>
+              <rect x="62" y="42" width="64" height="58" rx="6" fill="white"/>
+              <path d="M75 56H111M75 65H101" stroke="#94baff" strokeWidth="4" strokeLinecap="round"/>
+              <path d="M52 64L94 88L136 64V104Q136 110 130 110H58Q52 110 52 104Z" fill="#85baff"/>
+              <path d="M54 108L89 81Q94 77 99 81L134 108Q132 110 128 110H60Q56 110 54 108" fill="#c3e0ff"/>
+            </g>
+            <path d="M45 33l2 7 7 2-7 2-2 7-2-7-7-2 7-2zM141 45l1 5 5 1-5 2-1 5-2-5-5-2 5-1z" fill="#ffcf58"/>
+          </svg>
+          <div className="flex items-center gap-2 text-xs font-semibold text-blue-100">
+            <Shield size={16} className="text-amber-300" aria-hidden="true"/>
+            {demo ? 'CUNY SPS' : 'Institutional Verification'}
           </div>
-        </div>
-
-        {/* Tab Selection Bar */}
-        <div className="flex border-b border-slate-200 bg-slate-50 shrink-0 text-xs font-semibold px-2 sm:px-4 gap-1 pt-1 overflow-x-auto no-scrollbar flex-nowrap">
-          <button
-            type="button"
-            onClick={() => setActiveTab('email_otp')}
-            className={`shrink-0 py-2.5 px-3 border-b-2 transition-all flex items-center gap-1.5 rounded-t-lg cursor-pointer ${
-              activeTab === 'email_otp'
-                ? 'border-[#0033A1] text-[#0033A1] bg-white font-bold shadow-2xs'
-                : 'border-transparent text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Mail className="w-3.5 h-3.5 text-[#0033A1]" />
-            <span>CUNY Email Verification</span>
+          <h2 id="cuny-otp-modal-title" className="mt-2 max-w-[78%] text-2xl sm:text-[1.75rem] leading-tight font-bold tracking-tight">{heading}</h2>
+          <button type="button" aria-label="Close" onClick={onClose}
+            className="absolute top-2 right-2 grid size-11 place-items-center rounded-full text-white hover:bg-white/15">
+            <X size={21} aria-hidden="true"/>
           </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('demo_roles')}
-            className={`shrink-0 py-2.5 px-3 border-b-2 transition-all flex items-center gap-1.5 rounded-t-lg cursor-pointer ${
-              activeTab === 'demo_roles'
-                ? 'border-indigo-600 text-indigo-700 bg-white font-bold shadow-2xs'
-                : 'border-transparent text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-            <span>Demo Preview</span>
-          </button>
-        </div>
-
-        {/* Modal Body */}
-        <div className="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1 text-slate-800 overscroll-contain">
-          {/* TAB 1: CUNY EMAIL OTP */}
-          {activeTab === 'email_otp' && (
-            <div className="space-y-4">
-              {/* STEP 1: Email Input */}
-              {step === 'email_input' && (
-                <div className="space-y-4 animate-in fade-in duration-150">
-                  <div>
-                    <label htmlFor="cuny-otp-email" className="block text-xs font-bold text-slate-700 mb-1.5">
-                      Your Official CUNY Email:
-                    </label>
-                    <div className="relative">
-                      <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        ref={emailInputRef}
-                        id="cuny-otp-email"
-                        type="email"
-                        value={email}
-                        onChange={(e) => {
-                          setEmail(e.target.value);
-                          setErrorMessage(null);
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') handleRequestOtp(email);
-                        }}
-                        placeholder="e.g. first.last##@login.cuny.edu"
-                        className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0033A1] font-medium"
-                      />
-                    </div>
-                  </div>
-
-                  {errorMessage && (
-                    <div role="alert" className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-[11px] flex items-start gap-1.5">
-                      <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0 mt-0.5" />
-                      <span>{errorMessage}</span>
-                    </div>
-                  )}
-
-                  <button
-                    type="button"
-                    disabled={isSubmitting || !email.trim()}
-                    onClick={() => handleRequestOtp(email)}
-                    className="on-dark w-full py-2.5 px-4 rounded-xl bg-[#0033A1] hover:bg-[#011D49] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-                  >
-                    <span>{isSubmitting ? 'Sending Code...' : 'Send 6-Digit Verification Code →'}</span>
-                  </button>
-                </div>
-              )}
-
-              {/* STEP 2: 6-Digit OTP Code Entry */}
-              {step === 'otp_entry' && (
-                <div className="space-y-4 animate-in fade-in duration-150">
-                  <div className="flex items-center justify-between text-xs pb-1 border-b border-slate-100">
-                    <div>
-                      <span className="text-slate-500">Sent code to: </span>
-                      <strong className="text-slate-900">{email}</strong>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setStep('email_input');
-                        setErrorMessage(null);
-                      }}
-                      className="text-xs text-[#0033A1] font-semibold hover:underline cursor-pointer"
-                    >
-                      Change Email
-                    </button>
-                  </div>
-
-                  <div className="p-3.5 rounded-xl bg-blue-50/90 border border-blue-200 text-blue-950 space-y-1.5 text-xs">
-                    <div className="flex items-center gap-1.5 font-bold text-blue-950">
-                      <Mail className="w-4 h-4 text-[#0033A1] shrink-0" />
-                      <span>Check your CUNY SPS inbox</span>
-                    </div>
-                    <p className="text-[11px] leading-relaxed text-slate-700">
-                      A 6-digit confirmation code has been dispatched to <strong className="text-slate-900">{email}</strong>.
-                      Please open your official CUNY email (Outlook) and enter the 6 digits below.
-                    </p>
-                    <div className="text-[10px] text-slate-500 font-medium pt-0.5">
-                      💡 Don't see it? Check your Outlook Junk folder or click Resend below.
-                    </div>
-                  </div>
-
-                  <form onSubmit={handleVerifyOtp} className="space-y-4">
-                    <div>
-                      <label htmlFor="cuny-otp-code" className="block text-xs font-bold text-slate-700 mb-1.5 text-center">
-                        Enter the 6-Digit Code:
-                      </label>
-                      <input
-                        ref={otpInputRef}
-                        id="cuny-otp-code"
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={6}
-                        value={otpCode}
-                        onChange={(e) => {
-                          const val = e.target.value.replace(/\D/g, '').slice(0, 6);
-                          setOtpCode(val);
-                          setErrorMessage(null);
-                        }}
-                        placeholder="• • • • • •"
-                        className="w-full max-w-[240px] mx-auto block text-center font-mono text-2xl tracking-[0.4em] py-2 px-3 bg-slate-50 border-2 border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:border-[#0033A1] font-extrabold"
-                      />
-                    </div>
-
-                    {errorMessage && (
-                      <div role="alert" className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-[11px] flex items-start gap-1.5">
-                        <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0 mt-0.5" />
-                        <span>{errorMessage}</span>
-                      </div>
-                    )}
-
-                    <div className="flex items-center justify-between text-xs pt-1">
-                      <button
-                        type="button"
-                        disabled={countdown > 0 || isSubmitting}
-                        onClick={() => handleRequestOtp(email)}
-                        className={`flex items-center gap-1 font-semibold ${
-                          countdown > 0 ? 'text-slate-400 cursor-not-allowed' : 'text-[#0033A1] hover:underline cursor-pointer'
-                        }`}
-                      >
-                        <RotateCcw className="w-3 h-3" />
-                        <span>{countdown > 0 ? `Resend in ${countdown}s` : 'Resend Code'}</span>
-                      </button>
-
-                      <span className="text-[11px] text-slate-400 font-medium">Official CUNY SPS Service</span>
-                    </div>
-
-                    <button
-                      type="submit"
-                      disabled={isSubmitting || otpCode.length !== 6}
-                      className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-                    >
-                      <CheckCircle2 className="w-4 h-4" />
-                      <span>{isSubmitting ? 'Verifying...' : 'Verify & Enter CUNY Hub →'}</span>
-                    </button>
-                  </form>
-                </div>
-              )}
-
-              {/* STEP 3: Verified Success Screen */}
-              {step === 'verified_success' && verifiedUser && (
-                <div className="text-center py-6 space-y-3 animate-in zoom-in-95 duration-200">
-                  <div className="w-14 h-14 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center border-2 border-emerald-300 shadow-md">
-                    <CheckCircle2 className="w-8 h-8" />
-                  </div>
-                  <h3 className="text-base font-extrabold text-slate-900">
-                    Institutional Identity Verified!
-                  </h3>
-                  <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 max-w-sm mx-auto text-xs space-y-1">
-                    <div className="font-bold text-emerald-950 text-sm">{verifiedUser.name}</div>
-                    <div className="text-emerald-800 font-semibold">{verifiedUser.title}</div>
-                    {verifiedUser.associatedClubName && (
-                      <div className="text-emerald-700 text-[11px]">
-                        Assigned Charter: {verifiedUser.associatedClubName}
-                      </div>
-                    )}
-                  </div>
-                  <p className="text-xs text-slate-500 animate-pulse pt-2">
-                    Launching your designated workspace...
-                  </p>
-                </div>
-              )}
+        </header>
+        <div className="px-4 pb-5 pt-5 sm:px-8 sm:pb-7 space-y-6">
+          {step !== 'verified_success' && (
+            <div role="group" aria-label="Sign-in options" className="grid grid-cols-2 rounded-2xl bg-slate-100 p-1 text-xs sm:text-sm">
+              {(['email_otp','demo_roles'] as const).map(tab => (
+                <button type="button" key={tab} disabled={isSubmitting} aria-pressed={tab===activeTab}
+                  onClick={()=>setActiveTab(tab)}
+                  className="inline-flex justify-center items-center gap-1.5 min-h-11 rounded-xl font-semibold text-slate-600 hover:text-blue-900 aria-pressed:bg-white aria-pressed:text-[#0033a1] aria-pressed:shadow-sm">
+                  {tab==='email_otp' ? <Mail size={16} aria-hidden="true"/> : <Sparkles size={16} aria-hidden="true"/>}
+                  {tab==='email_otp' ? 'CUNY email' : 'Demo preview'}
+                </button>
+              ))}
             </div>
           )}
-
+          {!demo && step === 'email_input' && (
+            <form className="space-y-5" noValidate onSubmit={e=>{e.preventDefault(); if (!isSubmitting) void handleRequestOtp(email);}}>
+              <div>
+                <label htmlFor="cuny-otp-email" className="text-sm font-bold text-slate-900">CUNY email address</label>
+                <input ref={emailInputRef} id="cuny-otp-email" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false}
+                  value={email} readOnly={isSubmitting} required aria-invalid={!!errorMessage}
+                  onChange={e=>{setEmail(e.target.value);setErrorMessage(null)}}
+                  placeholder="your.name@login.cuny.edu" aria-describedby="otp-email-hint"
+                  className="mt-2 w-full rounded-xl border border-slate-400 bg-white px-4 py-3 text-base text-slate-900"/>
+                <p id="otp-email-hint" className="mt-2 text-sm text-slate-600">We’ll email you a six-digit code to sign in.</p>
+              </div>
+              {error}
+              <button className="otp-primary" disabled={isSubmitting || !email.trim()}>
+                {isSubmitting ? 'Sending code…' : 'Send verification code'} <ArrowRight size={18} aria-hidden="true"/>
+              </button>
+            </form>
+          )}
+          {!demo && step === 'otp_entry' && (
+            <form onSubmit={handleVerifyOtp} className="space-y-5">
+              <div id="otp-recipient" className="text-sm leading-6 text-slate-600">
+                We sent a six-digit code to
+                <div className="flex items-center flex-wrap gap-x-3">
+                  <strong className="text-slate-900 [overflow-wrap:anywhere]">{email}</strong>
+                  <button type="button" onClick={()=>{setStep('email_input');setOtpCode('');setErrorMessage(null)}}
+                    disabled={isSubmitting} className="py-1 text-[#0033a1] underline underline-offset-4 font-semibold">Change email</button>
+                </div>
+              </div>
+              <div>
+                <label htmlFor="cuny-otp-code" className="block mb-2 text-sm font-bold text-slate-900">Verification code</label>
+                <div className="otp-digits">
+                  <input id="cuny-otp-code" ref={otpInputRef} type="text" inputMode="numeric" autoComplete="one-time-code"
+                    required readOnly={isSubmitting} value={otpCode} aria-invalid={!!errorMessage}
+                    aria-describedby={errorMessage ? 'otp-recipient otp-error' : 'otp-recipient'}
+                    onChange={e=>{setOtpCode(e.target.value.replace(/\D/g,'').slice(0,6));setErrorMessage(null)}}
+                    onSelect={e=>setSelection([e.currentTarget.selectionStart ?? 0,e.currentTarget.selectionEnd ?? 0])}
+                    onClick={e=>{
+                      const field=e.currentTarget;
+                      const rect=field.getBoundingClientRect();
+                      if(e.detail===1 && field.selectionStart===field.selectionEnd){
+                        const index=Math.min(otpCode.length,Math.floor(6*(e.clientX-rect.left)/rect.width));
+                        field.setSelectionRange(index,index+1);
+                      }
+                    }}
+                    onPaste={e=>{
+                      const digits=e.clipboardData.getData('text').replace(/\D/g,'');
+                      if(digits.length===6){e.preventDefault();setOtpCode(digits);setSelection([6,6]);setErrorMessage(null);}
+                    }}/>
+                  {Array.from({length:6},(_,i)=>(
+                    <span key={i} aria-hidden="true" data-filled={!!otpCode[i]}
+                      data-current={i===Math.min(selection[0],5) || (i>selection[0] && i<selection[1])}>
+                      {otpCode[i] || '–'}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              {error}
+              <button type="submit" className="otp-primary" disabled={isSubmitting || otpCode.length!==6}>
+                {isSubmitting ? 'Verifying…' : 'Verify and sign in'} <ArrowRight size={18} aria-hidden="true"/>
+              </button>
+              <div className="border-t border-slate-200 pt-4 flex flex-wrap justify-between items-center gap-2 text-sm">
+                <div className="text-slate-600">
+                  <p className="font-semibold text-slate-800">Didn’t get a code?</p>
+                  <p className="text-xs mt-1">Check your Outlook junk folder.</p>
+                </div>
+                <button type="button" disabled={countdown>0 || isSubmitting} onClick={()=>handleRequestOtp(email)}
+                  className="inline-flex items-center justify-center gap-2 min-h-11 rounded-xl border border-blue-200 bg-blue-50 px-3 font-semibold text-[#0033a1] hover:bg-blue-100 disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-600">
+                  <RotateCcw size={15} aria-hidden="true"/>{countdown>0 ? `Resend in ${countdown}s` : 'Resend code'}
+                </button>
+              </div>
+            </form>
+          )}
+          {!demo && step==='verified_success' && verifiedUser && (
+            <div role="status" className="text-center py-3 space-y-2">
+              <CheckCircle2 className="mx-auto text-emerald-700" size={40} aria-hidden="true"/>
+              <p className="font-bold text-slate-900">Welcome, {verifiedUser.name}</p>
+              <p className="text-sm text-slate-600">Opening your workspace…</p>
+            </div>
+          )}
           {/* TAB 2: INSTANT DEMO PERSONAS */}
           {activeTab === 'demo_roles' && (
             <div className="space-y-3">
@@ -490,17 +381,6 @@ export function CunyEmailOtpModal({
           )}
         </div>
 
-        {/* Footer */}
-        <div className="p-3 sm:p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-[11px] sm:text-xs text-slate-500 shrink-0">
-          <span className="truncate pr-2">CUNY SPS Student Life Technology</span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-3.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-200 text-slate-700 font-semibold transition-colors cursor-pointer shrink-0 text-xs"
-          >
-            Close &amp; Return
-          </button>
-        </div>
       </div>
     </div>
   );

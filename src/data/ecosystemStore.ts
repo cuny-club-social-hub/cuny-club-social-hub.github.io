@@ -41,6 +41,7 @@ export type UserRoleLayer = 'GUEST' | 'MEMBER' | 'LEADER' | 'ADMIN';
 
 export interface EcosystemUser {
   verifiedClubIds?: string[];
+  officerClubIds?: string[];
   userId: string;
   name: string;
   email: string;
@@ -306,6 +307,7 @@ export const SHARED_STUDENT_LIFE_TEMPLATES: Omit<ClubResourceItem, 'clubId' | 'a
 
 // Preloaded Institutional Personas for 3 Access Layers
 export interface ExecutiveOfficerRecord {
+  profileId?: string; // Stable database ID, separate from the per-club display key.
   id: string;
   name: string;
   email: string;
@@ -823,8 +825,75 @@ class EcosystemStore {
 
   private sessionVersion = 0;
 
+  private sharedEvents: DiscoveryEvent[] = [];
+  private refreshSequence = 0;
+
+  public getHubEvents() {
+    return isSupabaseConfigured ? this.sharedEvents : loadCustomEvents();
+  }
+
+  public async refreshHub() {
+    const sb = getSupabaseClient();
+    if (!sb) return true;
+    const sequence = ++this.refreshSequence;
+    const [clubs, events, threads] = await Promise.all([
+      sb.from('clubs').select('id,status,faculty_advisor,semester_budget_allocated,tagline,meeting_schedule,instagram_url,hub_profile'),
+      sb.from('club_events').select('id,club_id,title,description,event_date,start_time,format,location,external_url').eq('approval_status','Approved').order('event_date'),
+      this.currentUser ? sb.from('forum_threads').select('*,forum_replies(*)').order('created_at',{ascending:false}) : null
+    ]);
+    if (sequence !== this.refreshSequence) return false;
+    for (const c of clubs.data ?? []) {
+      this.clubGovernance[c.id] = { ...this.getClubGovernance(c.id), suspended:c.status==='Inactive',
+        advisorName:c.faculty_advisor || '', budgetCap:Number(c.semester_budget_allocated ?? 500) };
+      const profile = c.hub_profile || {};
+      const club = CLUBS_DATA.find(item=>item.clubId===c.id);
+      if (club && typeof profile.description === 'string') club.description = profile.description;
+      if (club && typeof profile.contactEmail === 'string') club.contactEmail = profile.contactEmail;
+      const channels = { ...profile, instagram:c.instagram_url };
+      for (const key of ['instagram','website','facebook','linkedin','whatsapp'] as const) {
+        if (typeof channels[key] === 'string' && (!channels[key] || /^https?:\/\//i.test(channels[key]))) {
+          (this.clubSocials[c.id] ??= {})[key] = channels[key];
+        }
+      }
+      this.pages[c.id] = { tagline:c.tagline || '', schedule:c.meeting_schedule || '', instagram:c.instagram_url || '' };
+    }
+    this.applyClubSocialsToCatalog();
+    if (events.data) this.sharedEvents = events.data.map(e => ({
+      eventId:e.id, clubId:e.club_id, clubName:CLUBS_DATA.find(c=>c.clubId===e.club_id)?.name || e.club_id,
+      title:e.title, description:e.description || '', date:e.event_date, time:e.start_time,
+      format:e.format, location:e.location, url:/^https?:\/\//i.test(e.external_url) ? e.external_url : undefined
+    }));
+    if (threads?.data) this.forumThreads = threads.data.map(t => ({
+      id:t.id, clubId:t.club_id, title:t.title, topic:t.category, message:t.body,
+      authorName:t.author_name, authorEmail:t.author_email, pinned:t.is_pinned, locked:t.is_locked,
+      reported:t.reported, createdAt:t.created_at,
+      replies:t.forum_replies.map((r:Record<string,string>) => ({
+        id:r.id, authorName:r.author_name, authorEmail:r.author_email, message:r.body, createdAt:r.created_at
+      })).sort((a:ForumReply,b:ForumReply)=>a.createdAt.localeCompare(b.createdAt))
+    }));
+    this.notify();
+    return !(events.error || clubs.error || threads?.error);
+  }
+
+  public pages: Record<string,{tagline:string; schedule:string; instagram:string}> = {};
+
+  public async writeHub(action: (client: NonNullable<ReturnType<typeof getSupabaseClient>>) => PromiseLike<{error:unknown}>) {
+    const sb = getSupabaseClient();
+    if (!sb) return !verifiedPortal || Boolean(demoRole);
+    const version = this.sessionVersion;
+    try {
+      const result = await action(sb);
+      if (result.error || version !== this.sessionVersion) return false;
+      ++this.refreshSequence;
+      return true;
+    } catch { return false; }
+  }
+
   private clearSessionData() {
     this.sessionVersion++;
+    this.refreshSequence++;
+    this.forumThreads = [];
+    this.sharedEvents = [];
     this.realtimeUnsubscribe?.();
     this.realtimeUnsubscribe = null;
     this.cloudSyncConnected = false;
@@ -835,10 +904,14 @@ class EcosystemStore {
   }
 
   constructor() {
-    if (verifiedPortal) {
-      this.clearSessionData();
-      return;
+    if (verifiedPortal) this.clearSessionData();
+    if (typeof window !== 'undefined' && isSupabaseConfigured) {
+      window.addEventListener('focus', () => {
+        if (!document.querySelector('form :focus')) void this.refreshHub();
+      });
+      void this.refreshHub();
     }
+    if (verifiedPortal) return;
     this.loadFromStorage();
     if (typeof window !== 'undefined' && isSupabaseConfigured) {
       this.initSupabaseSync();
@@ -1241,6 +1314,7 @@ class EcosystemStore {
       || JSON.stringify(this.currentUser?.associatedClubIds) !== JSON.stringify(user?.associatedClubIds);
     if (verifiedPortal && changed) this.clearSessionData();
     this.currentUser = user;
+    if (changed) void this.refreshHub();
     this.saveToStorage();
     if (verifiedPortal && changed && user) void this.initSupabaseSync();
   }
@@ -2317,6 +2391,23 @@ class EcosystemStore {
     };
   }
 
+  public async publishChannels(clubId:string, socials: Parameters<typeof this.updateClubSocials>[1],
+    page?: {tagline:string; schedule:string; description:string; contactEmail:string}) {
+    const profile:Record<string,string> = {};
+    for (const key of ['website','facebook','linkedin','whatsapp'] as const) {
+      if (socials[key] !== undefined) profile[key] = this.formatSocialUrl(key,socials[key]);
+    }
+    if (page) {
+      profile.description = page.description;
+      profile.contactEmail = page.contactEmail;
+    }
+    const instagram = this.formatSocialUrl('instagram',socials.instagram || '');
+    if (!await this.writeHub(sb=>sb.rpc('hub_public_page',{target:clubId, details:profile, instagram,
+        heading:page?.tagline ?? null, schedule:page?.schedule ?? null}))) return false;
+    if (page) this.pages[clubId] = { ...page, instagram };
+    return this.updateClubSocials(clubId,socials).success;
+  }
+
   public updateClubSocials(
     clubId: string,
     socials: { whatsapp?: string; instagram?: string; website?: string; facebook?: string; linkedin?: string }
@@ -2342,7 +2433,7 @@ class EcosystemStore {
   // School Calendar & Events Management
   // ============================================================================
   public getAllEvents(): DiscoveryEvent[] {
-    const custom = loadCustomEvents();
+    const custom = this.getHubEvents();
     return [...custom, ...EVENTS_DATA];
   }
 
@@ -2350,20 +2441,25 @@ class EcosystemStore {
     return this.getAllEvents().filter((e) => e.clubId === clubId);
   }
 
-  public addEvent(event: DiscoveryEvent): DiscoveryEvent[] {
-    const updated = saveCustomEvent(event);
+  public async addEvent(event: DiscoveryEvent) {
+    if ((isSupabaseConfigured || (verifiedPortal && !demoRole)) && !await this.writeHub(sb=>sb.from('club_events').insert({ id:event.eventId, club_id:event.clubId, title:event.title, description:event.description,
+      event_date:event.date, start_time:event.time, format:event.format, location:event.location, external_url:event.url }).select('id').single())) return null;
+    const updated = isSupabaseConfigured ? (this.sharedEvents = [event,...this.sharedEvents]) : saveCustomEvent(event);
     this.notify();
     return updated;
   }
 
-  public updateEvent(eventId: string, updates: Partial<DiscoveryEvent>): DiscoveryEvent[] {
-    const updated = updateCustomEvent(eventId, updates);
+  public async updateEvent(eventId: string, updates: Partial<DiscoveryEvent>) {
+    if ((isSupabaseConfigured || (verifiedPortal && !demoRole)) && !await this.writeHub(sb=>sb.from('club_events').update({ title:updates.title, description:updates.description, event_date:updates.date,
+      start_time:updates.time, format:updates.format, location:updates.location, external_url:updates.url ?? null }).eq('id',eventId).select('id').single())) return null;
+    const updated = isSupabaseConfigured ? (this.sharedEvents = this.sharedEvents.map(e=>e.eventId===eventId?{...e,...updates}:e)) : updateCustomEvent(eventId, updates);
     this.notify();
     return updated;
   }
 
-  public deleteEvent(eventId: string): DiscoveryEvent[] {
-    const updated = deleteCustomEvent(eventId);
+  public async deleteEvent(eventId: string) {
+    if ((isSupabaseConfigured || (verifiedPortal && !demoRole)) && !await this.writeHub(sb=>sb.from('club_events').delete().eq('id',eventId).select('id').single())) return null;
+    const updated = isSupabaseConfigured ? (this.sharedEvents = this.sharedEvents.filter(e=>e.eventId!==eventId)) : deleteCustomEvent(eventId);
     this.notify();
     return updated;
   }
@@ -2487,16 +2583,18 @@ class EcosystemStore {
     };
   }
 
-  public updateClubGovernance(
+  public async updateClubGovernance(
     clubId: string,
     updates: Partial<Omit<ClubGovernanceMeta, 'clubId'>>
-  ): ClubGovernanceMeta {
+  ) {
     const current = this.getClubGovernance(clubId);
     const clampedCap =
       updates.budgetCap !== undefined
         ? Math.min(500, Math.max(0, updates.budgetCap))
         : current.budgetCap;
     const next: ClubGovernanceMeta = { ...current, ...updates, budgetCap: clampedCap, clubId };
+    if (!await this.writeHub(sb=>sb.rpc('hub_governance',{target:clubId, inactive:updates.suspended ?? null,
+      advisor:updates.advisorName ?? null, cap:updates.budgetCap === undefined ? null : clampedCap}))) return null;
     this.clubGovernance[clubId] = next;
     this.saveToStorage();
     return next;
@@ -2747,12 +2845,22 @@ class EcosystemStore {
     return [...list].sort((a, b) => Number(b.pinned) - Number(a.pinned));
   }
 
-  public createForumThread(
+  public async publishForumThread(
     data: Omit<ForumThread, 'id' | 'pinned' | 'locked' | 'replies' | 'createdAt'>
-  ): ForumThread {
+  ) {
+    const id = `thread-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    if (!await this.writeHub(sb=>sb.from('forum_threads').insert({id,club_id:data.clubId,title:data.title,
+      category:data.topic,body:data.message,author_name:data.authorName,author_email:data.authorEmail}))) return null;
+    return this.createForumThread(data, id);
+  }
+
+  public createForumThread(
+    data: Omit<ForumThread, 'id' | 'pinned' | 'locked' | 'replies' | 'createdAt'>,
+    id = `thread-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+  ) {
     const created: ForumThread = {
       ...data,
-      id: `thread-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      id,
       pinned: false,
       locked: false,
       replies: [],
@@ -2763,10 +2871,21 @@ class EcosystemStore {
     return created;
   }
 
-  public addForumReply(
+  public async publishForumReply(
     threadId: string,
     reply: Omit<ForumReply, 'id' | 'createdAt'>
-  ): { success: boolean; error?: string } {
+  ) {
+    const id = `frep-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    if (!await this.writeHub(sb=>sb.from('forum_replies').insert({id,thread_id:threadId,body:reply.message.trim(),
+      author_name:reply.authorName,author_email:reply.authorEmail}))) return {success:false,error:'Reply could not be saved. Check access or refresh.'};
+    return this.addForumReply(threadId, reply, id);
+  }
+
+  public addForumReply(
+    threadId: string,
+    reply: Omit<ForumReply, 'id' | 'createdAt'>,
+    id = `frep-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+  ) {
     const target = this.forumThreads.find((t) => t.id === threadId);
     if (!target) return { success: false, error: 'Thread not found.' };
     if (target.locked) return { success: false, error: 'This thread is locked by club moderators.' };
@@ -2775,7 +2894,7 @@ class EcosystemStore {
     const created: ForumReply = {
       ...reply,
       message: reply.message.trim(),
-      id: `frep-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      id,
       createdAt: new Date().toISOString(),
     };
     this.forumThreads = this.forumThreads.map((t) =>
@@ -2785,32 +2904,40 @@ class EcosystemStore {
     return { success: true };
   }
 
-  public togglePinForumThread(threadId: string): void {
+  public async togglePinForumThread(threadId: string) {
+    if (!await this.writeHub(sb=>sb.from('forum_threads').update({is_pinned:!this.forumThreads.find(t=>t.id===threadId)?.pinned}).eq('id',threadId).select('id').single())) return false;
     this.forumThreads = this.forumThreads.map((t) =>
       t.id === threadId ? { ...t, pinned: !t.pinned } : t
     );
     this.saveToStorage();
+    return true;
   }
 
-  public toggleLockForumThread(threadId: string): void {
+  public async toggleLockForumThread(threadId: string) {
+    if (!await this.writeHub(sb=>sb.from('forum_threads').update({is_locked:!this.forumThreads.find(t=>t.id===threadId)?.locked}).eq('id',threadId).select('id').single())) return false;
     this.forumThreads = this.forumThreads.map((t) =>
       t.id === threadId ? { ...t, locked: !t.locked } : t
     );
     this.saveToStorage();
+    return true;
   }
 
-  public reportForumThread(threadId: string): void {
+  public async reportForumThread(threadId: string) {
+    if (!await this.writeHub(sb=>sb.rpc('hub_report_thread',{target:threadId}))) return false;
     this.forumThreads = this.forumThreads.map((t) =>
       t.id === threadId ? { ...t, reported: true } : t
     );
     this.saveToStorage();
+    return true;
   }
 
-  public deleteForumReply(threadId: string, replyId: string): void {
+  public async deleteForumReply(threadId: string, replyId: string) {
+    if (!await this.writeHub(sb=>sb.from('forum_replies').delete().eq('id',replyId).eq('thread_id',threadId).select('id').single())) return false;
     this.forumThreads = this.forumThreads.map((t) =>
       t.id === threadId ? { ...t, replies: t.replies.filter((r) => r.id !== replyId) } : t
     );
     this.saveToStorage();
+    return true;
   }
 
   public editForumReply(threadId: string, replyId: string, message: string): void {
@@ -2936,7 +3063,7 @@ class EcosystemStore {
 
   public exportGovernanceReportCsv(clubFilter = 'all'): string {
     const targetClubs = clubFilter === 'all' ? CLUBS_DATA : CLUBS_DATA.filter((c) => c.clubId === clubFilter);
-    const headers = ['Club ID', 'Club Name', 'Category', 'Active Members', 'Scheduled Events', 'Total RSVPs', 'Budget Cap ($)', 'Status'];
+    const headers = ['Club ID', 'Club Name', 'Category', 'Active Members', 'Scheduled Events', 'Session RSVPs', 'Approved spending ($)', 'Remaining ($)', 'Budget Cap ($)', 'Status'];
     const rows = targetClubs.map((club) => {
       const memberCount = this.getMembers(club.clubId).length;
       const eventCount = this.getClubEvents(club.clubId).length;
@@ -2949,6 +3076,8 @@ class EcosystemStore {
         memberCount,
         eventCount,
         rsvpCount,
+        gov.budgetSpent,
+        gov.budgetCap - gov.budgetSpent,
         gov.budgetCap,
         gov.suspended ? 'Suspended' : 'Active',
       ].join(',');
