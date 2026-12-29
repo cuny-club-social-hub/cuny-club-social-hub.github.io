@@ -944,7 +944,7 @@ export function ClubCommunityToolsPanel({
   // 5. EVENT ANALYTICS (O-11)
   // =========================================================================
   if (activeSection === 'analytics') {
-    const clubEvents = ecosystemStore.getClubEvents(club.clubId);
+    const clubEvents = ecosystemStore.getClubEvents(club.clubId).filter((ev) => isEventUpcoming(ev));
     const clubRsvps = ecosystemStore.getClubRsvps(club.clubId);
     const inPersonTotal = clubRsvps.filter((r) => r.mode === 'In-Person').length;
     const onlineTotal = clubRsvps.filter((r) => r.mode === 'Online').length;
