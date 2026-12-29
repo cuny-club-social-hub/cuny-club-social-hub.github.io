@@ -4,6 +4,7 @@ import {
   parseOpenLabIcs,
   formatCampusDateAndTime,
   mergeOpenLabEvents,
+  extractZoomUrl,
 } from '../scripts/sync-openlab-ical.mjs';
 import { CLUBS_DATA, EVENTS_DATA } from '../src/data/clubDiscoveryData';
 
@@ -68,4 +69,36 @@ test('OpenLab iCal Sync: unfolds lines and converts UTC DTSTART to New York EST/
     todayDate: '2026-12-08',
   });
   assert.equal(secondPass.added.length, 0);
+});
+
+
+test('OpenLab iCal Sync: extracts native Zoom meeting URLs before cleaning descriptions', () => {
+  assert.equal(
+    extractZoomUrl('Join us at https://cuny.zoom.us/j/89123456789?pwd=abc123.'),
+    'https://cuny.zoom.us/j/89123456789?pwd=abc123'
+  );
+
+  const zoomIcs = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'BEGIN:VEVENT',
+    'UID:test-zoom-1@openlab',
+    'DTSTART:20270501T220000Z',
+    'SUMMARY: Artificial Intelligence Club Zoom Workshop',
+    'DESCRIPTION: Hands-on demo. Join on Zoom: https://cuny.zoom.us/j/98765432100',
+    'URL;VALUE=URI:https://openlab.sps.cuny.edu/events/event/ai-zoom-workshop/',
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ].join('\r\n');
+
+  const { added } = mergeOpenLabEvents({
+    icsText: zoomIcs,
+    clubs: CLUBS_DATA,
+    existingEvents: EVENTS_DATA,
+    todayDate: '2027-04-01',
+  });
+
+  assert.equal(added.length, 1);
+  assert.equal(added[0].zoomUrl, 'https://cuny.zoom.us/j/98765432100');
+  assert.ok(!added[0].description.includes('https://'));
 });

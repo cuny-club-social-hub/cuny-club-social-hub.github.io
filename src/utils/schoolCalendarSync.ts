@@ -78,8 +78,11 @@ export function buildVEventBlock(ev: DiscoveryEvent): string {
   const dtEnd = formatIcsDateTimeLocal(ev.date, ev.time, 1);
   const summary = escapeIcs(`[${ev.clubName}] ${ev.title}`);
   const location = escapeIcs(sanitizeEventLocationForFormat(ev.format, ev.location));
+  const zoomLine = ev.zoomUrl
+    ? `\nZoom Meeting Link: ${ev.zoomUrl}${ev.zoomPasscode ? ` (Passcode: ${ev.zoomPasscode})` : ''}`
+    : '';
   const description = escapeIcs(
-    `${ev.description}\n\nOrganization: ${ev.clubName}\nMeeting Format: ${ev.format}\nDirect URL: ${ev.url || CUNY_SPS_CALENDAR_LINKS.openlabStudentLife}`
+    `${ev.description}\n\nOrganization: ${ev.clubName}\nMeeting Format: ${ev.format}${zoomLine}\nDirect URL: ${ev.url || CUNY_SPS_CALENDAR_LINKS.openlabStudentLife}`
   );
 
   return [
@@ -91,7 +94,7 @@ export function buildVEventBlock(ev: DiscoveryEvent): string {
     `SUMMARY:${summary}`,
     `LOCATION:${location}`,
     `DESCRIPTION:${description}`,
-    ev.url ? `URL:${ev.url}` : '',
+    (ev.zoomUrl || ev.url) ? `URL:${ev.zoomUrl || ev.url}` : '',
     'END:VEVENT'
   ].filter(Boolean).join('\r\n');
 }

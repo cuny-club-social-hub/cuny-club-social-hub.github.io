@@ -1,10 +1,11 @@
 import { createClient } from '@supabase/supabase-js';
 
 type Identity = { id: string; email?: string; email_confirmed_at?: string; is_anonymous?: boolean };
-type Profile = { email: string; name: string; role_layer: string; is_platform_admin?: boolean;
+type Profile = { id?: string; email: string; name: string; role_layer: string; is_platform_admin?: boolean;
   associated_club_id?: string; associated_club_ids?: string[]; title?: string; department_or_major?: string };
 type Row = { id: string; email: string; name: string; club_id: string; role: string; status: string; joined_date?: string };
-type Directory = { profiles: Profile[]; roster: Row[]; clubs: {id:string; name:string; short_code?:string; status:string}[] };
+type AliasRow = { alias_email: string; profile_id: string };
+type Directory = { profiles: Profile[]; aliases?: AliasRow[]; roster: Row[]; clubs: {id:string; name:string; short_code?:string; status:string}[] };
 type Provider = {
   verify: (token: string) => Promise<Identity | null>;
   directory: (token: string, email: string) => Promise<Directory>;
@@ -59,12 +60,44 @@ export function projectVerifier(env: { VITE_SUPABASE_URL?: string; VITE_SUPABASE
       // Each request uses the caller's JWT and therefore the caller's RLS policies.
       const db = createClient(url,key,{ auth, global:{headers:{Authorization:'Bearer '+token}} });
       const orFilter = equivalentEmailFilter(email);
-      const [profiles, roster, clubs] = await Promise.all([
-        db.from('profiles').select('email,name,role_layer,is_platform_admin,associated_club_id,associated_club_ids,title,department_or_major').or(orFilter).limit(2).throwOnError(),
+      const [directProfiles, directRoster, clubs] = await Promise.all([
+        db.from('profiles').select('id,email,name,role_layer,is_platform_admin,associated_club_id,associated_club_ids,title,department_or_major').or(orFilter).limit(2).throwOnError(),
         db.from('club_memberships').select('id,email,name,club_id,role,status,joined_date').or(orFilter).throwOnError(),
         db.from('clubs').select('id,name,short_code,status').eq('status','Active').throwOnError(),
       ]);
-      return {profiles:profiles.data,roster:roster.data,clubs:clubs.data};
+      let profiles = directProfiles.data;
+      let roster = directRoster.data;
+      let aliases: AliasRow[] = [];
+      if (profiles.length === 0) {
+        const aliasRes = await db
+          .from('profile_email_aliases')
+          .select('alias_email,profile_id')
+          .or(orFilter.replaceAll('email.ilike.', 'alias_email.ilike.'));
+        aliases = aliasRes.error ? [] : (aliasRes.data ?? []);
+      }
+      if (profiles.length === 0 && aliases.length > 0) {
+        const aliasProfileIds = Array.from(new Set(aliases.map((a) => a.profile_id)));
+        const byId = await db
+          .from('profiles')
+          .select('id,email,name,role_layer,is_platform_admin,associated_club_id,associated_club_ids,title,department_or_major')
+          .in('id', aliasProfileIds)
+          .limit(2)
+          .throwOnError();
+        profiles = byId.data;
+        if (profiles.length === 1 && profiles[0].email) {
+          const primaryFilter = equivalentEmailFilter(profiles[0].email);
+          const primaryRoster = await db
+            .from('club_memberships')
+            .select('id,email,name,club_id,role,status,joined_date')
+            .or(primaryFilter)
+            .throwOnError();
+          const seen = new Set(roster.map((r) => r.id));
+          for (const row of primaryRoster.data) {
+            if (!seen.has(row.id)) roster.push(row);
+          }
+        }
+      }
+      return {profiles,aliases,roster,clubs:clubs.data};
     },
   };
 }
@@ -88,15 +121,20 @@ export async function authenticate(header: string | undefined, provider: Provide
     const email = identity.email?.trim().toLowerCase();
     if (!email || !/^[^@\s*]+@(?:[a-z0-9-]+\.)*cuny\.edu$/.test(email)) return { status: 403 } as const;
     const canonicalEmail = normalizeCunyEmail(email);
-    const {profiles,roster,clubs} = await provider.directory(token,email);
+    const {profiles,aliases = [],roster,clubs} = await provider.directory(token,email);
     const profile = profiles[0];
-    if (profiles.length > 1 || (profile && (normalizeCunyEmail(profile.email) !== canonicalEmail || profile.role_layer === 'GUEST')))
+    const matchedViaAlias = Boolean(
+      profile?.id && aliases.some((a) => a.profile_id === profile.id && normalizeCunyEmail(a.alias_email) === canonicalEmail)
+    );
+    if (profiles.length > 1 || (profile && ((!matchedViaAlias && normalizeCunyEmail(profile.email) !== canonicalEmail) || profile.role_layer === 'GUEST')))
       return {status:403} as const;
     const admin = profile?.is_platform_admin === true || profile?.role_layer === 'ADMIN';
     const assigned = new Set(profile?.role_layer === 'LEADER' ?
       [profile.associated_club_id,...(profile.associated_club_ids ?? [])] : []);
     const memberships: ReturnType<typeof grant>[] = [];
-    const mine = roster.filter(r => normalizeCunyEmail(r.email) === canonicalEmail);
+    const validCanonicalEmails = new Set([canonicalEmail]);
+    if (matchedViaAlias && profile?.email) validCanonicalEmails.add(normalizeCunyEmail(profile.email));
+    const mine = roster.filter(r => validCanonicalEmails.has(normalizeCunyEmail(r.email)));
     for (const club of clubs) {
       if (club.status !== 'Active') continue;
       const rows = mine.filter(r => r.club_id === club.id);

@@ -38,6 +38,7 @@ import {
   MessageSquare,
   FolderOpen,
   BarChart3,
+  Ticket,
   Megaphone,
   Pin,
   ChevronLeft,
@@ -52,6 +53,8 @@ import {
   CollaborationRequest,
   SpaceBookingRequest
 } from '../data/ecosystemStore';
+import { AdminSupportTicketsPanel } from './AdminSupportTicketsPanel';
+import { ClubMediaAndDocsPanel } from './ClubMediaAndDocsPanel';
 import { CLUBS_DATA, DiscoveryEvent } from '../data/clubDiscoveryData';
 import { ClubLeaderTasksBoard } from './ClubLeaderTasksBoard';
 import { ClubCommunityToolsPanel } from './ClubCommunityToolsPanel';
@@ -142,6 +145,8 @@ export function ClubLeaderWorkspaceModal({
     | 'resources'
     | 'analytics'
     | 'broadcasts'
+    | 'tickets'
+    | 'media-docs'
   >(initialTab);
 
   // Local state subscribed to ecosystemStore
@@ -763,6 +768,28 @@ export function ClubLeaderWorkspaceModal({
           >
             <FolderOpen className="w-4 h-4 text-indigo-600 shrink-0" />
             <span>Resources</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('tickets')}
+            className={`shrink-0 whitespace-nowrap py-2 sm:py-2.5 px-3 sm:px-4 border-b-2 transition-all flex items-center gap-1.5 rounded-t-lg ${activeTab === 'tickets'
+              ? 'border-indigo-600 text-indigo-700 bg-white shadow-xs font-bold'
+              : 'border-transparent text-slate-600 hover:text-slate-900'
+              }`}
+          >
+            <Ticket className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+            <span>Support Tickets</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('media-docs')}
+            className={`shrink-0 whitespace-nowrap py-2 sm:py-2.5 px-3 sm:px-4 border-b-2 transition-all flex items-center gap-1.5 rounded-t-lg ${activeTab === 'media-docs'
+              ? 'border-indigo-600 text-indigo-700 bg-white shadow-xs font-bold'
+              : 'border-transparent text-slate-600 hover:text-slate-900'
+              }`}
+          >
+            <FolderOpen className="w-4 h-4 text-sky-600 shrink-0" aria-hidden="true" />
+            <span>Media &amp; Minutes</span>
           </button>
 
           <button
@@ -1954,6 +1981,26 @@ export function ClubLeaderWorkspaceModal({
               )}
 
               {/* Community & Operations Sub-Views (O-05 Questions, O-06 Blog, O-07 Forums, O-10 Resources, O-11 Analytics, O-12 Broadcasts) */}
+              {activeTab === 'tickets' && (
+                <AdminSupportTicketsPanel
+                  mode="requester"
+                  currentUserName={currentUser.name}
+                  currentUserEmail={currentUser.email}
+                  clubId={effectiveClubId}
+                  clubName={CLUBS_DATA.find((c) => c.clubId === effectiveClubId)?.name}
+                />
+              )}
+
+              {activeTab === 'media-docs' && (
+                <ClubMediaAndDocsPanel
+                  clubId={effectiveClubId}
+                  clubName={CLUBS_DATA.find((c) => c.clubId === effectiveClubId)?.name || 'Your Club'}
+                  canManage={true}
+                  canViewMemberDocs={true}
+                  currentUserName={currentUser.name}
+                />
+              )}
+
               {(activeTab === 'questions' ||
                 activeTab === 'blog' ||
                 activeTab === 'forums' ||

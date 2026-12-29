@@ -40,6 +40,8 @@ export interface DiscoveryEvent {
   time: string;
   format: string;
   location: string;
+  zoomUrl?: string;
+  zoomPasscode?: string;
   url?: string;
   rsvps?: number;
 }

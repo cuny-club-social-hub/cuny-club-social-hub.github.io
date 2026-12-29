@@ -52,6 +52,8 @@ export function ClubProfileEditor({
   const [meetingSchedule, setMeetingSchedule] = useState(club.meetingSchedule ?? '');
   const [contactEmail, setContactEmail] = useState(club.contactEmail ?? '');
   const [websiteUrl, setWebsiteUrl] = useState(club.websiteUrl ?? '');
+  const [instagramHandle, setInstagramHandle] = useState(club.instagramHandle ?? '');
+  const [instagramUrl, setInstagramUrl] = useState(club.instagramUrl ?? '');
   const [logoUrl, setLogoUrl] = useState(club.logoUrl ?? '');
   const [accentColor, setAccentColor] = useState(club.accentColor ?? '#0033A1');
   const [status, setStatus] = useState<Club['status']>(club.status);
@@ -71,6 +73,8 @@ export function ClubProfileEditor({
     setMeetingSchedule(club.meetingSchedule ?? '');
     setContactEmail(club.contactEmail ?? '');
     setWebsiteUrl(club.websiteUrl ?? '');
+    setInstagramHandle(club.instagramHandle ?? '');
+    setInstagramUrl(club.instagramUrl ?? '');
     setLogoUrl(club.logoUrl ?? '');
     setAccentColor(club.accentColor ?? '#0033A1');
     setStatus(club.status);
@@ -123,6 +127,9 @@ export function ClubProfileEditor({
         meetingSchedule: meetingSchedule.trim(),
         contactEmail: contactEmail.trim(),
         websiteUrl: websiteUrl.trim(),
+        instagramHandle: instagramHandle.trim(),
+        instagramUrl: instagramUrl.trim(),
+        ...(club.updatedAt ? { expectedUpdatedAt: club.updatedAt } : {}),
         logoUrl: logoUrl.trim(),
         accentColor,
       };
@@ -449,6 +456,34 @@ export function ClubProfileEditor({
               </select>
             </div>
           )}
+
+          <div>
+            <label htmlFor="ClubProfileEditor-instagramHandle" className="block text-xs font-medium text-slate-700 mb-1">
+              Instagram Handle
+            </label>
+            <input id="ClubProfileEditor-instagramHandle"
+              type="text"
+              disabled={!canEdit}
+              value={instagramHandle}
+              onChange={(e) => setInstagramHandle(e.target.value)}
+              placeholder="@cunysps_aiclub"
+              className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-md disabled:bg-slate-50 focus:outline-none focus:border-[#0033A1]"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="ClubProfileEditor-instagramUrl" className="block text-xs font-medium text-slate-700 mb-1">
+              Instagram Profile URL
+            </label>
+            <input id="ClubProfileEditor-instagramUrl"
+              type="url"
+              disabled={!canEdit}
+              value={instagramUrl}
+              onChange={(e) => setInstagramUrl(e.target.value)}
+              placeholder="https://instagram.com/cunysps_aiclub"
+              className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-md disabled:bg-slate-50 focus:outline-none focus:border-[#0033A1]"
+            />
+          </div>
 
           <div className="md:col-span-2">
             <label htmlFor="ClubProfileEditor-description" className="block text-xs font-medium text-slate-700 mb-1">
