@@ -1624,7 +1624,16 @@ export function AdminPortalView({
                       }
                       return true;
                     })
-                    .map((officer) => (
+                    .map((officer) => {
+                      const clubSpecificRole = officer.associatedClubId
+                        ? allMembers.find(
+                            (m) =>
+                              m.clubId === officer.associatedClubId &&
+                              m.email.trim().toLowerCase() === officer.email.trim().toLowerCase()
+                          )?.role
+                        : undefined;
+                      const displayTitle = clubSpecificRole || officer.title;
+                      return (
                       <tr key={officer.id} className="hover:bg-slate-50/80 transition-colors">
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-2.5">
@@ -1633,7 +1642,7 @@ export function AdminPortalView({
                             </div>
                             <div>
                               <div className="font-bold text-slate-900">{officer.name}</div>
-                              <div className="text-[11px] text-slate-500">{officer.title}</div>
+                              <div className="text-[11px] text-slate-500">{displayTitle}</div>
                             </div>
                           </div>
                         </td>
@@ -1762,7 +1771,8 @@ export function AdminPortalView({
                           )}
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                 </tbody>
               </table>
             </div>
