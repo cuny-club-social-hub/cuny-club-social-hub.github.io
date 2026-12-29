@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { MessageCircle, X, Sparkles, Send } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { MessageCircle, X, Sparkles, Send, RotateCcw } from 'lucide-react';
 
 interface ChatMessage {
   id: string;
@@ -7,69 +7,123 @@ interface ChatMessage {
   text: string;
 }
 
-const PRESET_QA: Array<{ question: string; keywords: string[]; answer: string }> = [
+interface QaTopic {
+  id: string;
+  question: string;
+  keywords: string[];
+  answer: string;
+  followUps: string[];
+}
+
+const QA_TOPICS: QaTopic[] = [
   {
+    id: 'join',
     question: 'How do I join a club?',
     keywords: ['join', 'club', 'member', 'apply', 'register'],
     answer:
-      'Go to Explore Clubs, click any club you are interested in, and select "Join Club" to submit a request with your CUNY email. Once a club officer approves it, you will be added to the club roster.',
+      'Open Explore Clubs, select any club, and click "Join Club" with your CUNY email. Once a club officer approves your request, you are added to the roster.',
+    followUps: ['How do I sign in with my CUNY email?', 'Where can I find upcoming events & Zoom links?'],
   },
   {
+    id: 'signin',
     question: 'How do I sign in with my CUNY email?',
     keywords: ['sign in', 'login', 'code', 'otp', 'email', 'verify'],
     answer:
-      'Click "Sign In" in the top bar, enter your @login.cuny.edu, @cuny.edu, or @stu-mail.sps.cuny.edu email, and enter the 6-digit verification code sent to your inbox (check your Outlook Junk folder if it does not arrive within a minute).',
+      'Click "Sign In" at the top, enter your @login.cuny.edu, @cuny.edu, or @stu-mail.sps.cuny.edu email, and enter the 6-digit code sent to your inbox (check your Outlook Junk folder if needed).',
+    followUps: ['How do club leaders contact Student Life?', 'Where are club videos, photos, and minutes?'],
   },
   {
+    id: 'events',
     question: 'Where can I find upcoming events & Zoom links?',
     keywords: ['event', 'calendar', 'zoom', 'meeting', 'schedule', 'ics'],
     answer:
-      'Open Campus Events to view the shared calendar in Month or mobile Agenda view. Events with a Zoom link show a direct "Join Zoom" button, and you can export any event to Google Calendar, Outlook, or .ics.',
+      'Go to Campus Events for the shared calendar (Month or mobile Agenda view). Events with a Zoom link show a "Join Zoom" button, and you can export to Google Calendar, Outlook, or .ics.',
+    followUps: ['How do I join a club?', 'Where are club videos, photos, and minutes?'],
   },
   {
-    question: 'Where are club videos, photos, and meeting minutes?',
+    id: 'media',
+    question: 'Where are club videos, photos, and minutes?',
     keywords: ['video', 'photo', 'minute', 'doc', 'media', 'caption', 'vtt'],
     answer:
-      'Open any club page under Explore Clubs and scroll to the Videos, Photo Gallery, and Minutes & Docs section. Videos support .vtt closed captions, and club leaders can upload files from their Club Leader Workspace.',
+      'Open any club page under Explore Clubs and scroll to Videos, Photo Gallery, and Minutes & Docs. Videos support .vtt closed captions, and club leaders can upload files from their Club Leader Workspace.',
+    followUps: ['How do club leaders contact Student Life?', 'What accessibility tools are available?'],
   },
   {
+    id: 'tickets',
     question: 'How do club leaders contact Student Life?',
     keywords: ['ticket', 'support', 'student life', 'parsh', 'admin', 'help', 'budget'],
     answer:
-      'Club leaders can open the Club Leader Workspace and click the "Support Tickets" tab to send a request directly to a specific Student Life admin and track its status.',
+      'Club leaders can open the Club Leader Workspace → Support Tickets tab to send a request directly to a specific Student Life admin and track its status.',
+    followUps: ['What accessibility tools are available?', 'Where can I find upcoming events & Zoom links?'],
+  },
+  {
+    id: 'a11y',
+    question: 'What accessibility tools are available?',
+    keywords: ['access', 'contrast', 'font', 'screen reader', 'voiceover', 'caption', 'wcag'],
+    answer:
+      'Click the Accessibility button in the top banner to adjust text size, contrast, brightness, reading spacing, and reduced motion. All videos support .vtt closed captions and keyboard navigation.',
+    followUps: ['How do I join a club?', 'How do I sign in with my CUNY email?'],
   },
 ];
 
-function matchAnswer(input: string): string {
+const INITIAL_MESSAGE: ChatMessage = {
+  id: 'welcome',
+  role: 'assistant',
+  text: 'Hi! I’m the Hub Assistant (Interactive Preview). Ask a question or tap a topic below to explore the Hub.',
+};
+
+const DEFAULT_SUGGESTIONS = [
+  'How do I join a club?',
+  'Where can I find upcoming events & Zoom links?',
+  'What accessibility tools are available?',
+];
+
+function resolveQa(input: string): { answer: string; followUps: string[] } {
   const lower = input.toLowerCase();
-  for (const item of PRESET_QA) {
-    if (item.keywords.some((kw) => lower.includes(kw))) {
-      return item.answer;
+  const exact = QA_TOPICS.find((t) => t.question.toLowerCase() === lower);
+  if (exact) return { answer: exact.answer, followUps: exact.followUps };
+  for (const topic of QA_TOPICS) {
+    if (topic.keywords.some((kw) => lower.includes(kw))) {
+      return { answer: topic.answer, followUps: topic.followUps };
     }
   }
-  return 'This is an interactive preview with preloaded answers (live AI responses are paused until CUNY IT approves API hosting). Try one of the quick questions below, or contact Student Life via Support Tickets!';
+  return {
+    answer:
+      'This is an interactive preview with preloaded answers (live AI responses are paused until CUNY IT approves API hosting). Try one of the suggested questions below!',
+    followUps: DEFAULT_SUGGESTIONS,
+  };
 }
 
 export function HubAssistantPreviewWidget() {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: 'welcome',
-      role: 'assistant',
-      text: 'Hi! I’m the Hub Assistant (Interactive Preview). Ask a question or tap a topic below to see how our accessibility & student help chatbot works.',
-    },
-  ]);
+  const [messages, setMessages] = useState<ChatMessage[]>([INITIAL_MESSAGE]);
+  const [suggestions, setSuggestions] = useState<string[]>(DEFAULT_SUGGESTIONS);
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }
+  }, [messages, open]);
 
   const sendQuestion = (questionText: string) => {
     const trimmed = questionText.trim();
     if (!trimmed) return;
     const now = Date.now();
+    const { answer, followUps } = resolveQa(trimmed);
     setMessages((prev) => [
       ...prev,
       { id: `u-${now}`, role: 'user', text: trimmed },
-      { id: `a-${now + 1}`, role: 'assistant', text: matchAnswer(trimmed) },
+      { id: `a-${now + 1}`, role: 'assistant', text: answer },
     ]);
+    setSuggestions(followUps);
+    setInput('');
+  };
+
+  const handleReset = () => {
+    setMessages([INITIAL_MESSAGE]);
+    setSuggestions(DEFAULT_SUGGESTIONS);
     setInput('');
   };
 
@@ -85,17 +139,28 @@ export function HubAssistantPreviewWidget() {
               <Sparkles className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
               <div className="min-w-0">
                 <h2 className="text-sm font-bold leading-tight truncate">Hub Assistant</h2>
-                <p className="text-[11px] text-blue-100 truncate">Interactive Preview · Preloaded Q&amp;A</p>
+                <p className="text-[11px] text-blue-100 truncate">Interactive Q&amp;A Preview</p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label="Close Hub Assistant"
-              className="grid size-10 place-items-center rounded-full text-white hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
-            >
-              <X className="w-4 h-4" aria-hidden="true" />
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={handleReset}
+                aria-label="Reset conversation"
+                title="Reset conversation"
+                className="grid size-9 place-items-center rounded-full text-white hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Close Hub Assistant"
+                className="grid size-9 place-items-center rounded-full text-white hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
           </header>
 
           <div
@@ -114,17 +179,18 @@ export function HubAssistantPreviewWidget() {
                 {m.text}
               </div>
             ))}
+            <div ref={messagesEndRef} />
           </div>
 
           <div className="px-3 py-2 bg-white border-t border-slate-200 flex flex-wrap gap-1.5">
-            {PRESET_QA.slice(0, 3).map((item) => (
+            {suggestions.map((q) => (
               <button
-                key={item.question}
+                key={q}
                 type="button"
-                onClick={() => sendQuestion(item.question)}
-                className="text-[11px] font-semibold px-2.5 py-1.5 rounded-full bg-blue-50 hover:bg-blue-100 text-[#0033A1] border border-blue-200 cursor-pointer transition-colors"
+                onClick={() => sendQuestion(q)}
+                className="text-[11px] font-semibold px-2.5 py-1.5 rounded-full bg-blue-50 hover:bg-blue-100 text-[#0033A1] border border-blue-200 cursor-pointer transition-colors text-left"
               >
-                {item.question}
+                {q}
               </button>
             ))}
           </div>
