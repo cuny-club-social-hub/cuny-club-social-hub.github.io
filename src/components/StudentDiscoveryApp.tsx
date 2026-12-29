@@ -65,6 +65,7 @@ import { isDemoPersona } from '../lib/cunyAuth';
 import { EcosystemUser, ecosystemStore } from '../data/ecosystemStore';
 import { canLeaderAccessClub } from '../utils/rbac';
 import { DedicatedCalendarView } from './DedicatedCalendarView';
+import { HubAssistantPreviewWidget } from './HubAssistantPreviewWidget';
 import { ClubMediaAndDocsPanel } from './ClubMediaAndDocsPanel';
 import { StudentJoinClubModal } from './StudentJoinClubModal';
 import { ClubLeaderWorkspaceModal } from './LazyPortals';
@@ -4115,6 +4116,7 @@ export function StudentDiscoveryApp({
         }}
         onOpenRoleSwitcher={onOpenRoleModal}
       />
+      <HubAssistantPreviewWidget />
     </div>
   );
 }
