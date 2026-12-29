@@ -88,6 +88,7 @@ interface ClubLeaderWorkspaceModalProps {
     | 'forums'
     | 'resources'
     | 'analytics'
+    | 'media-docs'
     | 'broadcasts';
 }
 
@@ -654,6 +655,19 @@ export function ClubLeaderWorkspaceModal({
           </button>
 
           <button
+            type="button"
+            aria-pressed={activeTab === 'media-docs'}
+            onClick={() => setActiveTab('media-docs')}
+            className={`shrink-0 whitespace-nowrap py-2 sm:py-2.5 px-3 sm:px-4 border-b-2 transition-all flex items-center gap-1.5 rounded-t-lg ${activeTab === 'media-docs'
+              ? 'border-indigo-600 text-indigo-700 bg-white shadow-xs font-bold'
+              : 'border-transparent bg-blue-50 text-blue-900 hover:bg-blue-100'
+              }`}
+          >
+            <FolderOpen className="w-4 h-4 text-sky-600 shrink-0" aria-hidden="true" />
+            <span>Media &amp; Minutes</span>
+          </button>
+
+          <button
             onClick={() => setActiveTab('roster')}
             className={`shrink-0 whitespace-nowrap py-2 sm:py-2.5 px-3 sm:px-4 border-b-2 transition-all flex items-center gap-1.5 rounded-t-lg ${activeTab === 'roster'
               ? 'border-indigo-600 text-indigo-700 bg-white shadow-xs font-bold'
@@ -784,17 +798,6 @@ export function ClubLeaderWorkspaceModal({
           >
             <Ticket className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
             <span>Support Tickets</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('media-docs')}
-            className={`shrink-0 whitespace-nowrap py-2 sm:py-2.5 px-3 sm:px-4 border-b-2 transition-all flex items-center gap-1.5 rounded-t-lg ${activeTab === 'media-docs'
-              ? 'border-indigo-600 text-indigo-700 bg-white shadow-xs font-bold'
-              : 'border-transparent text-slate-600 hover:text-slate-900'
-              }`}
-          >
-            <FolderOpen className="w-4 h-4 text-sky-600 shrink-0" aria-hidden="true" />
-            <span>Media &amp; Minutes</span>
           </button>
 
           <button

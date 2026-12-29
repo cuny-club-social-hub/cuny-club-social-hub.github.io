@@ -10,8 +10,9 @@ if (demoRole) activateDemoRole(demoRole);
 
 createRoot(document.getElementById('root')!).render(<>
   <App />
-  {demoRole && <aside className="fixed bottom-20 right-3 z-[99999] rounded-xl bg-slate-900 text-white shadow-lg px-4 py-3 text-sm">
-    <HelpPreview />Demo · Sample data only
+  {demoRole && <aside className={`fixed bottom-4 left-3 max-w-[46vw] z-[99990] rounded-xl bg-slate-900 text-white shadow-lg px-4 py-3 text-sm ${demoRole==='MEMBER'?'':'hidden sm:block'}`}>
+    Demo · Sample data only
     <a className="ml-3 underline font-bold text-amber-300" href="./#cuny-login">Exit demo</a>
   </aside>}
+  {demoRole && <HelpPreview />}
 </>);

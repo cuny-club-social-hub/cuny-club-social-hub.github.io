@@ -67,7 +67,7 @@ import { canLeaderAccessClub } from '../utils/rbac';
 import { DedicatedCalendarView } from './DedicatedCalendarView';
 import { ClubMediaAndDocsPanel } from './ClubMediaAndDocsPanel';
 import { StudentJoinClubModal } from './StudentJoinClubModal';
-import { ClubLeaderWorkspaceModal } from './ClubLeaderWorkspaceModal';
+import { ClubLeaderWorkspaceModal } from './LazyPortals';
 import { CunyEmailOtpModal } from './CunyEmailOtpModal';
 import { MemberDashboardModal } from './MemberDashboardModal';
 import { AccessibilityMenu } from './AccessibilityMenu';
@@ -195,7 +195,8 @@ export function StudentDiscoveryApp({
   const [eventsCalendarView, setEventsCalendarView] = useState<'master-list' | 'calendar'>('master-list');
   const [showJoinModal, setShowJoinModal] = useState(false);
   const [joinTargetClub, setJoinTargetClub] = useState<ClubDiscoveryItem | null>(null);
-  const [showLeaderWorkspace, setShowLeaderWorkspace] = useState(false);
+  // Defer the first mount. Keep the workspace mounted after closing to preserve drafts.
+  const [showLeaderWorkspace, setShowLeaderWorkspace] = useState<boolean | null>(null);
   const [showMemberDashboard, setShowMemberDashboard] = useState(false);
   const [memberDashboardTarget, setMemberDashboardTarget] = useState<{
     clubId?: string;
@@ -4074,7 +4075,7 @@ export function StudentDiscoveryApp({
       />
 
       {/* Layer 2: Authenticated Club Leader Workspace Modal */}
-      {currentUser && (currentUser.roleLayer === 'LEADER' || currentUser.roleLayer === 'ADMIN') && (
+      {showLeaderWorkspace !== null && currentUser && (currentUser.roleLayer === 'LEADER' || currentUser.roleLayer === 'ADMIN') && (
         <ClubLeaderWorkspaceModal
           isOpen={showLeaderWorkspace}
           onClose={() => setShowLeaderWorkspace(false)}

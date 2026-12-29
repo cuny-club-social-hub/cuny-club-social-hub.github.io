@@ -1,3 +1,4 @@
+import {ClubMediaAndDocsPanel} from './ClubMediaAndDocsPanel';
 import { demoRole } from '../lib/supabaseClient';
 import { containModalFocus } from '../lib/containModalFocus';
 import React, { useState, useEffect } from 'react';
@@ -438,6 +439,7 @@ export function AdminPortalView({
       budgetCap: clampedCap,
       suspended: adminClubSuspended,
     })) return showToast('Could not save changes. Check your connection and access, then try again.');
+    if (demoRole) return showToast('Preview only. These settings reset on page refresh.');
     showToast(
       rawCap > 500
         ? `Capped ${selectedManageClubObj.name} semester budget at the $500.00 institutional limit.`
@@ -2198,6 +2200,14 @@ export function AdminPortalView({
               </div>
             </div>
 
+            <section aria-label="Manage club files" className="space-y-2">
+              <h3 className="text-sm font-bold text-slate-900">Media &amp; Minutes · {selectedManageClubObj.name}</h3>
+              <ClubMediaAndDocsPanel key={selectedManageClubObj.clubId}
+                clubId={selectedManageClubObj.clubId} clubName={selectedManageClubObj.name}
+                canManage={Boolean(isAuthorizedAdmin)} canViewMemberDocs={true}
+                currentUserName={adminUser?.name} />
+            </section>
+
             {/* Two Column Layout: Social Media on Left, Events on Right */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Card 1: Official Social Accounts (WhatsApp, Instagram, Website) */}
@@ -2531,7 +2541,7 @@ export function AdminPortalView({
                 <div>
                   <h4 className="font-extrabold text-slate-900 text-sm">Club Charter Governance, Advisor &amp; Budget Cap</h4>
                   <p className="text-[11px] text-slate-500">
-                    Manage advisor assignment, semester SAF funding cap, or set {selectedManageClubObj.name} Active/Inactive (Inactive clubs are hidden from the public directory and events).
+                    Manage advisor assignment, semester SAF funding cap and club standing.
                   </p>
                 </div>
                 <button

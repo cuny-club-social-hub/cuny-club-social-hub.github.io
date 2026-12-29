@@ -1,3 +1,4 @@
+import {HelpPreview} from './HelpPreview';
 import { AdminSupportTicketsPanel } from './AdminSupportTicketsPanel';
 import { demoRole } from '../lib/supabaseClient';
 import { containModalFocus } from '../lib/containModalFocus';
@@ -182,6 +183,7 @@ export function MemberDashboardModal({
           : 'fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200 font-sans'
       }
     >
+      {demoRole && !isPageMode && <HelpPreview />}
       <div
         className={`relative w-full max-w-6xl bg-white rounded-none sm:rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col ${
           isPageMode ? 'min-h-[85vh] my-auto' : 'h-[100dvh] sm:h-[90vh] max-h-[100dvh] sm:max-h-[90vh]'

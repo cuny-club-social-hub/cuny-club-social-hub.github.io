@@ -8,7 +8,7 @@ import {
   Filter,
   Send,
 } from 'lucide-react';
-import { getSupabaseClient } from '../lib/supabaseClient';
+import { demoRole, getSupabaseClient } from '../lib/supabaseClient';
 import type {
   SupportTicket,
   SupportTicketCategory,
@@ -48,7 +48,11 @@ export function AdminSupportTicketsPanel({
   clubName,
   adminOptions,
 }: AdminSupportTicketsPanelProps) {
-  const [tickets, setTickets] = useState<SupportTicket[]>([]);
+  const [tickets, setTickets] = useState<SupportTicket[]>(()=>demoRole && mode==='admin' ? [{
+    id:'sample', requesterName:'Demo member', requesterEmail:'sample@example.org', category:'General Question',
+    subject:'Sample ticket · Room booking', description:'How can our club reserve a room for a meeting?',
+    priority:'Normal', status:'Open', createdAt:new Date().toISOString(), updatedAt:new Date().toISOString()
+  }] : []);
   const [loading, setLoading] = useState(false);
   const [statusFilter, setStatusFilter] = useState<'All' | SupportTicketStatus>('All');
   const [showForm, setShowForm] = useState(false);
@@ -64,8 +68,12 @@ export function AdminSupportTicketsPanel({
   const [availableAdmins, setAvailableAdmins] = useState<AdminOption[]>(
     adminOptions && adminOptions.length > 0
       ? adminOptions
-      : []
+      : demoRole ? [
+          { name: 'Parsh', email: 'parsh@example.invalid', title: 'Student Life · Demo' },
+          { name: 'Sample administrator', email: 'admin@example.invalid', title: 'Level 3 · Demo' },
+        ] : []
   );
+  const [directoryError,setDirectoryError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const loadTickets = useCallback(async () => {
@@ -117,7 +125,8 @@ export function AdminSupportTicketsPanel({
     if (!sb || (adminOptions && adminOptions.length > 0)) return;
     void sb
       .rpc('hub_ticket_admins')
-      .then(({ data }) => {
+      .then(({ data, error }) => {
+        setDirectoryError(Boolean(error) || !data?.length);
         if (data && data.length > 0) {
           setAvailableAdmins(
             data.map((row: Record<string, unknown>) => ({
@@ -234,8 +243,8 @@ export function AdminSupportTicketsPanel({
             </h3>
             <p className="text-xs text-slate-500">
               {mode === 'admin'
-                ? 'Triage club leader and member questions, Zoom requests, and approvals.'
-                : 'Send questions or requests directly to Student Life admins and track status.'}
+                ? 'Change a ticket’s status using the menu on its card.'
+                : 'Tickets open automatically. Only Student Life admins can change their status.'}
             </p>
           </div>
         </div>
@@ -243,7 +252,7 @@ export function AdminSupportTicketsPanel({
         <div className="flex flex-wrap items-center gap-2">
           <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
             <Filter className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
-            <span className="sr-only">Filter tickets by status</span>
+            <span>Filter by status</span>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as 'All' | SupportTicketStatus)}
@@ -272,7 +281,8 @@ export function AdminSupportTicketsPanel({
       </div>
 
       <div aria-live="polite" className="px-4 sm:px-5 pt-3">
-        {notice && (
+        {demoRole && mode==='admin' && <p className="text-xs text-slate-600">Sample ticket for testing. Status changes reset when you leave this panel.</p>}
+      {notice && (
           <p className="text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 mb-3">
             {notice}
           </p>
@@ -317,13 +327,13 @@ export function AdminSupportTicketsPanel({
           </div>
 
           <label className="block text-xs font-semibold text-slate-700">
-            Send To (Specific Admin)
+            Send to (optional)
             <select
               value={assignedAdminEmail}
               onChange={(e) => setAssignedAdminEmail(e.target.value)}
               className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-xs"
             >
-              <option value="">Any Available Student Life Admin</option>
+              <option value="">Student Life · Any available admin</option>
               {availableAdmins.map((admin) => (
                 <option key={admin.email} value={admin.email}>
                   {admin.name}{admin.title ? ` — ${admin.title}` : ''}
@@ -331,6 +341,10 @@ export function AdminSupportTicketsPanel({
               ))}
             </select>
           </label>
+          <p className="text-xs text-slate-600" role="status">
+            {directoryError ? 'The admin directory is unavailable. You can still send to the shared queue.'
+              : 'Choose a Level 3 admin or leave it with Student Life. Other admins can still see this ticket.'}
+          </p>
 
           <label className="block text-xs font-semibold text-slate-700">
             Subject *

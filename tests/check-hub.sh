@@ -24,5 +24,6 @@ grant select on storage.objects to anon,authenticated;
 create function storage.foldername(text) returns text[] language sql as $$ select string_to_array($1,'/') $$;
 \i supabase/migrations/20261228000100_stakeholder_hub_features.sql
 \i supabase/migrations/20261229043125_connect_hub.sql
+\i supabase/migrations/20261229052531_restrict_ticket_visibility.sql
 \i tests/hub.sql
 SQL
