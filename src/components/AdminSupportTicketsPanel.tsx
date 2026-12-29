@@ -258,14 +258,16 @@ export function AdminSupportTicketsPanel({
             </select>
           </label>
 
-          <button
-            type="button"
-            onClick={() => setShowForm((prev) => !prev)}
-            className="min-h-[44px] sm:min-h-0 px-3.5 py-2 rounded-xl bg-[#0033A1] hover:bg-blue-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" aria-hidden="true" />
-            <span>{showForm ? 'Cancel' : 'New Ticket'}</span>
-          </button>
+          {mode === 'requester' && (
+            <button
+              type="button"
+              onClick={() => setShowForm((prev) => !prev)}
+              className="min-h-[44px] sm:min-h-0 px-3.5 py-2 rounded-xl bg-[#0033A1] hover:bg-blue-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              <span>{showForm ? 'Cancel' : 'New Ticket'}</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -282,7 +284,7 @@ export function AdminSupportTicketsPanel({
         )}
       </div>
 
-      {showForm && (
+      {mode === 'requester' && showForm && (
         <form onSubmit={handleSubmitTicket} className="mx-4 sm:mx-5 mb-5 p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block text-xs font-semibold text-slate-700">
