@@ -1,3 +1,5 @@
+import { ClubRosterActions } from './ClubRosterActions';
+import { rosterEmail } from '../lib/rosterAccess';
 import { demoRole } from '../lib/supabaseClient';
 import { containModalFocus } from '../lib/containModalFocus';
 import React, { useState, useEffect, useMemo } from 'react';
@@ -154,6 +156,8 @@ export function ClubLeaderWorkspaceModal({
   >(initialTab);
 
   // Local state subscribed to ecosystemStore
+  const [previewRows,setPreviewRows] = useState<Record<string,ClubMemberRecord[]>>({});
+  const [revision,reloadRoster] = React.useReducer(n=>n+1,0);
   const [members, setMembers] = useState<ClubMemberRecord[]>([]);
   const [joinRequests, setJoinRequests] = useState<JoinClubRequest[]>([]);
   const [budgetRequests, setBudgetRequests] = useState<BudgetRequest[]>([]);
@@ -243,7 +247,7 @@ export function ClubLeaderWorkspaceModal({
 
   useEffect(() => {
     if (isOpen && !isAccessDenied && activeTab === 'roster') return ecosystemStore.openRoster(effectiveClubId);
-  }, [activeTab, effectiveClubId, isOpen, isAccessDenied]);
+  }, [activeTab, effectiveClubId, isOpen, isAccessDenied, revision]);
 
   const refreshData = () => {
     setMembers(ecosystemStore.getMembers(effectiveClubId));
@@ -684,7 +688,7 @@ export function ClubLeaderWorkspaceModal({
               }`}
           >
             <Users className="w-4 h-4 text-indigo-600 shrink-0" />
-            <span><span className="hidden xs:inline">Member </span>Directory ({members.length})</span>
+            <span><span className="hidden xs:inline">Member </span>Directory ({previewRows[effectiveClubId]?.length ?? members.length})</span>
           </button>
 
           <button
@@ -892,19 +896,22 @@ export function ClubLeaderWorkspaceModal({
               {/* TAB 1: Member Directory (Separated Executive Board & Regular Members) */}
               {activeTab === 'roster' && (() => {
                 const isVerifiedLiveRoster = !isDemoPersona(currentUser) && (verifiedPortal || members.length > 0);
-                const liveMembers = isVerifiedLiveRoster
-                  ? members
-                  : members.length > 0
-                    ? members
-                    : ecosystemStore.getMembers(effectiveClubId);
-                const execRegistry = isVerifiedLiveRoster
-                  ? []
-                  : ecosystemStore
-                      .getActiveExecutiveOfficers()
-                      .filter((o) => o.associatedClubId === currentClub.clubId);
+                const demo = Boolean(demoRole || isDemoPersona(currentUser));
+                const storedRows = !isVerifiedLiveRoster && !members.length ? ecosystemStore.getMembers(effectiveClubId) : members;
+                const liveMembers = (demo ? previewRows[effectiveClubId] ?? storedRows : storedRows)
+                  .filter(m=>m.clubId===effectiveClubId && m.status==='Active');
+                const execRegistry = isVerifiedLiveRoster || previewRows[effectiveClubId]
+                  ? [] : ecosystemStore.getActiveExecutiveOfficers().filter(o=>o.associatedClubId===effectiveClubId);
+                const manageable = [...liveMembers];
+                for (const officer of execRegistry) {
+                  if (!manageable.some(m=>rosterEmail(m.email)===rosterEmail(officer.email))) {
+                    manageable.push({memberId:officer.id,name:officer.name,email:officer.email,clubId:effectiveClubId,
+                      clubName:currentClub.name,status:'Active',role:/secretary/i.test(officer.title)?'Secretary':/treasurer/i.test(officer.title)?'Treasurer':/vice/i.test(officer.title)?'Vice President':/social/i.test(officer.title)?'Social Media Lead':'President / Co-Chair'});
+                  }
+                }
                 const execEmailSet = new Set(execRegistry.map((o) => o.email.trim().toLowerCase()));
                 const isExecTitle = (role: string) =>
-                  /(president|chair|secretary|treasurer|coordinator|lead|officer|director)/i.test(role || '');
+                  /(president|chair|secretary|treasurer|coordinator|lead|officer|director|advisor)/i.test(role || '');
 
                 // Combine executive registry records + any roster member with an executive title (deduped by email)
                 const executiveBoard: { id: string; name: string; email: string; roleTitle: string }[] = [];
@@ -965,6 +972,13 @@ export function ClubLeaderWorkspaceModal({
                       </div>
                     </div>
 
+                    {isLeader && !isAccessDenied && <ClubRosterActions key={effectiveClubId}
+                      club={effectiveClubId} clubName={currentClub.name} actor={currentUser.email}
+                      demo={demo} rows={manageable} onSaved={rows=>{
+                        if (rows) setPreviewRows(prev=>({...prev,[effectiveClubId]:rows}));
+                        else reloadRoster();
+                      }} />}
+
                     {/* Section 1: Club Executive Board */}
                     <div className="space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -973,7 +987,7 @@ export function ClubLeaderWorkspaceModal({
                           <span>Club Executive Board ({executiveBoard.length})</span>
                         </h5>
                         <span className="text-[11px] text-slate-500">
-                          Level 2 officers managed via Admin Portal
+                          Level 2 officers
                         </span>
                       </div>
                       {executiveBoard.length === 0 ? (
@@ -1024,7 +1038,7 @@ export function ClubLeaderWorkspaceModal({
                           <span>Regular Club Members ({regularMembers.length})</span>
                         </h5>
                         <span className="text-[11px] text-slate-500">
-                          Level 1 members added via Join Approvals or Student Life Roster
+                          Level 1 members
                         </span>
                       </div>
                       {regularMembers.length === 0 ? (

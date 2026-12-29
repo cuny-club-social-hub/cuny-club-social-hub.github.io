@@ -1,5 +1,5 @@
 import {ClubMediaAndDocsPanel} from './ClubMediaAndDocsPanel';
-import { revokeRosterAccess, type RosterRemoval } from '../lib/rosterAccess';
+import { RosterError, revokeRosterAccess, type RosterRemoval } from '../lib/rosterAccess';
 import { demoRole } from '../lib/supabaseClient';
 import { containModalFocus } from '../lib/containModalFocus';
 import React, { useState, useEffect } from 'react';
@@ -637,8 +637,8 @@ export function AdminPortalView({
       removalDialog.current?.close();
       const graduated = removal.kind === 'revoke' && removal.person.roleLayer === 'LEADER';
       showToast(`${graduated ? 'Marked as graduated' : 'Removed from this roster'} — ${removal.person.name}.`);
-    } catch {
-      setRemovalError('Could not confirm this change. Close and refresh the roster before trying again.');
+    } catch (error) {
+      setRemovalError(error instanceof RosterError ? error.message : 'Could not confirm this change. Close and refresh the roster before trying again.');
       refreshRosters();
     } finally {
       setSavingRemoval(false);
@@ -962,7 +962,7 @@ export function AdminPortalView({
               <p>{removal.kind === 'member' ? removal.person.clubName : removal.person.associatedClubName || 'Platform administration'}</p>
             </div>
             <p>{removal.kind === 'member'
-              ? 'This removes membership and any leadership role in this club. Other clubs and separate admin access are unchanged.'
+              ? 'This removes all matching active entries and leadership in this club. Other clubs and separate admin access are unchanged.'
               : removal.person.status === 'Graduated' ? 'This removes the archived roster entry.'
               : removal.person.roleLayer === 'ADMIN' ? 'This removes platform admin access. Club memberships and leadership assignments are preserved.'
               : removal.kind === 'revoke' ? 'This marks the person as alumni and ends their active membership and leadership in this club.'

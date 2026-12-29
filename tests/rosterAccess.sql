@@ -10,13 +10,14 @@ create function auth.uid() returns uuid language sql as $$select '00000000-0000-
 create function auth.role() returns text language sql as $$select 'authenticated'::text$$;
 create function auth.jwt() returns jsonb language sql as $$select jsonb_build_object('email',current_setting('fixture.email'))$$;
 create table profiles(id text primary key,email text,role_layer text,name text,
-  associated_club_id text,associated_club_ids text[],is_platform_admin boolean,updated_at timestamptz);
+  title text,associated_club_id text,associated_club_ids text[],is_platform_admin boolean,updated_at timestamptz);
 create table club_memberships(id text primary key,club_id text,club_name text,name text,email text,
   user_id text,role text,status text default 'Active');
 create table join_requests(status text, reviewed_by text, reviewed_at timestamptz, club_id text, student_email text, student_name text);
-create table clubs(id text,name text,category text);
+create table clubs(id text,name text,category text,status text default 'Active');
 \ir ../supabase/migrations/20261224000100_cuny_email_aliases.sql
 \ir ../supabase/migrations/20261229062046_revoke_roster_access.sql
+\ir ../supabase/migrations/20261229063620_add_club_roster_person.sql
 grant select,update,delete on all tables in schema public to authenticated;
 alter table profiles enable row level security;
 alter table club_memberships enable row level security;
@@ -42,6 +43,28 @@ do $$begin
     perform public.revoke_roster_access('admin','dual-id','dual@cuny.edu',null);
     assert false, 'Non-admin change allowed';
   exception when insufficient_privilege then null; end;
+end$$;
+do $$begin
+  assert public.add_club_roster_person('a','Student','test@cuny.edu','Active Member')='added';
+  assert public.add_club_roster_person('a','Student','test@login.cuny.edu','Active Member')='exists';
+  assert public.add_club_roster_person('a','Student','test@login.cuny.edu','Treasurer')='promoted';
+  assert public.add_club_roster_person('a','Student','test@login.cuny.edu','Secretary')='exists';
+  assert public.add_club_roster_person('a','Second','second@cuny.edu','Secretary')='added';
+  begin
+    perform public.add_club_roster_person('b','Unauthorized','outside@cuny.edu','Treasurer');
+    assert false;
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.add_club_roster_person('a','Invalid','admin@cuny.edu','ADMIN');
+    assert false;
+  exception when raise_exception then null; end;
+end$$;
+set local fixture.email='test@login.cuny.edu';
+do $$begin
+  assert public.is_current_user_club_leader('a');
+  assert not public.is_current_user_club_leader('b');
+  assert not public.is_platform_admin();
+  assert (select count(*) from club_memberships where public.normalize_cuny_email(email)='test@login.cuny.edu')=1;
 end$$;
 set local fixture.email='root@login.cuny.edu';
 do $$begin
@@ -76,4 +99,34 @@ do $$begin
   assert not public.is_current_user_club_officer_or_admin('a');
   assert not public.is_current_user_club_officer_or_admin('b');
 end$$;
+reset role;
+insert into club_memberships(id,club_id,club_name,name,email,role) values
+ ('5','a','A','Third','third@cuny.edu','Secretary'),
+ ('6','a','A','Third','third@login.cuny.edu','Secretary'),
+ ('7','a','A','Fourth','fourth@cuny.edu','Secretary'),
+ ('8','a','A','Fourth','fourth@login.cuny.edu','Treasurer'),
+ ('9','a','A','Fifth','fifth@login.cuny.edu','Member');
+set local role authenticated;
+set local fixture.email='test@cuny.edu';
+do $$declare k text; begin
+  begin
+    perform public.change_club_roster_person('b','5','third@cuny.edu','Secretary','remove','','');
+    assert false;
+  exception when insufficient_privilege then null; end;
+  assert public.change_club_roster_person('a','7','fourth@cuny.edu','Secretary','remove','','')='review';
+  assert (select count(*) from club_memberships where id in ('7','8'))=2;
+  assert public.change_club_roster_person('a','5','third@cuny.edu','Secretary','remove','','')='changed';
+  assert not exists(select from club_memberships where id in ('5','6'));
+  select id into strict k from club_memberships where email='second@cuny.edu';
+  assert public.change_club_roster_person('a',k,'second@cuny.edu','Secretary','replace','Third','fourth@cuny.edu')='review';
+  assert exists(select from club_memberships where id=k and role='Secretary');
+  assert public.change_club_roster_person('a',k,'second@cuny.edu','Secretary','replace','Next','next@cuny.edu')='changed';
+  assert exists(select from club_memberships where id=k and role='Active Member');
+  assert exists(select from club_memberships where email='next@cuny.edu' and role='Secretary');
+  assert public.change_club_roster_person('a','9','fifth@login.cuny.edu','Member','replace','Fourth','new@cuny.edu')='changed';
+  assert not exists(select from club_memberships where id='9');
+  assert exists(select from club_memberships where email='new@cuny.edu');
+end$$;
+set local fixture.email='second@cuny.edu';
+do $$begin assert not public.is_current_user_club_officer_or_admin('a'); end$$;
 rollback;
