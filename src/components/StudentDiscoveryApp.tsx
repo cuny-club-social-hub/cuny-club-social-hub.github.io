@@ -1269,9 +1269,9 @@ export function StudentDiscoveryApp({
                         </span>
                       </div>
 
-                      <h4 className="text-base sm:text-xl font-bold text-white leading-snug">
+                      <h3 className="text-base sm:text-xl font-bold text-white leading-snug">
                         {liveNextEvent?.title || 'Campus Event'}
-                      </h4>
+                      </h3>
 
                       <p className="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed max-w-3xl">
                         Upcoming event hosted by {liveNextEvent?.clubName || 'CUNY SPS'}. Join online or check the event link for full agenda and meeting details.
