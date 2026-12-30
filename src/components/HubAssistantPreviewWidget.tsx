@@ -197,7 +197,7 @@ export function HubAssistantPreviewWidget() {
   };
 
   return (
-    <div className="fixed bottom-4 right-4 z-[9000] font-sans">
+    <div className="fixed bottom-24 sm:bottom-5 right-4 z-[9000] font-sans">
       {open ? (
         <section
           aria-label="Hub Assistant Interactive Preview"
